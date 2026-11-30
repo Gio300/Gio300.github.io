@@ -42,8 +42,8 @@
   #pad{position:relative;height:calc(var(--w)*0.42)}
   #dpad{position:absolute;left:4%;top:16%;width:calc(var(--w)*0.24);height:calc(var(--w)*0.24)}
   .dp{position:absolute;background:#1d1e24;border:none;box-shadow:0 4px 0 #000,inset 0 2px 0 rgba(255,255,255,.12);cursor:pointer;padding:0;color:#555;font-size:calc(var(--w)*0.02)}
-  .dp.up{left:33.3%;top:0;width:33.4%;height:36%;border-radius:6px 6px 0 0}.dp.down{left:33.3%;bottom:0;width:33.4%;height:36%;border-radius:0 0 6px 6px}
-  .dp.left{left:0;top:33.3%;width:36%;height:33.4%;border-radius:6px 0 0 6px}.dp.right{right:0;top:33.3%;width:36%;height:33.4%;border-radius:0 6px 6px 0}
+  .dp.dU{left:33.3%;top:0;width:33.4%;height:36%;border-radius:6px 6px 0 0}.dp.dD{left:33.3%;bottom:0;width:33.4%;height:36%;border-radius:0 0 6px 6px}
+  .dp.dL{left:0;top:33.3%;width:36%;height:33.4%;border-radius:6px 0 0 6px}.dp.dR{right:0;top:33.3%;width:36%;height:33.4%;border-radius:0 6px 6px 0}
   .dp.mid{left:33.3%;top:33.3%;width:33.4%;height:33.4%;pointer-events:none;box-shadow:none}
   #ab{position:absolute;right:4%;top:14%;width:calc(var(--w)*0.3);height:calc(var(--w)*0.2);transform:rotate(-25deg)}
   .round{position:absolute;width:calc(var(--w)*0.11);height:calc(var(--w)*0.11);border-radius:50%;border:none;background:radial-gradient(circle at 35% 30%,#d4387a,#9b1650);
@@ -91,6 +91,10 @@
   .tpb.flap{border-color:#3dff9a}.tpb.dive{border-color:#7b5cff}.tpb.head{border-color:#ff3b8d}.tpb.fire{border-color:#ffd400}
   #game{position:absolute;inset:0;display:block;width:100%;height:100%}
   #introCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #game{image-rendering:pixelated}
+  #pixelCv{position:absolute;inset:0;width:100%;height:100%;display:none;image-rendering:pixelated;image-rendering:crisp-edges;z-index:1}
+  #pixelCv.on{display:block}
+  #glitch{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;mix-blend-mode:screen}
   .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:20}
   .screen.show{display:flex}
   .big{font-size:clamp(22px,8.5cqw,84px);font-weight:900;letter-spacing:.06em;text-shadow:0 0 18px #0ff,0 0 40px #f0f}
@@ -112,6 +116,7 @@
   #healthFill{height:100%;width:100%;background:linear-gradient(90deg,#ff3b5c,#ffcc33,#3dff9a);transition:width .2s}
   #dashFill{height:100%;width:100%;background:#4ff3ff}
   #bottomBar #machineGrp{display:none}#bottomBar #machineGrp.on{display:flex}
+  @container (min-width: 601px) { #bottomBar:has(#machineGrp.on) #healthBar{width:13cqw!important}#bottomBar:has(#machineGrp.on) #staminaBar{width:12cqw!important}#bottomBar:has(#machineGrp.on) #machineBar{width:9cqw!important} }
   #machineFill{height:100%;width:100%;background:linear-gradient(90deg,#ff8a00,#ffd400);box-shadow:0 0 8px #ffb000}
   .life{display:inline-block;width:clamp(7px,1.6cqw,15px);height:clamp(7px,1.6cqw,15px);background:#ffc928;border:1px solid #7a4a22;margin-right:3px;box-shadow:0 0 6px #ffc928}
   .life.lost{background:#333;box-shadow:none;border-color:#555}
@@ -348,9 +353,88 @@
   .tpCtx .ph{position:absolute;inset:0;border-radius:50%;font-size:9px;line-height:1.2;padding:0}
   .tpCtx .ph .ico{font-size:1.5em}
   .tpb.dir{box-shadow:0 3px 0 rgba(16,24,40,.2),0 6px 10px rgba(16,24,40,.12)}
-  .tpb.down,.tpb:active{transform:translateY(2px) scale(.92);filter:brightness(.9);box-shadow:inset 0 2px 5px rgba(16,24,40,.25),0 1px 0 rgba(16,24,40,.2)}
+  .tpb.down{transform:translateY(2px) scale(.92);filter:brightness(.9);box-shadow:inset 0 2px 5px rgba(16,24,40,.25),0 1px 0 rgba(16,24,40,.2)}
   .tpb.head.on.down{animation:none}
   .tpMain{align-items:center}
+  /* ================= v4.4: phone-sized layouts (console fills the screen, bigger game view, roomier controls) ================= */
+  /* narrow game view: two-row stat bar that never truncates, compact banners */
+  @container (max-width: 600px) {
+    #view #bottomBar{height:auto;flex-wrap:wrap;justify-content:space-between;row-gap:4px;column-gap:10px;padding:4px 8px 5px}
+    #view #bottomBar .grp{gap:4px}
+    #view #bottomBar .label{font-size:10px;letter-spacing:.06em}
+    #view #bottomBar .hi{font-size:12px;margin-right:0}
+    #view #healthBar,#view #staminaBar{width:26cqw;height:8px}
+    #view #machineBar{width:16cqw;height:8px}
+    #view .life{width:11px;height:11px}
+    #view .pip{width:4px;height:10px}
+    #view #sysMsg{bottom:54px;font-size:10px;max-width:96cqw}
+    #view #tutBanner{top:1.2cqh;left:2cqw;right:2cqw;padding:5px 10px;gap:2px;border-left-width:4px}
+    #view #tutBanner .tag{font-size:9px}
+    #view #tutBanner .txt{font-size:13px;line-height:1.25}
+    #view #progressWrap{top:auto;bottom:62px;width:40cqw;opacity:.85}
+    #view #hbPrompt{font-size:18px}
+    #view #controls{display:none}
+  }
+  /* MOBILE mode, upright phone: full-height console, game view ~55% of the screen, big touch controls below */
+  @media (orientation: portrait) {
+    body.mobile{align-items:stretch;justify-content:stretch}
+    body.mobile #device{--w:100vw;width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:6px 8px 8px}
+    body.mobile #bezel{flex:1;display:flex;flex-direction:column;min-height:0}
+    body.mobile #screen{flex:1;height:auto;max-height:none;min-height:0}
+    body.mobile #view{aspect-ratio:auto;height:55vh;height:55dvh;max-height:none;flex:0 0 auto}
+    body.mobile.menu #view{flex:1;height:auto}
+  }
+  body.mobile .tpTop{padding:2px 4px}
+  body.mobile .tpTop .tpb.small{min-width:84px;min-height:42px;font-size:13px}
+  body.mobile .tpMain{justify-content:space-between;align-items:center;padding:0 6px;gap:10px}
+  body.mobile .tpDpad{flex:0 0 auto;width:min(38vw,150px);height:min(38vw,150px);aspect-ratio:auto}
+  body.mobile .tpb.dir{min-width:0;min-height:0}
+  body.mobile .tpActions{flex:0 0 auto;width:min(52vw,212px);height:min(50vw,204px)}
+  body.mobile .tpb.act{width:39%;height:auto;aspect-ratio:1;font-size:11px}
+  body.mobile .tpb.flap{right:0;top:0;width:42%}
+  body.mobile .tpb.dash{left:0;top:27%}
+  body.mobile .tpCtx{left:46%;top:auto;bottom:0;width:39%;height:auto;aspect-ratio:1}
+  body.mobile .tpCtx .tpb{width:100%;height:100%}
+  /* MOBILE mode, phone on its side: game view on the left, touch controls on the right */
+  @media (orientation: landscape) and (max-height: 520px) {
+    body.mobile #device{--w:100vw;width:100vw;height:100vh;height:100dvh;padding:4px 8px}
+    body.mobile #device .topline{display:none}
+    body.mobile #bezel{height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+    body.mobile #bezel .bezelLabel{display:none}
+    body.mobile #screen{flex:1;height:auto;flex-direction:row}
+    body.mobile #view{height:100%;width:auto;aspect-ratio:4/3;max-height:none}
+    body.mobile #touchPanel{border-top:none;border-left:1px solid var(--line)}
+    body.mobile .tpDpad{width:min(22vw,40vh);height:min(22vw,40vh)}
+    body.mobile .tpActions{width:min(26vw,48vh);height:min(25vw,46vh)}
+  }
+  /* ================= v4.4: on-screen text stays at the edges, compact + see-through; GET UP is text only ================= */
+  #view #tutBanner{top:1cqh;left:2cqw;right:2cqw;flex-direction:row;align-items:baseline;justify-content:center;gap:.6em;padding:.5cqh 1.6cqw;border-radius:8px;
+     background:rgba(250,251,252,.68);border:none;border-left:3px solid var(--cFlap);box-shadow:0 2px 8px rgba(16,24,40,.12);backdrop-filter:blur(2px)}
+  #view #tutBanner.story{border-left-color:#b9821f}#view #tutBanner.warn{background:rgba(255,246,246,.7);border-left-color:#c0474a}#view #tutBanner.tip{border-left-color:var(--cFire)}
+  #view #tutBanner .tag{font-size:clamp(8px,1.4cqw,12px);white-space:nowrap;flex:0 0 auto}
+  #view #tutBanner .txt{font-size:clamp(11px,2.3cqw,19px);line-height:1.22;text-align:left;font-weight:700}
+  #view #sysMsg{background:rgba(250,251,252,.62);border:none;box-shadow:none;font-size:clamp(9px,1.4cqw,13px);padding:.3cqh 1.2cqw}
+  #view #hbPrompt{top:auto;bottom:22cqh;transform:translateX(-50%);animation:none;font-size:clamp(12px,2.6cqw,22px);padding:.4cqh 1.6cqw;background:rgba(255,255,255,.72)}
+  #view #mechTag{background:rgba(255,255,255,.7)}
+  #view #powerFlash{font-size:clamp(16px,5cqw,48px);top:18%}
+  #view #progressWrap{opacity:.75}
+  #view #stuckBox{top:14%;transform:translateX(-50%);background:none;border:none;box-shadow:none;padding:0;min-width:0;gap:0;
+     color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9),0 2px 6px rgba(0,0,0,.6)}
+  #view #stuckBox .t1{color:#ffd9d9;font-size:clamp(12px,2.8cqw,24px)}
+  #view #stuckBox .num{color:#fff;font-size:clamp(30px,10cqw,84px);line-height:1}
+  #view #stuckBox.urgent .num{color:#ffb3b3}
+  #view #stuckBox .t2{color:#fff;font-size:clamp(10px,2cqw,16px)}
+  #view #stuckBox .bar{width:18cqw;height:3px;margin-top:.5cqh;background:rgba(255,255,255,.3);border:none;box-shadow:none}
+  #view #stuckFill{background:#fff}
+  /* ================= v4.4: COMPUTER mode = just the game screen, full window (no handheld frame, no on-screen pad) ================= */
+  body:not(.mobile){background:#000}
+  body:not(.mobile) #device{width:100vw;height:100vh;height:100dvh;padding:0;border-radius:0;background:#000;box-shadow:none;display:flex;flex-direction:column}
+  body:not(.mobile) #device .topline,body:not(.mobile) #bezel .ledRow,body:not(.mobile) #bezel .bezelLabel,body:not(.mobile) .brand,body:not(.mobile) #touchPanel{display:none}
+  body:not(.mobile) #bezel{flex:1;min-height:0;padding:0;border-radius:0;background:#000;box-shadow:none}
+  body:not(.mobile) #screen{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}
+  #view #controls{top:auto;bottom:calc(clamp(22px,8cqh,48px) + 1cqh);left:1cqw;font-size:clamp(9px,1cqw,13px);line-height:1.45;padding:.4cqh .8cqw;
+     background:rgba(20,24,32,.45);color:#e8ecf2;border:none;box-shadow:none;border-radius:6px;transition:opacity 1.2s}
+  #view #controls b{color:#fff}
 </style>
 </head>
 <body>
@@ -362,6 +446,7 @@
     <div id="screen">
      <div id="view">  <!-- game viewport (3D canvas, intro, HUD, overlays) -->
       <canvas id="game"></canvas>
+      <canvas id="pixelCv"></canvas><div id="glitch"></div>
       <canvas id="introCanvas"></canvas>
       <div id="storyLine"></div>
       <div id="alarmOverlay"></div>
@@ -384,7 +469,7 @@
         <div class="sub">LEVEL 1 — ESCAPE THE NEST FACILITY</div>
         <div class="row">
           <button class="ui primary" id="titlePlay"><i data-ic="play"></i>PLAY LEVEL 1</button>
-          <button class="ui" id="titleLevels"><i data-ic="grid"></i>LEVEL SELECT &amp; BIRD SHOP</button>
+          <button class="ui" id="titleLevels"><i data-ic="grid"></i>LEVEL SELECT & BIRD SHOP</button>
         </div>
         <div class="sub pointsBadge" id="titlePoints"></div>
         <div class="sub blink" style="margin-top:1.5cqh;font-size:clamp(9px,1.6cqw,15px)">Tap / START / SPACE to play · L = level select</div>
@@ -416,7 +501,7 @@
       </div>
 
       <div id="hud">
-        <div id="progressWrap"><div class="label">ESCAPE ROUTE · TELEPORTER</div><div class="bar" style="height:6px"><div id="progressFill"></div></div></div>
+        <div id="progressWrap"><div class="label">ESCAPE ROUTE</div><div class="bar" style="height:6px"><div id="progressFill"></div></div></div>
         <div id="tutBanner"><div class="tag">TUTORIAL</div><div class="txt"></div></div>
         <div id="sysMsg"></div>
         <div id="hbPrompt"></div>
@@ -469,24 +554,6 @@
     <div class="bezelLabel">BIRD BOX <b>3</b><span>D</span></div>
   </div>
   <div class="brand">Birdtopia<small>HANDHELD SYSTEM</small></div>
-  <div id="pad">
-    <div id="dpad">
-      <button class="dp up" data-key="ArrowUp" aria-label="Up"><i data-ic="up"></i></button>
-      <button class="dp left" data-key="ArrowLeft" aria-label="Left"><i data-ic="left"></i></button>
-      <div class="dp mid"></div>
-      <button class="dp right" data-key="ArrowRight" aria-label="Right"><i data-ic="right"></i></button>
-      <button class="dp down" data-key="ArrowDown" aria-label="Down"><i data-ic="down"></i></button>
-    </div>
-    <div id="ab">
-      <button class="round" id="btnB" data-key="BtnB" data-label="B" aria-label="B: dash / headbutt near a crow / fire in a mech"></button>
-      <button class="round" id="btnA" data-key="Space" data-label="A" aria-label="A: flap"></button>
-    </div>
-    <div id="ss">
-      <button class="pill" data-key="BtnSelect" data-label="SELECT" aria-label="Select: mute"></button>
-      <button class="pill" data-key="BtnStart" data-label="START" aria-label="Start: pause"></button>
-    </div>
-    <div id="speaker"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  </div>
 </div>
 
 <script>
@@ -580,7 +647,31 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.3 (2026-11-30)';
+const VERSION = 'BirdBox3D v4.5 (2026-11-30)';
+
+/* ---------------------------------------------------------------------
+   KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
+   Values are KeyboardEvent.code names (e.g. 'Space', 'KeyW', 'ArrowUp', 'ShiftLeft', 'Enter', 'Escape').
+   Several keys per action are allowed. All on-screen hints and tutorial texts are generated from it.
+   (MOBILE touch buttons use their own fixed internal codes and are not affected.)
+   --------------------------------------------------------------------- */
+const KEYBINDINGS = {
+  flap:        ['Space'],                          // only way to gain height — tap repeatedly
+  dash:        ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyL'],
+  headbutt:    ['KeyE', 'KeyJ'],                   // only works when a crow is right in front
+  fire:        ['KeyF', 'KeyK'],                   // only while riding a crow mech (hold to keep firing)
+  left:        ['ArrowLeft', 'KeyA'],
+  right:       ['ArrowRight', 'KeyD'],
+  up:          ['ArrowUp', 'KeyW'],                // tilts the nose up (does NOT lift)
+  down:        ['ArrowDown', 'KeyS'],              // tilts down + dives faster
+  pause:       ['KeyP', 'Escape'],
+  mute:        ['KeyM'],
+  confirm:     ['Enter', 'NumpadEnter', 'Space'],  // menus: start / continue / buy
+  back:        ['Escape', 'Backspace'],            // menus: go back
+  retry:       ['KeyR'],
+  levelSelect: ['KeyL'],                           // title / end screens
+  shop:        ['KeyB'],                           // from level select
+};
 const CFG = {
   // Corridor cross-section (local coords: lx -8..8 left/right, ly 0..12 floor..ceiling)
   CORRIDOR_W: 16, CORRIDOR_H: 12,
@@ -590,7 +681,7 @@ const CFG = {
   DOWN_ACCEL: 22,           // holding DOWN dives faster (UP only tilts the bird's nose, it never lifts)
   MAX_RISE: 9, MAX_FALL: 15,
   GLIDE_FALL: 10,           // terminal fall speed without DOWN (no real glide: stop flapping and you drop)
-  GROUND_TIME: 10, GROUND_FLAPS: 4, GROUND_DECAY: 0.12,   // hit the floor -> stuck: mash FLAP (4 quick flaps) within 10 s or the crows swarm you
+  GROUND_TIME: 10, GROUND_FLAPS: 4, GROUND_DECAY: 0.12,   // hit the floor -> stuck: mash FLAP (4 quick flaps) within 10 s or containment drones grab you
   START_GRACE: 1.3,         // seconds of soft gravity after the level starts / respawn
   BIRD_HALF: 0.45,
   // Stamina: flapping, climbing and dashing spend it; it refills after a short rest
@@ -603,7 +694,7 @@ const CFG = {
   // Health / lives
   MAX_HEALTH: 100, INVULN_TIME: 1.0, REGEN_DELAY: 3, REGEN_RATE: 2,
   LIVES: 3, RESPAWN_INVULN: 2,
-  CHECKPOINTS: [12, 470, 930, 1490, 1740, 2000],
+  CHECKPOINTS: [12, 470, 930, 1490, 1740, 2000, 2300],
   // Crow mech (hijacked crow drone)
   MACHINE_TIME: 15, MACHINE_DAMAGE_MULT: 0.5, MACHINE_FIRE_COOLDOWN: 0.2,
   BULLET_SPEED: 70, BULLET_LIFE: 0.9, BULLET_DMG: 1,
@@ -616,7 +707,10 @@ const CFG = {
   SHOT_SPEED: 10, SHOT_RADIUS: 0.3, SHOT_LIFE: 7,
   TURRET_FIRE_INTERVAL: 1.7, TURRET_HP: 3,
   // Level
-  TELEPORT_S: 2180,
+  TELEPORT_S: 2250,        // DIGITAL TRANSPORT machine (entrance) -> 2D pixel zone
+  CHAMBER: { s0: 2150, s1: 2280, w: 96, h: 60 },      // tall transport hall that holds the giant DIGITAL TRANSPORT machine
+  EXIT_S: 2300,            // where the bird pops out of the DIGITAL TRANSPORT EXIT back in 3D (quiet hall)
+  MECH_DROP_S: 1740,       // crows only drop their mechs from here on (the end section)
   // Rendering
   FOG_COLOR: 0xd3d9df, FOG_NEAR: 45, FOG_FAR: 190,
   FIXED_STEP: 1 / 60,
@@ -643,7 +737,9 @@ const PATH = [
   [30, 0, -90], [40, 0, 0], [30, 0, 90],     // 1382..1482 VERTICAL SHAFT DOWN
   [140, 0, 0], [26, 90, 0], [60, 0, 0], [26, -90, 0],   // 1482..1734 hard S-bend
   [160, 0, 0], [20, 45, 0], [60, 0, 0], [20, -45, 0],   // 1734..1994
-  [230, 0, 0],                               // 1994..2224 final hall + teleporter
+  [310, 0, 0],                               // 1994..2304 final hall + giant transport hall (2150..2280, machine at 2250) / EXIT (2288)
+  [140, 0, 0],                               // 2304..2444 quiet hall (no lockdown)
+  [26, -90, 0], [30, 0, 0],                  // 2444..2500 LEFT turn -> opens into the giant room (free flight)
 ];
 
 // Camera offset presets (local: x side, y height, z behind) — the chase cam also rotates with every corner.
@@ -655,6 +751,8 @@ const CAM_SECTIONS = [
   { s: 1490, off: [0, 1.2, 8],  look: 12 },
   { s: 1740, off: [-3, 3.5, 9], look: 15 },
   { s: 2000, off: [0, 2.2, 13], look: 22 },
+  { s: 2150, off: [0, 4.5, 13], look: 30 },
+  { s: 2290, off: [0, 2.8, 9], look: 16 },
 ];
 
 // Obstacles — all part of the facility LOCKDOWN. Each triggers when the bird gets within `trig` and then animates.
@@ -666,34 +764,25 @@ const CAM_SECTIONS = [
 //  turret:    deploys out of the wall (side -1/1) at height ly and shoots
 //  rotgate:   rotating bulkhead with an opening that orbits the hall centre
 //  junction:  side route (side -1/1) that the system seals with a door as you approach
-//  crow / mech: crow guards (elite = 2 hp, squad = drops in from the ceiling) / parked crow mech (tutorial)
+//  crow / mech: crow guards (elite = 2 hp, squad = drops in from the ceiling) / parked crow mech — none in Level 1's opening stretch (v4.5)
 const LEVEL = [
   // --- A: tutorial hall (easy)
   { type: 'door', kind: 'top', s: 120, stopY: 5.5, trig: 55, dur: 2.2, tut: 'shutter', sys: 'SHUTTER S-01 DEPLOYED' },
   { type: 'door', kind: 'h', s: 190, gapX: 2, gapW: 5.5, trig: 55, dur: 2.6, tut: 'door', sys: 'BLAST DOOR A-1 SEALING' },
   { type: 'lasers', s: 238, trig: 50, seq: 0.45, beams: [{ axis: 'h', pos: 2.6 }, { axis: 'h', pos: 9.4 }], tut: 'lasers', sys: 'TRIPWIRE GRID ONLINE' },
-  // --- B: 45° jog, tutorial crow mech
-  { type: 'mech', s: 320, lx: 0, ly: 4.2, tut: 'mech' },
-  { type: 'crow', s: 385, lx: -3, ly: 6 },
-  { type: 'crow', s: 405, lx: 3, ly: 5 },
+  // --- B: 45° jog (v4.5: no crows or crow mechs anywhere before the DIGITAL TRANSPORT)
   { type: 'turret', s: 428, side: 1, ly: 7, trig: 55, tut: 'turret', sys: 'DEFENCE TURRET DEPLOYED' },
   // --- C
   { type: 'conveyor', s: 500, trig: 60, belts: [{ ly: 0, h: 4.5, w: 3, spacing: 7.5, speed: 4 }], tut: 'conveyor', sys: 'CARGO LINE 2 ACTIVE' },
   { type: 'door', kind: 'v', s: 560, gapY: 6, gapH: 5, trig: 50, dur: 2.2, sys: 'BULKHEAD C-2 SEALING' },
-  { type: 'crow', s: 598, lx: 0, ly: 5.5, tut: 'crow' },
   // --- D: after the first 90° corner — junction + crushers
   { type: 'junction', s: 690, side: 1, len: 14, trig: 70, tut: 'junction', sys: 'ROUTE B SEALED — REROUTING FUGITIVE' },
   { type: 'crusher', s: 735, trig: 55, period: 2.6, pistons: [{ lx: -5.3, w: 5.2, phase: 0 }, { lx: 0, w: 5.2, phase: 0.33 }, { lx: 5.3, w: 5.2, phase: 0.66 }], tut: 'crusher', sys: 'CRUSHER LINE ARMED' },
-  { type: 'crow', s: 772, lx: -4, ly: 5 },
-  { type: 'crow', s: 788, lx: 4, ly: 7 },
   { type: 'lasers', s: 812, trig: 45, seq: 0.35, beams: [{ axis: 'v', pos: -4.5 }, { axis: 'v', pos: 4.5 }, { axis: 'h', pos: 6, move: { amp: 4, freq: 1.0 } }], sys: 'SWEEP LASERS ACTIVE' },
   // --- shaft up
   { type: 'lasers', s: 876, trig: 40, seq: 0.3, beams: [{ axis: 'h', pos: 6, move: { amp: 3.5, freq: 1.2 } }], tut: 'shaftUp' },
   // --- E
   { type: 'rotgate', s: 965, r: 2.8, hole: 2.8, speed: 0.55, tut: 'rotgate', trig: 50, sys: 'ROTARY BULKHEAD ENGAGED' },
-  { type: 'crow', s: 1000, lx: -4, ly: 4, squad: 1 },
-  { type: 'crow', s: 1006, lx: 4, ly: 8, squad: 1, elite: 1 },
-  { type: 'crow', s: 1012, lx: 0, ly: 6, squad: 1 },
   { type: 'door', kind: 'h', s: 1048, gapX: -3, gapW: 5, trig: 45, dur: 1.8, sys: 'BLAST DOOR E-4 SEALING' },
   // --- F: after 90° right
   { type: 'turret', s: 1130, side: -1, ly: 4, trig: 55, sys: 'TURRETS DEPLOYED' },
@@ -702,15 +791,10 @@ const LEVEL = [
   { type: 'door', kind: 'bottom', s: 1218, stopY: 6, trig: 50, dur: 2, tut: 'barrier', sys: 'FLOOR BARRIER RISING' },
   // --- G
   { type: 'crusher', s: 1300, trig: 55, period: 2.2, pistons: [{ lx: -5.3, w: 5.2, phase: 0.5 }, { lx: 0, w: 5.2, phase: 0 }, { lx: 5.3, w: 5.2, phase: 0.25 }], sys: 'CRUSHER LINE 2 ARMED' },
-  { type: 'crow', s: 1338, lx: 0, ly: 6, elite: 1 },
-  { type: 'crow', s: 1350, lx: -4, ly: 4 },
   { type: 'lasers', s: 1370, trig: 45, seq: 0.3, beams: [{ axis: 'h', pos: 3.5, pulse: { period: 2.4, duty: 0.5, phase: 0 } }, { axis: 'h', pos: 8.5, pulse: { period: 2.4, duty: 0.5, phase: 0.5 } }], tut: 'pulse' },
   // --- shaft down
   { type: 'lasers', s: 1432, trig: 40, seq: 0.3, beams: [{ axis: 'v', pos: 0, move: { amp: 5, freq: 0.9 } }], tut: 'shaftDown' },
   // --- H
-  { type: 'crow', s: 1525, lx: -4, ly: 5, squad: 1 },
-  { type: 'crow', s: 1530, lx: 4, ly: 5, squad: 1 },
-  { type: 'crow', s: 1535, lx: 0, ly: 8, squad: 1, elite: 1 },
   { type: 'rotgate', s: 1570, r: 3, hole: 2.7, speed: -0.75, trig: 50, sys: 'ROTARY BULKHEAD 2 ENGAGED' },
   { type: 'junction', s: 1604, side: -1, len: 12, trig: 65, sys: 'ROUTE D SEALED' },
   // --- S-bend
@@ -723,8 +807,6 @@ const LEVEL = [
   { type: 'turret', s: 1858, side: 1, ly: 4, trig: 55 },
   { type: 'conveyor', s: 1880, trig: 60, belts: [{ ly: 0, h: 5, w: 3.2, spacing: 7.5, speed: -5 }] },
   // --- K
-  { type: 'crow', s: 1945, lx: -3, ly: 6, squad: 1 },
-  { type: 'crow', s: 1950, lx: 3, ly: 6, squad: 1, elite: 1 },
   // --- L: final gauntlet
   { type: 'rotgate', s: 2040, r: 3, hole: 2.8, speed: 0.8, trig: 50, sys: 'FINAL BULKHEAD ENGAGED' },
   { type: 'door', kind: 'h', s: 2090, gapX: -2, gapW: 4.8, trig: 50, dur: 1.8, tut: 'final', sys: 'EXIT DOORS SEALING — CONTAIN HIM' },
@@ -736,27 +818,30 @@ const LEVEL = [
 // kind: 'tut' (TUTORIAL), 'story' (MISSION), 'warn' (LOCKDOWN), 'tip'
 const TUT_TRIGGERS = [
   { s: 13, text: 'Gravity never stops! Tap {FLAP} again and again to STAY AIRBORNE. Each flap costs a little STAMINA.' },
-  { s: 40, kind: 'story', text: 'ESCAPE THE NEST FACILITY! The KILL CODE DRIVE in your satchel can shut down the crow network.' },
+  { s: 40, kind: 'story', text: 'ESCAPE THE NEST FACILITY! The KILL CODE DRIVE in your satchel can shut down the CrowTech network.' },
   { s: 75, text: 'STEER with {STEER}. {UP} / {DOWN} only tilt you ({DOWN} dives faster). Only FLAP lifts you!' },
   { s: 140, text: 'DASH with {DASH} = quick forward burst. Costs stamina — great for closing doors!' },
   { s: 255, kind: 'tip', text: 'The corridor TURNS — the camera swings with it. Keep steering!' },
-  { s: 452, kind: 'story', text: 'The crows built this place to cage every bird on Birdtopia. Keep the drive safe!' },
+  { s: 452, kind: 'story', text: 'CrowTech built this place to cage every bird on Birdtopia. Keep the drive safe!' },
   { s: 470, kind: 'tip', text: 'CHECKPOINT — lose a life and you restart here.' },
   { s: 612, kind: 'warn', text: 'SHARP 90° CORNER AHEAD — steer with the turn!' },
-  { s: 930, kind: 'story', text: 'Halfway out. The teleporter to the CROW TECH SOURCE is beyond the shafts.' },
+  { s: 930, kind: 'story', text: 'Halfway out. The DIGITAL TRANSPORT machine is beyond the shafts.' },
   { s: 1085, kind: 'warn', text: 'Another 90° corner — the maze is shifting to trap you!' },
   { s: 1490, kind: 'story', text: 'Birds across the planet are counting on you. Don\'t stop now!' },
   { s: 1615, kind: 'warn', text: 'S-BEND: hard right, then hard left!' },
   { s: 1740, kind: 'tip', text: 'CHECKPOINT. The security AI is throwing everything at you…' },
-  { s: 2000, kind: 'story', text: 'Final hall! Get through the last lockdown to the TELEPORTER.' },
-  { s: 2150, kind: 'story', text: 'THE TELEPORTER! Fly in — deliver the KILL CODE to the Crow Tech Source!' },
+  { s: 2000, kind: 'story', text: 'Final hall! Get through the last lockdown to the DIGITAL TRANSPORT.' },
+  { s: 2122, kind: 'tut', text: 'CROW GUARDS ahead — they only watch you here. Later, when a crow blocks your way, fly right up to it and press {HB} to HEADBUTT it.' },
+  { s: 2160, kind: 'story', text: 'THE DIGITAL TRANSPORT! The crow guards can\'t stop you now — fly straight into the portal!' },
+  { s: 2304, kind: 'story', text: 'Quiet… the alarms stopped. Nothing is chasing you. Follow the hall.' },
+  { s: 2410, kind: 'tip', text: 'The hall turns LEFT up ahead…' },
 ];
 const TUTS = {   // obstacle/event tutorials (lead = distance ahead at which they show)
   shutter:   { lead: 60, kind: 'warn', text: 'SECURITY SHUTTER dropping! Stay LOW and fly under it ({DOWN}).' },
   door:      { lead: 60, kind: 'warn', text: 'BLAST DOORS CLOSING! Line up with the gap and DASH ({DASH}) through!' },
   lasers:    { lead: 50, kind: 'warn', text: 'LASER TRIPWIRES power on one by one — fly between them!' },
   mech:      { lead: 55, kind: 'tut',  text: 'A parked CROW MECH! Fly into the crow mech to hijack it!' },
-  turret:    { lead: 55, kind: 'warn', text: 'TURRETS deploy from the walls — keep moving, or shoot them from a mech.' },
+  turret:    { lead: 55, kind: 'warn', text: 'TURRETS deploy from the walls — keep moving and dodge the shots.' },
   conveyor:  { lead: 60, kind: 'tut',  text: 'CARGO CONVEYOR — fly over the crates or slip between them.' },
   conveyor2: { lead: 60, kind: 'tut',  text: 'Two cargo lines! Thread the gap in the MIDDLE.' },
   crow:      { lead: 60, kind: 'tut',  text: 'CROW GUARD! Fly right up to it — when HEADBUTT appears, press {HB}!' },
@@ -768,15 +853,23 @@ const TUTS = {   // obstacle/event tutorials (lead = distance ahead at which the
   pulse:     { lead: 50, kind: 'tut',  text: 'Pulsing lasers — slip through when one switches off.' },
   shaftDown: { lead: 70, kind: 'tut',  text: 'DROP SHAFT! The corridor dives straight down.' },
   sbend:     { lead: 50, kind: 'warn', text: 'Sweeping laser in the bend — time it!' },
-  final:     { lead: 60, kind: 'warn', text: 'EXIT DOORS SEALING! DASH through — the teleporter is right behind them!' },
+  final:     { lead: 60, kind: 'warn', text: 'EXIT DOORS SEALING! DASH through — the transport machine is right behind them!' },
   // events
   hbReady:   { kind: 'tut', text: 'HEADBUTT READY! Press {HB} NOW to take the crow down!' },
   crowDown:  { kind: 'tut', text: 'Crow down! Its MECH dropped — fly into it to hijack it!' },
   mechOn:    { kind: 'tut', text: 'MECH HIJACKED! Press {FIRE} to shoot. Half damage while riding. The MECH bar shows its power.' },
   mechOff:   { kind: 'tip', text: 'Mech powered down. Headbutt more crows to get another!' },
+  crowDownLocked: { kind: 'tut', text: 'Crow down! Their MECHS stay locked until the end of the facility — keep going.' },
+  mechUnlock: { kind: 'tut', text: 'END SECTION: crow mechs are UNLOCKED — headbutted crows now drop them!' },
+  pixel:     { kind: 'story', text: 'DIGITIZED! Tap {FLAP} to fly through the pipes. Reach the EXIT machine!' },
+  room:      { kind: 'tut', text: 'FREE FLIGHT! {FWD} = fly forward, {STEER} = turn, {BACK} = brake. Keep FLAPPING to stay up.' },
+  roomMech:  { kind: 'tut', text: 'A CROW MECH on the pad! Fly over and grab it (its thrusters make flapping free).' },
+  roomFire:  { kind: 'tut', text: 'Fly UNDER the cracked SKYLIGHT and press {FIRE} to blast through the roof!' },
+  roomBreak: { kind: 'story', text: 'ROOF BREACHED! FLAP straight up through the hole — get outside!' },
+  outdoor:   { kind: 'story', text: 'OUTSIDE! Fly to the green EXTRACTION RING to finish Level 1.' },
   noStam:    { kind: 'tip', text: 'OUT OF STAMINA — you can\'t flap and you\'ll drop! Ease off for a moment to refill.' },
   grounded:  { kind: 'warn', text: 'You hit the floor and you\'re STUCK! MASH {FLAP} to get back up before the countdown ends!' },
-  swarmed:   { kind: 'warn', text: 'The crows caught you on the ground! Keep flapping to stay off the floor.' },
+  swarmed:   { kind: 'warn', text: 'CONTAINMENT DRONES grabbed you on the floor! Keep flapping to stay off the ground.' },
   squad:     { kind: 'warn', text: 'CROW SQUAD dropping in! Headbutt them or blast them.' },
   elite:     { kind: 'tip', text: 'ELITE crow (gold visor) — needs 2 headbutts. Upgrade HEADBUTT in the Bird Shop!' },
 };
@@ -1094,7 +1187,10 @@ const Audio = (() => {
     grate() { const t = ctx.currentTime; kick(sfxBus, t, 1); noise(sfxBus, t, 0.5, 0.8, 'bandpass', 2500, { to: 600, q: 0.8 });
       for (let i = 0; i < 6; i++) tone(sfxBus, 'square', rand(1800, 3800), t + 0.05 + i * 0.06, 0.06, 0.05, { filter: { type: 'highpass', freq: 1500 } }); },
     radio() { const t = ctx.currentTime; noise(sfxBus, t, 0.25, 0.25, 'bandpass', 2200, { q: 3 }); tone(sfxBus, 'sine', 1400, t + 0.2, 0.08, 0.08); },
-    alarm() { const t = ctx.currentTime; for (let i = 0; i < 2; i++) tone(sfxBus, 'sawtooth', 600, t + i * 0.32, 0.28, 0.07, { slideTo: 1100, filter: { freq: 2400 } }); },
+    alarm() {   // soft, rate-limited two-note chime (was a harsh saw beep on every trap)
+      const t = ctx.currentTime; if (t - (lastAlarm || -99) < 6) return; lastAlarm = t;
+      tone(sfxBus, 'triangle', 520, t, 0.35, 0.035, { slideTo: 600, filter: { freq: 1200 } }); tone(sfxBus, 'triangle', 440, t + 0.3, 0.45, 0.03, { slideTo: 400, filter: { freq: 1000 } });
+    },
     door() { const t = ctx.currentTime; noise(sfxBus, t, 0.9, 0.22, 'lowpass', 500, { to: 150 }); tone(sfxBus, 'sawtooth', 90, t, 0.9, 0.06, { slideTo: 60, filter: { freq: 400 } }); this.alarm(); },
     laserOn() { const t = ctx.currentTime; for (let i = 0; i < 3; i++) tone(sfxBus, 'square', 300 + i * 200, t + i * 0.12, 0.1, 0.05, { slideTo: 1600 + i * 300, filter: { freq: 3000 } }); },
     servo() { const t = ctx.currentTime; tone(sfxBus, 'sawtooth', 200, t, 0.6, 0.06, { slideTo: 420, filter: { freq: 900 } }); this.alarm(); },
@@ -1111,7 +1207,41 @@ const Audio = (() => {
 
 
   // ---- lockdown siren (two-tone wail; LFO-swept saw through a band-pass) ----
-  let siren = null;
+  let siren = null, lastAlarm = -99;
+  // ---- gameplay ALARM BED: a quiet, low-passed rounded "whoop" every 6-10 s over a soft pulsing drone (~-20 dB under the music) ----
+  let bg = null;
+  function alarmBedOn() {
+    if (!ctx || bg) return;
+    const out = ctx.createGain(); out.gain.setValueAtTime(0.0001, ctx.currentTime); out.gain.linearRampToValueAtTime(1, ctx.currentTime + 3);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.3;
+    const duck = ctx.createGain(); duck.gain.value = 1;
+    lp.connect(out); out.connect(duck); duck.connect(master);
+    // drone: two detuned sines with a slow amplitude pulse
+    const dg = ctx.createGain(); dg.gain.value = 0.0035; dg.connect(lp);
+    const d1 = ctx.createOscillator(); d1.type = 'sine'; d1.frequency.value = 98; d1.connect(dg);
+    const d2 = ctx.createOscillator(); d2.type = 'sine'; d2.frequency.value = 98.7; d2.connect(dg);
+    const pl = ctx.createOscillator(); pl.frequency.value = 0.18; const pg = ctx.createGain(); pg.gain.value = 0.002; pl.connect(pg); pg.connect(dg.gain);
+    d1.start(); d2.start(); pl.start();
+    bg = { out, duck, lp, nodes: [d1, d2, pl], timer: null };
+    const whoop = () => {
+      if (!bg) return;
+      const t = ctx.currentTime, f0 = 300 + Math.random() * 60;
+      const o = ctx.createOscillator(); o.type = 'triangle';
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.6, t + 1.4);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.009, t + 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+      o.connect(g); g.connect(lp); o.start(t); o.stop(t + 2);
+      bg.timer = setTimeout(whoop, 6000 + Math.random() * 4000);
+    };
+    bg.timer = setTimeout(whoop, 2500);
+  }
+  function alarmBedOff() {
+    if (!ctx || !bg) return; const b = bg; bg = null; clearTimeout(b.timer);
+    b.out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
+    setTimeout(() => { for (const n of b.nodes) try { n.stop(); } catch (e) {} }, 2500);
+  }
+  function alarmDuck(on) { if (ctx && bg && bg.ducked !== on) { bg.ducked = on; bg.duck.gain.setTargetAtTime(on ? 0.35 : 1, ctx.currentTime, 0.3); } }
+  /** Cutscene: short full siren burst. Gameplay: the harsh siren fades out and the quiet alarm bed takes over. */
+  function sirenToBed() { sirenOff(); alarmBedOn(); }
   function sirenOn(vol = 0.2) {
     if (!ctx) return;
     if (siren) { siren.g.gain.setTargetAtTime(vol, ctx.currentTime, 0.1); return; }
@@ -1119,14 +1249,15 @@ const Audio = (() => {
     const lfo = ctx.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 0.55;
     const lg = ctx.createGain(); lg.gain.value = 300; lfo.connect(lg); lg.connect(o.frequency);
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.7;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.linearRampToValueAtTime(vol, ctx.currentTime + 0.4);
+    const g = ctx.createGain(); const t0 = ctx.currentTime; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.4);
+    g.gain.setValueAtTime(vol, t0 + 3.2); g.gain.linearRampToValueAtTime(vol * 0.25, t0 + 5.5);   // short full burst, then it backs off
     o.connect(f); f.connect(g); g.connect(sfxBus); o.start(); lfo.start();
     siren = { o, lfo, g };
   }
-  function sirenLevel(v) { if (ctx && siren) siren.g.gain.setTargetAtTime(Math.max(0.0001, v), ctx.currentTime, 0.4); }
+  function sirenLevel(v) { if (ctx && siren) siren.g.gain.cancelScheduledValues(ctx.currentTime), siren.g.gain.setTargetAtTime(Math.max(0.0001, v), ctx.currentTime, 0.4); }
   function sirenOff() {
     if (!ctx || !siren) return; const s = siren; siren = null;
-    s.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
+    s.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.5);
     setTimeout(() => { try { s.o.stop(); s.lfo.stop(); } catch (e) {} }, 1500);
   }
   function setMuted(m) {
@@ -1134,7 +1265,7 @@ const Audio = (() => {
     if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(m ? 0 : 0.9, ctx.currentTime, 0.05); }
   }
   return {
-    init, play, playMusic, restartTrack, setMuted, sirenOn, sirenOff, sirenLevel,
+    init, play, playMusic, restartTrack, setMuted, sirenOn, sirenOff, sirenLevel, sirenToBed, alarmBedOn, alarmBedOff, alarmDuck, bedOn: () => !!bg,
     toggleMute() { setMuted(!muted); return muted; },
     get muted() { return muted; },
     setIntensity(v) { intensity = clamp(v, 0, 1); },
@@ -1150,14 +1281,24 @@ const keys = {};
 // left/right/up/down = held; flap/dash/headbutt/fire = edge-triggered (set on press, consumed by the next sim step)
 const input = { left: false, right: false, up: false, down: false, flap: false, dash: false, headbutt: false, fire: false };
 function readKeyboard() {
-  input.left = keys.ArrowLeft || keys.KeyA;
-  input.right = keys.ArrowRight || keys.KeyD;
-  input.up = keys.ArrowUp || keys.KeyW;
-  input.down = keys.ArrowDown || keys.KeyS;
+  input.left = held('left'); input.right = held('right'); input.up = held('up'); input.down = held('down');
 }
-const fireHeld = () => keys.KeyF || keys.KeyK || (keys.BtnB && P.machineT > 0 && !G.hbTarget);
+// MOBILE touch buttons send these fixed codes (independent of KEYBINDINGS)
+const TOUCH_CODES = { flap: 'Space', dash: 'KeyX', headbutt: 'KeyE', fire: 'KeyF', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', pause: 'BtnStart', mute: 'KeyM' };
+/** Is this key code bound to the action (keyboard binding or touch button)? */
+function isAct(code, a) { return (KEYBINDINGS[a] || []).includes(code) || TOUCH_CODES[a] === code; }
+/** Is any key/button for the action currently held? */
+function held(a) { return (KEYBINDINGS[a] || []).some(c => keys[c]) || !!keys[TOUCH_CODES[a]]; }
+const KEY_LABELS = { Space: 'SPACE', ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT', ControlLeft: 'CTRL', ControlRight: 'CTRL', AltLeft: 'ALT', AltRight: 'ALT', Escape: 'ESC', Enter: 'ENTER', NumpadEnter: 'ENTER',
+  Backspace: 'BACKSPACE', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', ArrowUp: 'UP', ArrowDown: 'DOWN', Tab: 'TAB' };
+const keyLabel = c => KEY_LABELS[c] || c.replace(/^Key|^Digit|^Numpad/, '');
+/** "SHIFT / X / L" style label for an action, from KEYBINDINGS (duplicates removed). */
+function keysFor(a, max = 3) { return [...new Set((KEYBINDINGS[a] || []).map(keyLabel))].slice(0, max).join(' / '); }
+/** Pairs two actions' keys: left+right -> 'LEFT/RIGHT or A/D'. */
+function pairKeys(a, b) { const A = (KEYBINDINGS[a] || []).map(keyLabel), B = (KEYBINDINGS[b] || []).map(keyLabel); return A.map((k, i) => B[i] ? k + '/' + B[i] : k).slice(0, 2).join(' or '); }
+const fireHeld = () => held('fire');
 window.addEventListener('keydown', e => {
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) || Object.values(KEYBINDINGS).some(v => v.includes(e.code) && /^(Space|Arrow|Tab)/.test(e.code))) e.preventDefault();
   if (e.repeat) { keys[e.code] = true; return; }
   keys[e.code] = true;
   onKey(e.code);
@@ -1237,11 +1378,13 @@ document.querySelectorAll('.modeBtn').forEach(b => b.addEventListener('click', e
 
 /** Tutorial text tokens -> the right control names for the chosen mode. */
 const CONTROL_NAMES = {
-  computer: { FLAP: 'SPACE', DASH: 'SHIFT / X', HB: 'E', FIRE: 'F', STEER: 'the ARROW keys (A / D)', UP: 'UP (W)', DOWN: 'DOWN (S)' },
-  mobile:   { FLAP: 'FLAP', DASH: 'DASH', HB: 'HEADBUTT', FIRE: 'FIRE', STEER: 'the D-pad', UP: 'D-pad UP', DOWN: 'D-pad DOWN' },
+  get computer() { return { FLAP: keysFor('flap'), DASH: keysFor('dash', 2), HB: keysFor('headbutt', 1), FIRE: keysFor('fire', 1), STEER: pairKeys('left', 'right'), UP: keysFor('up', 2), DOWN: keysFor('down', 2), FWD: keysFor('up', 2), BACK: keysFor('down', 2) }; },
+  mobile:   { FLAP: 'FLAP', DASH: 'DASH', HB: 'HEADBUTT', FIRE: 'FIRE', STEER: 'D-pad LEFT/RIGHT', UP: 'D-pad UP', DOWN: 'D-pad DOWN', FWD: 'D-pad UP', BACK: 'D-pad DOWN' },
 };
+/** Which control names to show: touch buttons (MOBILE) or the keyboard (COMPUTER, from KEYBINDINGS). */
+function controlSet() { return G.mode === 'mobile' ? 'mobile' : 'computer'; }
 function controlText(t) {
-  const names = CONTROL_NAMES[G.mode] || CONTROL_NAMES.computer;
+  const names = CONTROL_NAMES[controlSet()] || CONTROL_NAMES.computer;
   return t.replace(/\{(\w+)\}/g, (m, k) => names[k] || m);
 }
 
@@ -1535,10 +1678,12 @@ function buildRibbon(lxA, lyA, lxB, lyB, mat, { s0 = PATH_S0, s1 = PATH_END, ste
 }
 function inGap(side, s) { return wallGaps.some(g => g.side === side && s > g.s0 && s < g.s1); }
 
+const inChamber = s => s > CFG.CHAMBER.s0 && s < CFG.CHAMBER.s1;
 function buildCorridor() {
   const hw = W / 2;
+  for (const side of [-1, 1]) wallGaps.push({ side, s0: CFG.CHAMBER.s0, s1: CFG.CHAMBER.s1 });   // the corridor opens into the transport hall
   buildRibbon(-hw, 0, hw, 0, MAT.floor);                                         // floor
-  buildRibbon(hw, H, -hw, H, MAT.ceil);                                          // ceiling with light panels
+  buildRibbon(hw, H, -hw, H, MAT.ceil, { skip: inChamber });                                          // ceiling with light panels
   buildRibbon(-hw, 0, -hw, H, MAT.wall, { uLen: 12, vLen: 12, skip: s => inGap(-1, s) });   // left wall
   buildRibbon(hw, H, hw, 0, MAT.wall, { uLen: 12, vLen: 12, skip: s => inGap(1, s) });      // right wall
   // floor-edge hazard stripes + cyan accent light lines on both walls
@@ -1555,6 +1700,7 @@ function buildCorridor() {
   const o = new THREE.Object3D();
   for (let i = 0; i < ribs; i++) {
     const s = PATH_S0 + 8 + i * 16;
+    if (inChamber(s)) { o.position.set(0, -9999, 0); o.updateMatrix(); ribTop.setMatrixAt(i, o.matrix); ribSide.setMatrixAt(i * 2, o.matrix); ribSide.setMatrixAt(i * 2 + 1, o.matrix); continue; }
     placeObj(o, s, 0, H - 0.17); o.updateMatrix(); ribTop.setMatrixAt(i, o.matrix);
     for (const sd of [-1, 1]) {
       placeObj(o, s, sd * (W / 2 - 0.17), H / 2); o.updateMatrix(); ribSide.setMatrixAt(i * 2 + (sd > 0 ? 1 : 0), o.matrix);
@@ -1562,7 +1708,7 @@ function buildCorridor() {
   }
   [ribTop, ribSide].forEach(m => { m.instanceMatrix.needsUpdate = true; levelGroup.add(m); });
   // end caps (behind the start, behind the teleporter)
-  for (const s of [PATH_S0 + 0.5, PATH_END - 0.5]) {
+  for (const s of [PATH_S0 + 0.5]) {   // (the far end opens into the giant room)
     const cap = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.5), MAT.wall); placeObj(cap, s, 0, H / 2); levelGroup.add(cap);
   }
   // CrowTech security screens along the walls (they flash LOCKDOWN when the nearby trap triggers)
@@ -1976,7 +2122,10 @@ function killCrow(cr, how) {
   burst(wp, 0x222222, 50, 10, 0.9); burst(wp, 0xff8a00, 40, 12, 0.6);
   Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90);
   G.shake = Math.max(G.shake, 0.5);
-  if (how === 'headbutt') { spawnPickup(cr); Tut.event('crowDown'); }
+  if (how === 'headbutt') {
+    if (cr.s >= CFG.MECH_DROP_S) { spawnPickup(cr); Tut.event('crowDown'); }   // mechs only drop in the end section
+    else Tut.event('crowDownLocked');
+  }
   scene.remove(cr.mesh.group);
 }
 function addPickup(drone, rotors, x, y, s, fixed) {
@@ -2025,7 +2174,7 @@ function startMachine(drone) {
   }
   P.machineT = ST.mech; G.mechsUsed++;
   Audio.play('machineOn'); Audio.setMachine(true);
-  HUD.powerFlash(); burst(toWorld(P.s, P.x, P.y), 0xffd400, 70, 9, 0.8); G.shake = 0.4;
+  HUD.powerFlash(); burst(birdW(), 0xffd400, 70, 9, 0.8); G.shake = 0.4;
   Tut.event('mechOn');
 }
 function endMachine(silent) {
@@ -2123,18 +2272,6 @@ function updateParticles(dt) {
   partGeo.attributes.position.needsUpdate = true; partGeo.attributes.color.needsUpdate = true;
 }
 
-// ---- Teleporter (end of the level)
-const teleporter = (() => {
-  const g = new THREE.Group(); placeObj(g, CFG.TELEPORT_S, 0, H / 2);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.4, 16, 48), new THREE.MeshBasicMaterial({ color: 0x18b8ff }));
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(5.2, 0.12, 8, 48), new THREE.MeshBasicMaterial({ color: 0xff3bff }));
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(4.4, 48), new THREE.MeshBasicMaterial({ color: 0x33ccff, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }));
-  const disc2 = new THREE.Mesh(new THREE.RingGeometry(1, 4.2, 6, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
-  g.add(ring, ring2, disc, disc2);
-  const light = new THREE.PointLight(0x4ff3ff, 80, 60, 1.5); g.add(light);
-  scene.add(g);
-  return { group: g, ring, ring2, disc, disc2 };
-})();
 
 /* =====================================================================
    9. HUD + TUTORIAL BANNERS + SYSTEM MESSAGES
@@ -2143,7 +2280,7 @@ const $ = id => document.getElementById(id);
 const Tut = {   // big tutorial / story banners inside the screen, queued so none get lost
   queue: [], cur: null, t: 0, gap: 0, shown: {},
   TAGS: { tut: 'TUTORIAL', story: 'MISSION · ESCAPE', warn: 'LOCKDOWN', tip: 'TIP' },
-  show(text, kind = 'tut', dur = 4.0) {
+  show(text, kind = 'tut', dur = 3.4) {
     this.queue.push({ text: controlText(text), kind, dur });
     if (this.queue.length > 3) this.queue.splice(0, this.queue.length - 3);   // never fall far behind the action
   },
@@ -2163,6 +2300,7 @@ const Tut = {   // big tutorial / story banners inside the screen, queued so non
       Audio.play(it.kind === 'warn' ? 'alarm' : 'ui');
     }
   },
+  flush() { this.queue.length = 0; if (this.cur) this.t = Math.min(this.t, 0.3); },   // drop stale banners when a new section starts
   reset() { this.queue.length = 0; this.cur = null; this.t = 0; this.gap = 0; this.shown = {}; $('tutBanner').className = ''; },
 };
 const HUD = {
@@ -2171,14 +2309,15 @@ const HUD = {
   hurtFlash() { const v = $('vignette'); v.style.transition = 'none'; v.style.opacity = 0.85; requestAnimationFrame(() => { v.style.transition = 'opacity .45s'; v.style.opacity = 0; }); },
   pips: -1, pipOn: -1,
   update(dt) {
-    $('controls').style.opacity = (Tut.cur || G.levelTime > 40) ? 0 : 1;   // keyboard help box hides behind banners, then for good
+    Audio.alarmDuck(!!Tut.cur || (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking));
+    $('controls').style.opacity = (G.levelTime > 14) ? 0 : (Tut.cur ? 0.35 : 0.85);   // small key hint: fades out after the first seconds
     if (this.sysTimer > 0 && (this.sysTimer -= dt) <= 0) $('sysMsg').classList.remove('show');
     $('healthFill').style.width = (P.health / ST.maxHealth * 100) + '%';
     const sf = $('staminaFill'); sf.style.width = (P.stamina / ST.stamina * 100) + '%';
     sf.classList.toggle('empty', P.stamina < CFG.FLAP_COST);
     const nP = Math.min(16, Math.floor(ST.stamina / CFG.FLAP_COST)), on = Math.min(nP, Math.floor(P.stamina / CFG.FLAP_COST));
     if (nP !== this.pips || on !== this.pipOn) { this.pips = nP; this.pipOn = on; $('flapPips').innerHTML = Array.from({ length: nP }, (_, i) => `<span class="pip${i < on ? '' : ' off'}"></span>`).join(''); }
-    $('progressFill').style.width = clamp(P.s / CFG.TELEPORT_S * 100, 0, 100) + '%';
+    $('progressFill').style.width = (Sections.progress() * 100).toFixed(1) + '%';
     if (this.shownLives !== P.lives) {
       this.shownLives = P.lives;
       $('lives').innerHTML = Array.from({ length: CFG.LIVES }, (_, i) => `<span class="life${i < P.lives ? '' : ' lost'}"></span>`).join('');
@@ -2189,12 +2328,12 @@ const HUD = {
     // contextual buttons/prompts: HEADBUTT only near a crow, FIRE only in a mech
     const hb = !!G.hbTarget && G.state === 'playing';
     $('hbPrompt').classList.toggle('on', hb);
-    if (this.hbMode !== G.mode) { this.hbMode = G.mode; $('hbPrompt').innerHTML = icon('headbutt') + 'HEADBUTT' + (G.mode === 'mobile' ? '' : ' <kbd>E</kbd>'); }
+    const cs = controlSet(); if (this.hbMode !== cs) { this.hbMode = cs; $('hbPrompt').innerHTML = icon('headbutt') + 'HEADBUTT' + (cs === 'mobile' ? '' : ' <kbd>' + keysFor('headbutt', 1) + '</kbd>'); }
     $('tpHead').classList.toggle('on', hb); $('tpFire').classList.toggle('on', riding);
     $('tpCtx').classList.toggle('has', hb || riding);
     $('mechTag').classList.toggle('on', riding);
   },
-  stuck(on) { $('stuckBox').classList.toggle('on', !!on); this.stuckShown = -1; if (on) $('stuckBox').querySelector('.mashTxt').textContent = G.mode === 'mobile' ? 'MASH FLAP' : 'MASH SPACE'; },
+  stuck(on) { $('stuckBox').classList.toggle('on', !!on); this.stuckShown = -1; if (on) $('stuckBox').querySelector('.mashTxt').textContent = controlSet() === 'mobile' ? 'MASH FLAP' : 'MASH ' + keysFor('flap', 1); },
   stuckTick(t, up) {
     const n = Math.max(0, Math.ceil(t));
     if (n !== this.stuckShown) { this.stuckShown = n; $('stuckNum').textContent = n; if (n <= 3) Audio.play('tick'); }
@@ -2351,7 +2490,7 @@ function buyUpgrade(id) {
    boot(mode picker) -> intro -> title -> cutscene -> playing <-> paused -> dead | complete -> levels <-> shop
    ===================================================================== */
 const G = { state: 'boot', mode: 'computer', cpIdx: 0, time: 0, levelTime: 0, trigIdx: 0, shake: 0, hits: 0, crowsDowned: 0, turretsDowned: 0,
-  dyingT: 0, completeT: 0, alarm: 0, alarmBase: 0, hbTarget: null, mechsUsed: 0, shotsFired: 0, bulletHits: 0, headbutts: 0, cut: null };
+  dyingT: 0, completeT: 0, alarm: 0, alarmBase: 0, hbTarget: null, mechsUsed: 0, shotsFired: 0, bulletHits: 0, headbutts: 0, cut: null, sec: 'escape', free: false };
 window.BB = { VERSION, G, P, crows, shots, pickups, bullets, obstacles, CFG, LEVEL, errors: [], hitLog: [], tutLog: [], sysLog: [], Save, buyUpgrade, computeStats, STATS: ST, voice: null };
 
 const SCREENS = ['bootScreen', 'titleScreen', 'pauseScreen', 'deadScreen', 'completeScreen', 'levelScreen', 'shopScreen'];
@@ -2359,6 +2498,7 @@ function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('show',
 function setMenuLayout(on) { document.body.classList.toggle('menu', on); }
 function setState(next) {
   const prev = G.state; G.state = next;
+  if (next !== 'playing' && next !== 'paused' && typeof Pixel !== 'undefined') Pixel.reset();
   releaseAllTouches();
   setMenuLayout(['complete', 'levels', 'shop', 'title', 'dead'].includes(next));
   $('hud').classList.toggle('show', next === 'playing' || next === 'paused');
@@ -2381,60 +2521,66 @@ function setState(next) {
       if (prev !== 'cutscene') startLevel();
       beginPlay(); break;
     case 'paused': showScreen('pauseScreen'); $('pauseHelp').innerHTML = controlsHelp(); break;
-    case 'dead': showScreen('deadScreen'); Audio.setMachine(false); Audio.sirenOff(); Audio.playMusic(null, 1.5); break;
+    case 'dead': showScreen('deadScreen'); Audio.setMachine(false); Audio.sirenOff(); Audio.alarmBedOff(); Audio.playMusic(null, 1.5); break;
     case 'complete':
       showScreen('completeScreen'); HUD.reset(); $('hbPrompt').classList.remove('on');
-      endMachine(true); Audio.sirenOff(); Audio.playMusic(null, 0.8); Audio.play('victory');
+      endMachine(true); Audio.sirenOff(); Audio.alarmBedOff(); Audio.playMusic(null, 0.8); Audio.play('victory');
       Tally.start(); break;
     case 'levels': showScreen('levelScreen'); Intro.show(true); Intro.setMood(1); renderLevels(); if (prev !== 'shop') Audio.playMusic('intro', 1.0); break;
     case 'shop': showScreen('shopScreen'); Intro.show(true); renderShop(); break;
   }
 }
+/** Key hint built from KEYBINDINGS (COMPUTER mode). */
+function keyHintHTML() {
+  return `<b>${keysFor('flap')}</b> flap · <b>${pairKeys('left', 'right')}</b> steer · <b>${pairKeys('up', 'down')}</b> tilt / dive<br>` +
+    `<b>${keysFor('dash', 2)}</b> dash · <b>${keysFor('headbutt', 1)}</b> headbutt · <b>${keysFor('fire', 1)}</b> fire · <b>${keysFor('pause', 1)}</b> pause · <b>${keysFor('mute', 1)}</b> mute`;
+}
+$('controls').innerHTML = keyHintHTML();
 function controlsHelp() {
   return G.mode === 'mobile'
     ? 'D-pad = steer / up / down · FLAP = fly up · DASH = burst<br>HEADBUTT appears next to crows · FIRE appears in a mech'
-    : 'SPACE flap · ARROWS / A D steer · W S up/down · SHIFT/X dash<br>E headbutt (near a crow) · F fire (in a mech) · P pause · M mute';
+    : keyHintHTML().replace(/<\/?b>/g, '');
 }
 function startFromMenu() { if (DEBUG.skipIntro) setState('playing'); else setState('cutscene'); }
 function onKey(code) {
-  if (code === 'KeyM' || code === 'BtnSelect') { toggleMute(); return; }
+  if (isAct(code, 'mute') || code === 'BtnSelect') { toggleMute(); return; }
+  const is = a => isAct(code, a);
   switch (G.state) {
     case 'boot':
-      if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown'].includes(code)) { modeSel = modeSel === 'mobile' ? 'computer' : 'mobile'; refreshModePicker(); }
+      if (is('left') || is('right') || is('up') || is('down')) { modeSel = modeSel === 'mobile' ? 'computer' : 'mobile'; refreshModePicker(); }
       else if (code === 'Digit1' || code === 'Numpad1') chooseMode('computer');
       else if (code === 'Digit2' || code === 'Numpad2') chooseMode('mobile');
-      else if (['Enter', 'NumpadEnter', 'Space', 'BtnStart'].includes(code)) chooseMode(modeSel);
+      else if (is('confirm') || code === 'BtnStart') chooseMode(modeSel);
       break;
     case 'intro': setState('title'); break;
     case 'title':
-      if (code === 'KeyL') { Audio.play('ui'); setState('levels'); }
-      else if (['Space', 'Enter', 'NumpadEnter', 'BtnStart', 'BtnB'].includes(code)) { Audio.play('ui'); startFromMenu(); }
+      if (is('levelSelect')) { Audio.play('ui'); setState('levels'); }
+      else if (is('confirm') || is('flap') || code === 'BtnStart') { Audio.play('ui'); startFromMenu(); }
       break;
     case 'cutscene': skipCutscene(); break;
     case 'playing':
-      if (code === 'Space') input.flap = true;
-      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyX' || code === 'KeyL') input.dash = true;
-      if (code === 'KeyE' || code === 'KeyJ') input.headbutt = true;
-      if (code === 'KeyF' || code === 'KeyK') input.fire = true;
-      if (code === 'BtnB') { if (G.hbTarget) input.headbutt = true; else if (P.machineT > 0) input.fire = true; else input.dash = true; }
-      if (code === 'KeyP' || code === 'Escape' || code === 'BtnStart') setState('paused');
+      if (is('flap')) input.flap = true;
+      if (is('dash')) input.dash = true;
+      if (is('headbutt')) input.headbutt = true;
+      if (is('fire')) input.fire = true;
+      if (is('pause')) setState('paused');
       break;
-    case 'paused': if (['KeyP', 'Escape', 'Enter', 'BtnStart'].includes(code)) setState('playing'); break;
-    case 'dead': if (['KeyR', 'Enter', 'Space', 'BtnStart'].includes(code)) setState('playing'); else if (code === 'KeyL') setState('levels'); break;
+    case 'paused': if (is('pause') || code === 'Enter' || code === 'NumpadEnter') setState('playing'); break;
+    case 'dead': if (is('retry') || is('confirm') || code === 'BtnStart') setState('playing'); else if (is('levelSelect')) setState('levels'); break;
     case 'complete':
       if (!Tally.done) { Tally.finish(); break; }
-      if (['Enter', 'Space', 'BtnStart', 'KeyL'].includes(code)) setState('levels'); else if (code === 'KeyR') startFromMenu();
+      if (is('confirm') || code === 'BtnStart' || is('levelSelect')) setState('levels'); else if (is('retry')) startFromMenu();
       break;
     case 'levels':
-      if (['Enter', 'Space', 'BtnStart', 'Digit1'].includes(code)) startFromMenu();
-      else if (code === 'KeyS' || code === 'KeyB') setState('shop');
-      else if (code === 'Escape') setState('title');
+      if (is('confirm') || code === 'BtnStart' || code === 'Digit1') startFromMenu();
+      else if (is('shop') || code === 'KeyS') setState('shop');
+      else if (is('back')) setState('title');
       break;
     case 'shop':
-      if (code === 'ArrowDown' || code === 'KeyS') { shopSel = (shopSel + 1) % UPGRADES.length; renderShop(); }
-      else if (code === 'ArrowUp' || code === 'KeyW') { shopSel = (shopSel + UPGRADES.length - 1) % UPGRADES.length; renderShop(); }
-      else if (code === 'Enter' || code === 'Space' || code === 'BtnB') buyUpgrade(UPGRADES[shopSel].id);
-      else if (code === 'Escape' || code === 'BtnStart' || code === 'Backspace') setState('levels');
+      if (is('down')) { shopSel = (shopSel + 1) % UPGRADES.length; renderShop(); }
+      else if (is('up')) { shopSel = (shopSel + UPGRADES.length - 1) % UPGRADES.length; renderShop(); }
+      else if (is('confirm')) buyUpgrade(UPGRADES[shopSel].id);
+      else if (is('back') || code === 'BtnStart') setState('levels');
       break;
   }
 }
@@ -2454,7 +2600,7 @@ btn('titleLevels', () => setState('levels'));
 btn('openShop', () => setState('shop'));
 btn('lvBack', () => setState('title'));
 btn('shopBack', () => setState('levels'));
-btn('pauseQuit', () => { Audio.sirenOff(); clearMachineStuff(); setState('levels'); });
+btn('pauseQuit', () => { Audio.sirenOff(); Audio.alarmBedOff(); clearMachineStuff(); setState('levels'); });
 
 function startLevel() {
   computeStats();
@@ -2462,7 +2608,7 @@ function startLevel() {
     lives: CFG.LIVES, machineT: 0, fireCd: 0, stamina: ST.stamina, stamRest: 0, lungeT: 0, denyCd: 0, yawVis: 0, grounded: false, getUp: 0, stuckT: 0, grace: CFG.START_GRACE });
   if (typeof clearSwarm === 'function') clearSwarm();
   Object.assign(G, { levelTime: 0, trigIdx: 0, shake: 0, hits: 0, crowsDowned: 0, turretsDowned: 0, dyingT: 0, completeT: 0, cpIdx: 0, alarm: 0, alarmBase: 0, hbTarget: null, mechsUsed: 0, shotsFired: 0, bulletHits: 0, headbutts: 0, tutDone: {} });
-  clearMachineStuff(); resetObstacles(); resetVent();
+  clearMachineStuff(); resetObstacles(); resetVent(); Sections.reset();
   bird.group.visible = true; bird.group.scale.setScalar(1);
   spawnCrows(); spawnMechs(); clearShots(); HUD.reset(); BB.hitLog.length = 0; BB.tutLog.length = 0; BB.sysLog.length = 0;
   $('whiteFlash').style.transition = 'none'; $('whiteFlash').style.opacity = 0;
@@ -2471,7 +2617,7 @@ function startLevel() {
 function beginPlay() {   // gameplay begins (after the cutscene or directly)
   G.cut = null; document.body.classList.remove('cut');
   $('sysAlert').classList.remove('show'); $('skipHint').style.display = 'none';
-  Audio.playMusic('game', 1.5); Audio.restartTrack('game'); Audio.sirenLevel(0.05);
+  Audio.playMusic('game', 1.5); Audio.restartTrack('game'); Audio.sirenToBed();
   G.alarmBase = 0.25; P.yawVis = 0;
   if (DEBUG.skipIntro) { P.x = 0; P.y = 5; P.s = CFG.CHECKPOINTS[0]; snapCamera(); }
 }
@@ -2547,6 +2693,8 @@ function updateCutscene(dt) {
 /* =====================================================================
    11. SIMULATION (fixed 60 Hz step, local corridor coords)
    ===================================================================== */
+/** Bird position in world space (corridor coords, or free-flight coords in the open room / outdoors). */
+function birdW(out = new THREE.Vector3()) { return G.free ? Free.world(P.fx, P.fy, P.fz, out) : toWorld(P.s, P.x, P.y, out); }
 function damage(amount, sound = 'hurt', setInvuln = true, color = 0xff3050) {
   if (DEBUG.god) amount = 0;
   if (P.machineT > 0) amount *= CFG.MACHINE_DAMAGE_MULT;   // riding a mech = armour
@@ -2555,19 +2703,34 @@ function damage(amount, sound = 'hurt', setInvuln = true, color = 0xff3050) {
   if (setInvuln) P.invuln = CFG.INVULN_TIME;
   P.sinceHit = 0;
   G.hits++; G.shake = Math.max(G.shake, 0.5);
-  burst(toWorld(P.s, P.x, P.y), color, 28, 7, 0.6);
+  burst(birdW(), color, 28, 7, 0.6);
   HUD.hurtFlash(); Audio.play(sound);
   if (P.health <= 0 && !P.dead) {
     P.dead = true; bird.group.visible = false;
     P.lives = Math.max(0, P.lives - 1); endMachine(true);
-    burst(toWorld(P.s, P.x, P.y), 0xffc928, 120, 12, 1.2); Audio.play('death');
+    burst(birdW(), 0xffc928, 120, 12, 1.2); Audio.play('death');
   }
 }
-/** Grounded too long: crows swarm in and drag the bird away -> lose a life (short animation while dead). */
+/** Facility containment drone (not a crow): white shell, red sensor eye, three grabber claws. */
+const clawShellMat = new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.35, metalness: 0.4 });
+function makeClawDrone() {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), clawShellMat));
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.06, 6, 20), MAT.darkSteel); band.rotation.x = Math.PI / 2; g.add(band);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2030 })); eye.position.set(0, 0, 0.5); g.add(eye);
+  for (let k = 0; k < 3; k++) {
+    const arm = new THREE.Group(); arm.rotation.y = k * Math.PI * 2 / 3; g.add(arm);
+    const a1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 0.08), MAT.darkSteel); a1.position.set(0.35, -0.55, 0); a1.rotation.z = 0.5; arm.add(a1);
+    const a2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.08), MAT.darkSteel); a2.position.set(0.42, -0.95, 0); a2.rotation.z = -0.6; arm.add(a2);
+  }
+  const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.03, 14), new THREE.MeshBasicMaterial({ color: 0x9aa0b5, transparent: true, opacity: 0.45 })); rotor.position.y = 0.62; g.add(rotor);
+  return g;
+}
+/** Grounded too long: facility containment drones swoop in and grab the bird -> lose a life (short animation while dead). */
 function crowSwarm() {
-  P.grounded = false; HUD.stuck(false); Tut.event('swarmed'); HUD.sys('FUGITIVE CONTAINED BY CROW SQUAD');
-  G.swarm = { t: 0, s: P.s, x: P.x, list: [] };
-  for (let i = 0; i < 7; i++) { const m = makeCrowMesh(false).group; scene.add(m); G.swarm.list.push({ m, a: i / 7 * Math.PI * 2, r: 7 + Math.random() * 3, h: 3 + Math.random() * 5 }); }
+  P.grounded = false; HUD.stuck(false); Tut.event('swarmed'); HUD.sys('FUGITIVE CAPTURED BY CONTAINMENT DRONES');
+  G.swarm = { t: 0, s: P.s, x: P.x, list: [], w: G.free ? birdW() : null };
+  for (let i = 0; i < 7; i++) { const m = makeClawDrone(); scene.add(m); G.swarm.list.push({ m, a: i / 7 * Math.PI * 2, r: 7 + Math.random() * 3, h: 3 + Math.random() * 5 }); }
   Audio.play('alarm');
   const keep = DEBUG.god; DEBUG.god = false;
   P.health = Math.min(P.health, 0.0001); damage(1, 'death', false, 0x222222);
@@ -2580,7 +2743,9 @@ function updateSwarm(dt) {
   sw.t += dt;
   for (const c of sw.list) {
     c.a += dt * 3.2; const r = Math.max(0.7, c.r * (1 - sw.t / 1.2));
-    placeObj(c.m, sw.s + Math.cos(c.a) * r * 0.6, sw.x + Math.sin(c.a) * r, Math.max(0.6, c.h * (1 - sw.t / 1.4)) + (sw.t > 1.5 ? (sw.t - 1.5) * 6 : 0));
+    const hy = Math.max(0.6, c.h * (1 - sw.t / 1.4)) + (sw.t > 1.5 ? (sw.t - 1.5) * 6 : 0);
+    if (sw.w) c.m.position.set(sw.w.x + Math.cos(c.a) * r * 0.6, sw.w.y - 0.5 + hy, sw.w.z + Math.sin(c.a) * r);
+    else placeObj(c.m, sw.s + Math.cos(c.a) * r * 0.6, sw.x + Math.sin(c.a) * r, hy);
   }
   if (sw.t > 2.6) clearSwarm();
 }
@@ -2623,14 +2788,24 @@ function step(dt) {
   }
   G.levelTime += dt;
   if (DEBUG.autoplay) autopilot(dt); else readKeyboard();
+  // special sections (modular — see SECTIONS): 2D pixel zone, free-flight open room / outdoors
+  if (G.sec === 'pixel') { Pixel.step(dt); return; }
+  stepCommon(dt);
+  if (G.free) { Free.step(dt); return; }
+
+  // --- movement
+  corridorMove(dt);
+}
+/** timers, stamina, flap/dash/headbutt/fire — shared by the corridor and free flight */
+function stepCommon(dt) {
 
   // --- timers
   P.invuln = Math.max(0, P.invuln - dt); P.flapCd = Math.max(0, P.flapCd - dt);
   P.dashCd = Math.max(0, P.dashCd - dt); P.dashT = Math.max(0, P.dashT - dt);
   P.knock = Math.max(0, P.knock - dt); P.scrapeCd = Math.max(0, P.scrapeCd - dt);
   P.sinceHit += dt; P.fireCd = Math.max(0, P.fireCd - dt); P.lungeT = Math.max(0, P.lungeT - dt); P.denyCd = Math.max(0, P.denyCd - dt);
-  if (P.machineT > 0 && (P.machineT -= dt) <= 0) endMachine(false);
-  while (G.cpIdx + 1 < CFG.CHECKPOINTS.length && P.s >= CFG.CHECKPOINTS[G.cpIdx + 1]) { G.cpIdx++; Audio.play('checkpoint'); HUD.sys('FUGITIVE PASSED CHECKPOINT ' + G.cpIdx + ' — DEPLOY CROW SQUAD'); }
+  if (P.machineT > 0 && !G.free && (P.machineT -= dt) <= 0) endMachine(false);   // in free flight the mech stays powered
+  while (G.cpIdx + 1 < CFG.CHECKPOINTS.length && P.s >= CFG.CHECKPOINTS[G.cpIdx + 1]) { G.cpIdx++; Audio.play('checkpoint'); HUD.sys('FUGITIVE PASSED CHECKPOINT ' + G.cpIdx + ' — LOCKDOWN ESCALATING'); }
   if (P.sinceHit > CFG.REGEN_DELAY) P.health = Math.min(ST.maxHealth, P.health + CFG.REGEN_RATE * dt);
   // stamina refills after a short rest
   P.stamRest += dt;
@@ -2640,14 +2815,15 @@ function step(dt) {
   const deny = () => { if (P.denyCd <= 0) { Audio.play('deny'); P.denyCd = 0.5; } Tut.event('noStam'); };
   if (input.flap && P.grounded) {   // stuck on the floor: every flap counts toward getting back up (free)
     input.flap = false; P.flapCd = CFG.FLAP_COOLDOWN; P.wingT = 0.25; Audio.play('flap');
-    P.getUp += 1 / CFG.GROUND_FLAPS; burst(toWorld(P.s, P.x, 0.2), 0xd8dde4, 8, 3, 0.4);
-    if (P.getUp >= 0.999) { P.grounded = false; P.y = CFG.BIRD_HALF + 0.1; P.vy = CFG.FLAP_IMPULSE * 1.35; P.invuln = Math.max(P.invuln, 0.6); Audio.play('ready'); HUD.stuck(false); }
+    P.getUp += 1 / CFG.GROUND_FLAPS; burst(birdW(), 0xd8dde4, 8, 3, 0.4);
+    if (P.getUp >= 0.999) { P.grounded = false; if (G.free) P.fy = CFG.BIRD_HALF + 0.1; else P.y = CFG.BIRD_HALF + 0.1; P.vy = CFG.FLAP_IMPULSE * 1.35; P.invuln = Math.max(P.invuln, 0.6); Audio.play('ready'); HUD.stuck(false); }
   }
   if (input.flap && P.flapCd <= 0) {
-    if (P.stamina >= CFG.FLAP_COST) {
-      P.stamina -= CFG.FLAP_COST; P.stamRest = 0;
+    const cost = G.free && P.machineT > 0 ? 0 : CFG.FLAP_COST;   // mech thrusters: free flaps in free flight
+    if (P.stamina >= cost) {
+      P.stamina -= cost; if (cost) P.stamRest = 0;
       P.vy = Math.min(Math.max(P.vy, 0) + CFG.FLAP_IMPULSE, CFG.MAX_RISE); P.flapCd = CFG.FLAP_COOLDOWN; P.wingT = 0.25;
-      Audio.play('flap'); burst(toWorld(P.s - 0.3, P.x, P.y - 0.3), 0xffffff, 5, 2, 0.3);
+      Audio.play('flap'); burst(birdW(), 0xffffff, 5, 2, 0.3);
     } else deny();
   }
   if (input.dash && P.dashCd <= 0) {
@@ -2658,12 +2834,14 @@ function step(dt) {
   G.hbTarget = findHeadbuttTarget();
   if (G.hbTarget && !prevTarget) { Audio.play('ready'); Tut.event('hbReady'); }
   // headbutt input is buffered (0.35 s) and holding the button repeats it, so a slightly early tap still lands
-  if (input.headbutt || (!DEBUG.autoplay && (keys.KeyE || keys.KeyJ))) P.hbBuf = Math.max(P.hbBuf || 0, 0.35);
+  if (input.headbutt || (!DEBUG.autoplay && held('headbutt'))) P.hbBuf = Math.max(P.hbBuf || 0, 0.35);
   P.hbBuf = Math.max(0, (P.hbBuf || 0) - dt); P.hbCd = Math.max(0, (P.hbCd || 0) - dt);
   if (P.hbBuf > 0 && G.hbTarget && P.hbCd <= 0) { doHeadbutt(G.hbTarget); P.hbBuf = 0; P.hbCd = 0.35; }
   const wantFire = input.fire || fireHeld();
-  if (P.machineT > 0 && wantFire && P.fireCd <= 0) { fireBullet(); P.fireCd = CFG.MACHINE_FIRE_COOLDOWN; }
+  if (P.machineT > 0 && wantFire && P.fireCd <= 0) { if (G.free) Free.fire(); else fireBullet(); P.fireCd = CFG.MACHINE_FIRE_COOLDOWN; }
   input.flap = input.dash = input.fire = input.headbutt = false;
+}
+function corridorMove(dt) {
 
   // --- movement
   const latSpeed = CFG.LATERAL_SPEED * ST.speed / CFG.FORWARD_SPEED;
@@ -2679,7 +2857,7 @@ function step(dt) {
   let fwd = ST.speed + (P.dashT > 0 ? ST.dash : 0) + (P.lungeT > 0 ? 10 : 0);
   if (P.knock > 0) fwd *= 0.15;
   if (P.grounded) { fwd = 0; P.vx *= 0.5; P.vy = 0; }
-  const toTele = CFG.TELEPORT_S - P.s;   // teleporter suction near the end
+  const toTele = G.sec === 'escape' ? CFG.TELEPORT_S - P.s : 999;   // transport machine suction near the end
   if (toTele < 35) { const k = 1 - Math.exp(-2.5 * dt * (1 - toTele / 35)); P.x = lerp(P.x, 0, k); P.y = lerp(P.y, H / 2, k); }
   P.x += P.vx * dt; P.y += P.vy * dt; P.s += fwd * dt;
 
@@ -2696,7 +2874,7 @@ function step(dt) {
     if (!P.grounded && toTele > 35) {
       P.grounded = true; P.getUp = 0; P.stuckT = CFG.GROUND_TIME; P.dashT = 0;
       Audio.play('thump'); G.shake = Math.max(G.shake, 0.35); burst(toWorld(P.s, P.x, 0.1), 0xc9ced6, 22, 5, 0.6);
-      HUD.stuck(true); Tut.event('grounded'); HUD.sys('FUGITIVE GROUNDED — CROW SQUAD CONVERGING'); G.groundings = (G.groundings || 0) + 1;
+      HUD.stuck(true); Tut.event('grounded'); HUD.sys('FUGITIVE GROUNDED — CONTAINMENT DRONES INBOUND'); G.groundings = (G.groundings || 0) + 1;
     }
   }
   if (P.grounded) {
@@ -2727,18 +2905,15 @@ function step(dt) {
   // --- story / tutorial banners by distance
   while (G.trigIdx < TUT_TRIGGERS.length && P.s >= TUT_TRIGGERS[G.trigIdx].s) { const tr = TUT_TRIGGERS[G.trigIdx++]; Tut.show(tr.text, tr.kind || 'tut'); }
 
-  // --- teleporter reached?
-  if (P.s >= CFG.TELEPORT_S) {
-    burst(toWorld(CFG.TELEPORT_S, 0, H / 2), 0x4ff3ff, 200, 14, 1.5);
-    Audio.play('teleport'); bird.group.visible = false;
-    $('whiteFlash').style.transition = 'opacity 1.2s'; $('whiteFlash').style.opacity = 0.9;
-    setTimeout(() => { $('whiteFlash').style.opacity = 0; }, 250);
-    G.completeT = 0; setState('complete');
-  }
+  // --- DIGITAL TRANSPORT reached -> 2D pixel zone; quiet hall end -> open room (free flight)
+  if (G.sec === 'escape' && P.s >= CFG.TELEPORT_S) Transport.enter();
+  if (G.sec === 'quiet' && P.s >= Free.ROOM_S) Free.enterRoom();
 }
 
 /** Lose a life: back to the last checkpoint with full health + stamina. */
 function respawn() {
+  if (G.sec === 'pixel') return Pixel.respawn();
+  if (G.free) return Free.respawn();
   const cp = CFG.CHECKPOINTS[G.cpIdx];
   Object.assign(P, { x: 0, y: 5, s: cp, vx: 0, vy: 0, health: ST.maxHealth, stamina: ST.stamina, invuln: CFG.RESPAWN_INVULN, dashT: 0, knock: 0, dead: false, sinceHit: 0, grounded: false, getUp: 0, grace: CFG.START_GRACE });
   clearSwarm(); HUD.stuck(false); bird.group.visible = true;
@@ -2837,8 +3012,9 @@ let camOff = { x: 0, y: 2.6, z: 8.5, look: 14 };
 function camSectionAt(s) { let c = CAM_SECTIONS[0]; for (const sec of CAM_SECTIONS) if (s >= sec.s) c = sec; return c; }
 function camTargets(outPos, outLook) {
   const camS = P.s - camOff.z;
-  toWorld(camS, clamp(P.x + camOff.x, -W / 2 + 0.6, W / 2 - 0.6), clamp(P.y + camOff.y, 0.5, H - 0.5), outPos);
-  toWorld(P.s + camOff.look, lerp(P.x, 0, 0.35), lerp(P.y, H / 2, 0.25), outLook);
+  const hall = G.sec === 'escape' && camS > CFG.CHAMBER.s0 + 2 && camS < CFG.CHAMBER.s1;   // giant transport hall: the camera rises to show the machine
+  toWorld(camS, clamp(P.x + camOff.x, -W / 2 + 0.6, W / 2 - 0.6), clamp(P.y + camOff.y + (hall ? 3 : 0), 0.5, hall ? CFG.CHAMBER.h - 2 : H - 0.5), outPos);
+  toWorld(P.s + camOff.look, lerp(P.x, 0, 0.35), lerp(P.y, H / 2, 0.25) + (hall ? 4 : 0), outLook);
 }
 function snapCamera(cut) {
   const sec = camSectionAt(P.s); camOff = { x: sec.off[0], y: sec.off[1], z: sec.off[2], look: sec.look };
@@ -2849,15 +3025,15 @@ function snapCamera(cut) {
 function updateVisuals(dt) {
   // bird pose: corridor frame * local roll/pitch (+ cutscene yaw)
   const g = bird.group;
-  placeObj(g, P.s + (P.lungeT > 0 ? Math.sin(P.lungeT / 0.22 * Math.PI) * 1.2 : 0), P.x, P.y);
+  if (G.free) Free.placeBird(g); else placeObj(g, P.s + (P.lungeT > 0 ? Math.sin(P.lungeT / 0.22 * Math.PI) * 1.2 : 0), P.x, P.y);
   P.rollVis = lerp(P.rollVis || 0, -P.vx * 0.06, 0.2);
-  P.pitchVis = lerp(P.pitchVis || 0, P.vy * 0.04 + (input.up ? 0.35 : 0) + (input.down ? -0.35 : 0) + (P.grounded ? 0.25 : 0) + (P.dashT > 0 ? -0.5 : 0) + (P.lungeT > 0 ? -0.7 : 0), 0.2);
+  P.pitchVis = lerp(P.pitchVis || 0, P.vy * 0.04 + (G.free ? (input.up ? -0.25 : 0) + (input.down ? 0.25 : 0) : (input.up ? 0.35 : 0) + (input.down ? -0.35 : 0)) + (P.grounded ? 0.25 : 0) + (P.dashT > 0 ? -0.5 : 0) + (P.lungeT > 0 ? -0.7 : 0), 0.2);
   _q.setFromEuler(_e.set(P.pitchVis, P.yawVis || 0, P.rollVis, 'YXZ')); g.quaternion.multiply(_q);
   P.wingT = Math.max(0, P.wingT - dt);
   const flapA = P.wingT > 0 ? Math.sin((0.25 - P.wingT) * 40) * 0.9 : Math.sin(G.time * 6) * 0.15 + (P.stamina < CFG.FLAP_COST ? 0.35 : 0);
   bird.wings.forEach(w => { w.pivot.rotation.z = flapA * w.sx; });
   g.visible = !P.dead && G.state !== 'complete' && !(P.invuln > 0 && G.state === 'playing' && Math.floor(G.time * 15) % 2 === 0);
-  toWorld(P.s + 1, P.x, P.y + 1.5, playerLight.position);
+  if (G.free) birdW(playerLight.position).y += 1.5; else toWorld(P.s + 1, P.x, P.y + 1.5, playerLight.position);
 
   // obstacles near the camera animate
   for (const o of obstacles) {
@@ -2877,9 +3053,7 @@ function updateVisuals(dt) {
   $('alarmOverlay').style.opacity = (pulse * 0.55).toFixed(3);
 
   // teleporter
-  teleporter.ring.rotation.z += dt * 0.8; teleporter.ring2.rotation.z -= dt * 1.4; teleporter.disc2.rotation.z += dt * 2;
-  teleporter.disc.material.opacity = 0.35 + Math.sin(G.time * 4) * 0.12;
-  if (Math.abs(CFG.TELEPORT_S - P.s) < 150 && Math.random() < 0.5) { const a = rand(0, Math.PI * 2); burst(toWorld(CFG.TELEPORT_S, Math.cos(a) * 4.6, H / 2 + Math.sin(a) * 4.6), 0x4ff3ff, 1, 1.5, 0.8); }
+  Transport.update(dt); Free.update(dt); Pixel.update(dt);
   updateParticles(dt);
 
   // camera: chase cam in the corridor's local frame -> swings around every corner / shaft
@@ -2890,6 +3064,9 @@ function updateVisuals(dt) {
     tmpL.copy(toWorld(VENT.s, -W / 2 + 1, VENT.ly)).lerp(birdW, clamp(G.cut.t - 1.6, 0, 1));
     if (k > 0) { toWorld(P.s + 14, 0, 5, tmpV2); tmpL.lerp(tmpV2, k); }
     camPos.lerp(tmpV, 1 - Math.exp(-3 * dt)); camLook.lerp(tmpL, 1 - Math.exp(-5 * dt));
+  } else if (G.free) {
+    Free.camera(dt);
+    return;
   } else {
     const sec = camSectionAt(P.s), k = 1 - Math.exp(-1.6 * dt);
     camOff.x = lerp(camOff.x, sec.off[0], k); camOff.y = lerp(camOff.y, sec.off[1], k); camOff.z = lerp(camOff.z, sec.off[2], k); camOff.look = lerp(camOff.look, sec.look, k);
@@ -2907,6 +3084,742 @@ function updateVisuals(dt) {
 const tmpV2 = new THREE.Vector3();
 
 /* =====================================================================
+   11b. LEVEL 1 SECTIONS — modular. G.sec walks through SECTION_ORDER:
+     escape  : auto-forward corridor under lockdown (p6-sim corridorMove)
+     pixel   : DIGITAL TRANSPORT -> short 2D retro pixel zone (Pixel) -> DIGITAL TRANSPORT EXIT
+     quiet   : back in 3D, quiet hall, LEFT turn (corridorMove)
+     room    : giant open room, FREE FLIGHT (Free). Placeholder bridge: grab the crow mech, shoot out the skylight
+     outdoor : outside on the facility roof (Free). Placeholder finish: EXTRACTION ring -> Level 1 complete
+   A later part can replace a section by swapping its module (Pixel / Free.room* / Free.outdoor*).
+   ===================================================================== */
+const SECTION_ORDER = ['escape', 'pixel', 'quiet', 'room', 'outdoor'];
+
+/** LED sign texture: big glowing dot-matrix style text on a dark board. */
+function ledSignTex(lines, w = 1024, h = 192, col = '#3ff0ff') {
+  return canvasTex(w, h, (c) => {
+    c.fillStyle = '#0a0f15'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#59636e'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10);
+    c.fillStyle = 'rgba(63,240,255,.06)'; for (let y = 14; y < h - 10; y += 8) for (let x = 14; x < w - 10; x += 8) c.fillRect(x, y, 3, 3);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 22;
+    const fs = Math.floor((h - 40) / lines.length * 0.82);
+    c.font = `900 ${fs}px "Courier New", monospace`;
+    lines.forEach((t, i) => { let s = fs; while (c.measureText(t).width > w - 60 && s > 10) { s -= 2; c.font = `900 ${s}px "Courier New", monospace`; } c.fillText(t, w / 2, 20 + (i + 0.5) * (h - 40) / lines.length); });
+    c.shadowBlur = 0; c.globalAlpha = 0.18; c.fillStyle = '#000'; for (let y = 0; y < h; y += 4) c.fillRect(0, y, w, 2);
+  }, false);
+}
+
+/* ---------------- DIGITAL TRANSPORT (3D machines + passive crow guards) ---------------- */
+const Transport = (() => {
+  const T = { guards: [], built: false, warned: false };
+  const portalTex = canvasTex(256, 256, (c, w, h) => {
+    const g = c.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, '#9ff6ff'); g.addColorStop(0.7, '#1a8cff'); g.addColorStop(1, '#0a1a40');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 6;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(w / 2, h / 2, 20 + i * 18, i, i + 2.2); c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 40; i++) c.fillRect(Math.random() * w, Math.random() * h, 4, 4);   // "pixels" being sucked in
+  }, false);
+  function machine(s, label, facingBack) {
+    const g = new THREE.Group(); placeObj(g, s, 0, 0);
+    if (facingBack) g.rotateY(Math.PI);
+    const housing = new THREE.MeshStandardMaterial({ color: 0xc9d0d8, roughness: 0.35, metalness: 0.55 });
+    const dark = MAT.darkSteel;
+    // body fills the hall: pillars, header with the sign, base, and a deep housing behind the portal
+    for (const sx of [-1, 1]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(3.4, H, 3.2), housing); pil.position.set(sx * (W / 2 - 1.7), H / 2, -0.4); g.add(pil);
+      for (let k = 0; k < 4; k++) {   // glowing coils
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.16, 8, 20), MAT.lightCyan); coil.position.set(sx * (W / 2 - 1.7), 2 + k * 2.1, 1.25); g.add(coil);
+      }
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3050 })); lamp.position.set(sx * (W / 2 - 1.7), H - 0.6, 1.3); g.add(lamp); (T.lamps = T.lamps || []).push(lamp);
+    }
+    const header = new THREE.Mesh(new THREE.BoxGeometry(W, 2.6, 3.2), housing); header.position.set(0, H - 1.3, -0.4); g.add(header);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(W - 1.2, 2.2), new THREE.MeshBasicMaterial({ map: ledSignTex(label) })); sign.position.set(0, H - 1.3, 1.22); g.add(sign);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(W - 6.8, 1.6, 3.2), housing); base.position.set(0, 0.8, -0.4); g.add(base);
+    hazardStrip(g, 0, 1.62, 1.22, W - 6.8);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(W, H, 9), dark); back.position.set(0, H / 2, -6.5); g.add(back);
+    // portal
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.45, 16, 48), new THREE.MeshStandardMaterial({ color: 0x8a96a3, metalness: 0.8, roughness: 0.25, emissive: 0x0a3a66 }));
+    ring.position.set(0, H / 2 - 0.5, 0.9); g.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(4.5, 0.1, 8, 48), MAT.lightCyan); ring2.position.copy(ring.position); g.add(ring2);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(3.7, 48), new THREE.MeshBasicMaterial({ map: portalTex })); disc.position.set(0, H / 2 - 0.5, 0.75); g.add(disc);
+    // corner fill panels between ring and pillars/header/base
+    const fill = new THREE.Mesh(new THREE.BoxGeometry(W - 6.8, H - 4.2, 0.4), dark); fill.position.set(0, H / 2 - 0.5, 0.3); g.add(fill);
+    const light = new THREE.PointLight(0x4ff3ff, 60, 40, 1.5); light.position.set(0, H / 2, 4); g.add(light);
+    levelGroup.add(g);
+    return { g, ring, ring2, disc };
+  }
+  function hazardStrip(g, x, y, z, w) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.35), MAT.hazard); m.position.set(x, y - 0.25, z); g.add(m); }
+  function guard(s, lx, ly = 0) {
+    const mesh = makeCrowMesh(false); mesh.drone.visible = false;
+    const g = mesh.group; g.scale.setScalar(1.7);
+    const legM = new THREE.MeshStandardMaterial({ color: 0x55505c });
+    for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.1), legM); leg.position.set(sx * 0.22, -0.8, 0); g.add(leg); }
+    const wings = [];
+    for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(0.5 * sx, 0.1, 0); const w = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.6), crowMat); w.position.x = 0.35 * sx; piv.add(w); g.add(piv); wings.push({ piv, sx }); }
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.6, 12), MAT.darkSteel); placeObj(ped, s, lx, ly + 0.3); levelGroup.add(ped);
+    scene.add(g);
+    return { g, s, lx, ly, t: Math.random() * 6, wings, yaw: 0, hop: 0, reacted: false };
+  }
+  // ---- the giant transport hall (opens up from the corridor: CFG.CHAMBER) + the multi-story machine
+  function plane2(w, h, mat, uS, vS) { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / uS, uv.getY(k) * h / (vS || uS)); return new THREE.Mesh(g, mat); }
+  function box(g, w, h, d, x, y, z, mat) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); return m; }
+  function chamber() {
+    const C = CFG.CHAMBER, L = C.s1 - C.s0, hw = C.w / 2, g = new THREE.Group(); placeObj(g, C.s0, 0, 0); levelGroup.add(g);
+    const fl = plane2(C.w, L, MAT.floor, 4); fl.rotation.x = -Math.PI / 2; fl.position.set(0, -0.03, -L / 2); g.add(fl);
+    const ce = plane2(C.w, L, MAT.ceil, 6); ce.rotation.x = Math.PI / 2; ce.position.set(0, C.h, -L / 2); g.add(ce);
+    for (const sx of [-1, 1]) { const w = plane2(L, C.h, MAT.wall, 12); w.rotation.y = Math.PI / 2; w.position.set(sx * hw, C.h / 2, -L / 2); g.add(w); }
+    const back = plane2(C.w, C.h, MAT.wall, 12); back.position.set(0, C.h / 2, -L); g.add(back);
+    for (const [x0, x1, y0, y1] of [[-hw, -W / 2, 0, C.h], [W / 2, hw, 0, C.h], [-W / 2, W / 2, H, C.h]]) { const w = plane2(x1 - x0, y1 - y0, MAT.wall, 12); w.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); g.add(w); }
+    // catwalk balconies on both walls (two levels), support beams, hanging light rows, wall screens
+    for (const sx of [-1, 1]) for (const y of [16, 32]) {
+      box(g, 6, 0.6, L - 4, sx * (hw - 3), y, -L / 2, MAT.steel);
+      box(g, 0.15, 1.2, L - 4, sx * (hw - 6), y + 0.9, -L / 2, MAT.rib);
+      const stripe = plane2(L - 4, 0.25, MAT.lightCyan, 100); stripe.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; stripe.position.set(sx * (hw - 6.1), y + 0.2, -L / 2); g.add(stripe);
+    }
+    for (const sx of [-1, 1]) for (let z = 12; z < L; z += 22) box(g, 1.2, C.h, 1.2, sx * (hw - 0.8), C.h / 2, -z, MAT.rib);
+    for (let z = 10; z < L - 20; z += 18) for (const x of [-30, 0, 30]) { box(g, 10, 0.3, 2, x, C.h - 3, -z, MAT.lightWhite); box(g, 0.1, 3, 0.1, x, C.h - 1.5, -z, MAT.darkSteel); }
+    for (const [sx, z, txt] of [[-1, 40, ['CROWTECH', 'TRANSPORT HUB']], [1, 40, ['DIGITAL', 'TRANSPORT']], [-1, 85, ['SUBJECT', 'DIGITIZATION']], [1, 85, ['AUTHORIZED', 'CROWS ONLY']]]) {
+      const scr = plane2(18, 7, new THREE.MeshBasicMaterial({ map: ledSignTex(txt, 1024, 400, '#ff4060') }), 18, 7); scr.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; scr.position.set(sx * (hw - 0.1), 24, -z); g.add(scr);
+    }
+    return g;
+  }
+  function cable(g, a, b, sag, r = 0.25) {
+    const mid = a.clone().lerp(b, 0.5); mid.y -= sag;
+    const curve = new THREE.CatmullRomCurve3([a, a.clone().lerp(mid, 0.5).setY(lerp(a.y, mid.y, 0.8)), mid, b.clone().lerp(mid, 0.5).setY(lerp(b.y, mid.y, 0.8)), b]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, r, 6, false), T.cableMat));
+  }
+  function bigMachine() {
+    const g = new THREE.Group(); placeObj(g, CFG.TELEPORT_S, 0, 0); levelGroup.add(g);
+    const hull = new THREE.MeshStandardMaterial({ color: 0xd3d9e0, roughness: 0.3, metalness: 0.6 });
+    const hull2 = new THREE.MeshStandardMaterial({ color: 0x9aa4ae, roughness: 0.35, metalness: 0.7 });
+    T.cableMat = new THREE.MeshStandardMaterial({ color: 0x1d2228, roughness: 0.8 });
+    const glow = new THREE.MeshBasicMaterial({ color: 0x41e6ff });
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0x7ff6ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false });
+    // tier 1: huge base blocks either side of the portal chamber
+    box(g, 80, 2, 34, 0, 1, -14, hull2);
+    for (const sx of [-1, 1]) {
+      box(g, 29, 16, 26, sx * 21.5, 8, -15, hull);
+      for (let k = 0; k < 4; k++) box(g, 5, 9, 0.4, sx * (12 + k * 6.5), 7, -1.8, k % 2 ? hull2 : MAT.darkSteel);   // front panels
+      for (let k = 0; k < 4; k++) box(g, 4, 0.5, 0.4, sx * (12 + k * 6.5), 13, -1.7, glow);
+      const hz = plane2(27, 1, MAT.hazard, 3, 1); hz.position.set(sx * 21.5, 1.6, -1.75); g.add(hz);
+    }
+    box(g, 14, 4, 26, 0, 14, -15, hull);   // lintel over the portal
+    // portal chamber
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.7, 16, 56), new THREE.MeshStandardMaterial({ color: 0x8a96a3, metalness: 0.85, roughness: 0.2, emissive: 0x0a3a66 })); ring.position.set(0, 6, 0.4); g.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(6.5, 0.16, 8, 56), glow); ring2.position.set(0, 6, 0.6); g.add(ring2);
+    const ring3 = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.1, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring3.position.set(0, 6, -1); g.add(ring3);
+    const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 12, 32, 1, true), new THREE.MeshBasicMaterial({ map: portalTex, side: THREE.BackSide })); tunnel.rotation.x = Math.PI / 2; tunnel.position.set(0, 6, -6); g.add(tunnel);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(5.0, 48), new THREE.MeshBasicMaterial({ map: portalTex })); disc.position.set(0, 6, 0.2); g.add(disc);
+    // tier 2: set-back block with screens
+    box(g, 56, 14, 20, 0, 23, -18, hull2);
+    for (const [x, lines] of [[-18, ['TRANSPORT', 'READY']], [0, ['DATA STREAM', '>>> 100%']], [18, ['SUBJECT:', 'UNKNOWN BIRD']]]) { const sc = plane2(14, 6, new THREE.MeshBasicMaterial({ map: ledSignTex(lines, 1024, 440, '#3ff0ff') }), 14, 6); sc.position.set(x, 23, -7.9); g.add(sc); }
+    // core: glowing reactor column in a glass chamber, three rotating rings
+    const coreTex = canvasTex(64, 256, (c, w, h) => { c.fillStyle = '#41e6ff'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(0, y, w, 5); } });
+    T.coreTex = coreTex;
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 22, 24, 1, true), new THREE.MeshBasicMaterial({ map: coreTex, side: THREE.DoubleSide })); core.position.set(0, 41, -16); g.add(core);
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 22, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xbfefff, transparent: true, opacity: 0.18, metalness: 0.2, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false })); glass.position.copy(core.position); g.add(glass);
+    for (const y of [30, 52]) box(g, 16, 1.6, 16, 0, y, -16, hull2);
+    T.rings = [];
+    for (const [r, tilt, sp] of [[8.5, 0.35, 0.6], [10, -0.5, -0.45], [11.5, 1.2, 0.3]]) { const rg = new THREE.Group(); rg.position.copy(core.position); rg.rotation.x = tilt; const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.35, 10, 64), new THREE.MeshStandardMaterial({ color: 0xc9d0d8, metalness: 0.9, roughness: 0.2, emissive: 0x0b4f6e })); t.rotation.x = Math.PI / 2; rg.add(t); for (let k = 0; k < 6; k++) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), glow); n.position.set(Math.cos(k) * r, 0, Math.sin(k) * r); rg.add(n); } g.add(rg); T.rings.push({ rg, sp }); }
+    // big LED sign on a crossbeam between the pylons
+    box(g, 74, 1.5, 1.5, 0, 39.8, -6, hull2);
+    const sign = plane2(60, 8, new THREE.MeshBasicMaterial({ map: ledSignTex(['DIGITAL TRANSPORT'], 2048, 270) }), 60, 8); sign.position.set(0, 35, -5.1); g.add(sign);
+    box(g, 62, 9.4, 1, 0, 35, -5.8, MAT.darkSteel);
+    // pylons with glowing coils + blinking lamps; energy beams into the core and down to the portal
+    T.beams = [];
+    for (const sx of [-1, 1]) {
+      const pyl = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.6, 54, 16), hull2); pyl.position.set(sx * 38, 27, -6); g.add(pyl);
+      for (let k = 0; k < 7; k++) { const c = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.3, 8, 24), glow); c.rotation.x = Math.PI / 2; c.position.set(sx * 38, 6 + k * 6.5, -6); g.add(c); }
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff3050 })); lamp.position.set(sx * 38, 54.6, -6); g.add(lamp); (T.lamps = T.lamps || []).push(lamp);
+      const len = Math.hypot(38, 8, 10);
+      const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, len, 8, 1, true), beamMat); bm.position.set(sx * 19, 46, -11); bm.lookAt(g.localToWorld(new THREE.Vector3(0, 41, -16))); bm.rotateX(Math.PI / 2);
+      // (orientation set via quaternion below — local helper)
+      g.add(bm); T.beams.push(bm);
+    }
+    const vb = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 16, 10, 1, true), beamMat); vb.position.set(0, 22, -9); g.add(vb); T.beams.push(vb);
+    // cables: from the ceiling into the machine, and across the floor to the walls
+    const Ch = CFG.CHAMBER.h, v = (x, y, z) => new THREE.Vector3(x, y, z);
+    for (const [a, b, sag] of [[v(-30, Ch, 12), v(-12, 30, -10), 6], [v(30, Ch, 10), v(12, 30, -10), 7], [v(-12, Ch, 5), v(-5, 52, -10), 3], [v(14, Ch, 4), v(6, 52, -10), 3], [v(-44, 40, 20), v(-38, 30, -4), 5], [v(44, 42, 18), v(38, 30, -4), 6],
+      [v(-38, 0.3, -2), v(-46, 0.3, 30), 0], [v(38, 0.3, -2), v(46, 0.3, 26), 0], [v(-34, 16, -2), v(-46, 16, 14), 4], [v(34, 16, -2), v(46, 16, 10), 5], [v(-20, 30, -8), v(-38, 46, -6), 3], [v(20, 30, -8), v(38, 46, -6), 3]]) cable(g, a, b, sag, 0.3);
+    const lt = new THREE.PointLight(0x4ff3ff, 160, 90, 1.4); lt.position.set(0, 8, 8); g.add(lt);
+    const lt2 = new THREE.PointLight(0x7ff6ff, 140, 80, 1.4); lt2.position.set(0, 40, -4); g.add(lt2);
+    T.vents = [[-20, 16.2, -8], [20, 16.2, -8], [-30, 16.2, -20], [30, 16.2, -20], [-8, 30.9, -16], [8, 30.9, -16]];
+    T.sparks = [[-12, 30, -10], [12, 30, -10], [-38, 30, -4], [38, 30, -4], [-5, 52, -10], [6, 52, -10]];
+    T.big = { g, ring, ring2, ring3, disc, tunnel, core };
+    return T.big;
+  }
+  T.build = () => {
+    chamber(); bigMachine();
+    // fix the pylon->core beam orientation (cylinder Y axis from pylon top to the core)
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const [i, sx] of [[0, -1], [1, 1]]) { const a = new THREE.Vector3(sx * 38, 50, -6), b = new THREE.Vector3(0, 41, -16), d = b.clone().sub(a); const bm = T.beams[i]; bm.position.copy(a).lerp(b, 0.5); bm.quaternion.setFromUnitVectors(up, d.normalize()); }
+    T.outM = machine(CFG.TELEPORT_S + 36, ['DIGITAL TRANSPORT EXIT'], true);
+    // passive crow guards: on the floor around the machine, on top of tier 1, and on the balconies
+    for (const [s, lx, ly] of [[2232, -12, 0], [2232, 12, 0], [2222, -24, 0], [2222, 24, 0], [2240, -32, 0], [2240, 32, 0], [2244, -16, 16], [2244, 16, 16], [2244, -28, 16], [2244, 28, 16], [2195, -43, 16], [2215, 43, 32]]) T.guards.push(guard(s, lx, ly));
+    T.built = true;
+  };
+  const _w = new THREE.Vector3(), _b = new THREE.Vector3(), _f = makeFrame();
+  T.update = dt => {
+    if (!T.built) return;
+    T.outM.ring2.rotation.z += dt * 1.2; T.outM.disc.rotation.z -= dt * 1.8;
+    const B = T.big; B.ring2.rotation.z += dt * 1.2; B.ring3.rotation.z -= dt * 2; B.disc.rotation.z -= dt * 1.8; B.tunnel.rotation.y += dt * 0.8;
+    for (const r of T.rings) r.rg.rotation.y += dt * r.sp;
+    T.coreTex.offset.y -= dt * 0.6;
+    for (const bm of T.beams) bm.material.opacity = 0.3 + Math.random() * 0.3;
+    const inHall = Math.abs(P.s - 2230) < 140 && !G.free && G.sec === 'escape';
+    if (inHall && Math.random() < dt * 5) { const v = T.vents[Math.floor(Math.random() * T.vents.length)]; burst(B.g.localToWorld(_w.set(v[0], v[1], v[2])), 0xeef3f6, 10, 2.5, 1.4); }
+    if (inHall && Math.random() < dt * 3) { const v = T.sparks[Math.floor(Math.random() * T.sparks.length)]; burst(B.g.localToWorld(_w.set(v[0], v[1], v[2])), 0xffb020, 12, 7, 0.35); }
+    for (const l of T.lamps) l.visible = Math.sin(G.time * 5) > 0;
+    const near = Math.abs(P.s - 2230) < 160 && !G.free;
+    if (near && G.sec === 'escape' && Math.random() < 0.5) { const a = rand(0, Math.PI * 2); burst(toWorld(CFG.TELEPORT_S + 0.5, Math.cos(a) * 5.6, 6 + Math.sin(a) * 5.6), 0x4ff3ff, 1, 1.5, 0.8); }
+    birdW(_b);
+    for (const gd of T.guards) {
+      gd.t += dt; gd.g.visible = near;
+      if (!near) continue;
+      // idle: breathe, ruffle wings; watch the bird; hop + flap when it rushes past (they can't stop it)
+      const d = P.s - gd.s;
+      if (!gd.reacted && G.sec === 'escape' && d > -22 && d < 6) { gd.reacted = true; gd.hop = 1; Audio.play('crowShoot'); if (!T.warned) { T.warned = true; HUD.sys('TRANSPORT GUARDS: HALT! …THE BIRD IS NOT HALTING'); } }
+      gd.hop = Math.max(0, gd.hop - dt * 1.6);
+      const hopY = Math.sin(gd.hop * Math.PI) * 1.2;
+      placeObj(gd.g, gd.s, gd.lx, gd.ly + 2.45 + Math.sin(gd.t * 2) * 0.05 + hopY);
+      frameAt(gd.s, _f, false); _w.copy(_b).sub(gd.g.position);
+      const lx = _w.dot(_f.R), lz = -_w.dot(_f.F);   // in the guard's frame (z = backwards)
+      const want = Math.atan2(lx, lz);
+      gd.yaw += (Math.atan2(Math.sin(want - gd.yaw), Math.cos(want - gd.yaw))) * Math.min(1, dt * 4);
+      _q.setFromEuler(_e.set(0, gd.yaw, 0)); gd.g.quaternion.multiply(_q);
+      const wf = gd.hop > 0 ? Math.sin(gd.t * 30) * 0.9 : (Math.sin(gd.t * 1.3) > 0.92 ? Math.sin(gd.t * 25) * 0.5 : 0.1);
+      gd.wings.forEach(w => { w.piv.rotation.z = wf * w.sx; });
+    }
+  };
+  T.reset = () => { for (const gd of T.guards) { gd.reacted = false; gd.hop = 0; } T.warned = false; };
+  T.enter = () => {   // fly into the DIGITAL TRANSPORT
+    burst(toWorld(CFG.TELEPORT_S, 0, H / 2), 0x4ff3ff, 160, 12, 1.2);
+    Audio.play('teleport'); HUD.sys('DIGITAL TRANSPORT ENGAGED — SUBJECT DIGITIZED');
+    endMachine(true); clearShots();
+    Pixel.start();
+  };
+  return T;
+})();
+
+/* ---------------- GLITCH / PIXELATE transition ---------------- */
+const Glitch = {
+  k: 0, q: -1,
+  set(k) {
+    this.k = k = clamp(k, 0, 1);
+    const el = $('glitch');
+    el.style.opacity = k > 0.01 ? Math.min(1, k * 1.6).toFixed(2) : 0;
+    if (k > 0.01) {
+      let bars = [];
+      for (let i = 0; i < 7; i++) { const y = Math.random() * 100, h = Math.random() * 6 * k + 0.5; const col = ['rgba(0,255,255,.35)', 'rgba(255,0,200,.3)', 'rgba(255,255,255,.35)', 'rgba(0,0,0,.35)'][i % 4]; bars.push(`linear-gradient(to bottom, transparent ${y}%, ${col} ${y}%, ${col} ${y + h}%, transparent ${y + h}%)`); }
+      el.style.background = bars.join(',');
+      el.style.transform = `translateX(${(Math.random() - 0.5) * 3 * k}%)`;
+    }
+    // pixelate the 3D view by rendering it at a fraction of its resolution (nearest-neighbour upscale)
+    const q = Math.round(k * 8);
+    if (q !== this.q) {
+      this.q = q;
+      const base = Math.min(devicePixelRatio, 2), f = [1, 0.5, 0.3, 0.2, 0.13, 0.09, 0.065, 0.05, 0.04][q];
+      renderer.setPixelRatio(base * f); renderer.setSize(screenEl.clientWidth, screenEl.clientHeight);
+    }
+  },
+};
+
+/* ---------------- 2D PIXEL ZONE (retro side-scroller, a nod to the original flappy bird) ---------------- */
+const Pixel = (() => {
+  const cv = $('pixelCv'), ctx = cv.getContext('2d');
+  const VH = 144, GROUND = 126, PW = 26, BX = 44;
+  const Z = { phase: 'off', t: 0, x: 0, by: 70, vy: 0, pipes: [], passed: 0, vw: 256, machineX: 0, wing: 0, total: 0, deaths: 0 };
+  // 3x5 pixel font
+  const FONT = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
+    0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001110', '!': '010010010000010', '-': '000000111000000', '.': '000000000000010', '/': '001001010100100', ' ': '000000000000000' };
+  function text(str, x, y, sc, col, outline = '#2b1d2e', center = true) {
+    str = String(str).toUpperCase();
+    const w = str.length * 4 * sc - sc; if (center) x = Math.round(x - w / 2);
+    const draw = (ox, oy, c) => { ctx.fillStyle = c; for (let i = 0; i < str.length; i++) { const g = FONT[str[i]] || FONT[' ']; for (let p = 0; p < 15; p++) if (g[p] === '1') ctx.fillRect(x + ox + (i * 4 + p % 3) * sc, y + oy + Math.floor(p / 3) * sc, sc, sc); } };
+    if (outline) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) draw(ox, oy, outline);
+    draw(0, 0, col);
+  }
+  // bird sprite (k outline, y yellow, w white, b pupil, r beak, n satchel)
+  const BIRD = [
+    '....kkkkkk......', '..kkyyyykwwk....', '.kyyyyykwwwwk...', 'kyyyyyykwwbwk...', 'kyyyyyykwwbwk...', 'kyyyyyyykwwwk...',
+    'kyyyyyyyykkkkkk.', 'kyyyyyyykrrrrrrk', '.kyynnyykrkkkkk.', '.kyynnyyykrrrrk.', '..kkyyyyyykkkk..', '....kkkkkk......'];
+  const PAL = { k: '#3a2a35', y: '#f8d030', w: '#ffffff', b: '#1a1a1a', r: '#f06030', n: '#7a4a22' };
+  const WINGS = [['kkkk.', 'kwwwk', '.kkk.'], ['.....', 'kkkkk', 'kwwwk'], ['kwwwk', 'kkkkk', '.....']];
+  const sprites = WINGS.map(wg => {
+    const c = document.createElement('canvas'); c.width = 16; c.height = 12; const x = c.getContext('2d');
+    BIRD.forEach((row, j) => [...row].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i, j, 1, 1); } }));
+    wg.forEach((row, j) => [...row].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i, 4 + j, 1, 1); } }));
+    return c;
+  });
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  function resize() {
+    const w = cv.clientWidth || 640, h = cv.clientHeight || 400;
+    Z.vw = clamp(Math.round(VH * w / h), 96, 340); cv.width = Z.vw; cv.height = VH; ctx.imageSmoothingEnabled = false;
+  }
+  function layout() {
+    resize(); seed = 7; Z.pipes = []; Z.x = 0; Z.passed = 0;
+    let gy = 72; const n = 11, x0 = Z.vw + 40;
+    for (let i = 0; i < n; i++) {
+      gy = clamp(gy + (rnd() - 0.5) * 70, 40, 92);
+      Z.pipes.push({ x: x0 + i * 80, gy, gap: i < 3 ? 62 : i < 7 ? 56 : 52, done: false });
+    }
+    Z.machineX = x0 + n * 80 + 60;
+    Z.total = Z.machineX - BX;
+    Z.by = 70; Z.vy = 0;
+  }
+  function draw() {
+    const W2 = Z.vw, sc = Z.x;
+    ctx.fillStyle = '#4ec0ca'; ctx.fillRect(0, 0, W2, VH);
+    // clouds band
+    ctx.fillStyle = '#e8f7f0';
+    for (let i = -1; i < W2 / 24 + 2; i++) { const cx = Math.floor(i * 24 - (sc * 0.1) % 24); ctx.fillRect(cx, 84, 20, 30); ctx.fillRect(cx + 4, 80, 12, 4); ctx.fillRect(cx - 4, 90, 28, 24); }
+    // city skyline
+    for (let i = -1; i < W2 / 16 + 2; i++) {
+      const k = (i + Math.floor(sc * 0.25 / 16)) | 0, cx = Math.floor(i * 16 - (sc * 0.25) % 16), hh = 10 + ((k * 37) % 17);
+      ctx.fillStyle = '#a7dbb1'; ctx.fillRect(cx, 104 - hh, 14, hh + 4);
+      ctx.fillStyle = '#d2eed6'; for (let wy = 104 - hh + 3; wy < 102; wy += 4) for (let wx = 2; wx < 12; wx += 4) ctx.fillRect(cx + wx, wy, 2, 2);
+    }
+    // bushes
+    ctx.fillStyle = '#5ee270';
+    for (let i = -1; i < W2 / 12 + 2; i++) { const cx = Math.floor(i * 12 - (sc * 0.5) % 12); ctx.fillRect(cx, 112, 12, 16); ctx.fillRect(cx + 2, 108, 8, 4); }
+    ctx.fillStyle = '#4fc860'; ctx.fillRect(0, 118, W2, 8);
+    // entry machine (left) + exit machine
+    drawMachine(8 - sc, ['DIGITAL', 'TRANSPORT'], false);
+    drawMachine(Z.machineX - sc, ['DIGITAL', 'TRANSPORT', 'EXIT'], true);
+    // pipes
+    for (const p of Z.pipes) {
+      const x = Math.floor(p.x - sc); if (x > W2 + 4 || x < -PW - 8) continue;
+      pipe(x, 0, p.gy - p.gap / 2, true); pipe(x, p.gy + p.gap / 2, GROUND, false);
+    }
+    // ground
+    ctx.fillStyle = '#3a2a35'; ctx.fillRect(0, GROUND, W2, 1);
+    ctx.fillStyle = '#73bf2e'; ctx.fillRect(0, GROUND + 1, W2, 5);
+    ctx.fillStyle = '#558022'; for (let i = -1; i < W2 / 8 + 2; i++) { const gx = Math.floor(i * 8 - sc % 8); ctx.fillRect(gx, GROUND + 1, 3, 5); }
+    ctx.fillStyle = '#ded895'; ctx.fillRect(0, GROUND + 6, W2, VH - GROUND - 6);
+    ctx.fillStyle = '#cfc884'; for (let i = 0; i < W2; i += 6) ctx.fillRect(i, GROUND + 9 + (i % 12 ? 0 : 3), 3, 1);
+    // bird
+    if (!P.dead && !(P.invuln > 0 && Math.floor(G.time * 15) % 2 === 0) && Z.phase !== 'gone') {
+      const spr = sprites[Math.floor(Z.wing) % 3];
+      ctx.save(); ctx.translate(BX, Math.round(Z.by)); ctx.rotate(clamp(Z.vy / 260, -0.45, 1.2)); ctx.drawImage(spr, -8, -6); ctx.restore();
+    }
+    // score + hints
+    if (Z.phase === 'play' || Z.phase === 'out') text(Z.passed, W2 / 2, 8, 3, '#ffffff');
+    if (Z.phase === 'ready') {
+      text('GET READY!', W2 / 2, 26, 3, '#f8d030');
+      text(G.mode === 'mobile' ? 'TAP FLAP' : 'PRESS ' + keysFor('flap', 1), W2 / 2, 50, 1, '#ffffff');
+    }
+  }
+  function pipe(x, y0, y1, top) {
+    if (y1 - y0 < 1) return;
+    ctx.fillStyle = '#3a2a35'; ctx.fillRect(x, y0, PW, y1 - y0);
+    ctx.fillStyle = '#73bf2e'; ctx.fillRect(x + 1, y0, PW - 2, y1 - y0);
+    ctx.fillStyle = '#9ce659'; ctx.fillRect(x + 3, y0, 3, y1 - y0); ctx.fillRect(x + 8, y0, 1, y1 - y0);
+    ctx.fillStyle = '#558022'; ctx.fillRect(x + PW - 6, y0, 4, y1 - y0);
+    const cy = top ? y1 - 10 : y0;
+    ctx.fillStyle = '#3a2a35'; ctx.fillRect(x - 3, cy, PW + 6, 10);
+    ctx.fillStyle = '#73bf2e'; ctx.fillRect(x - 2, cy + 1, PW + 4, 8);
+    ctx.fillStyle = '#9ce659'; ctx.fillRect(x, cy + 1, 3, 8);
+    ctx.fillStyle = '#558022'; ctx.fillRect(x + PW - 4, cy + 1, 5, 8);
+  }
+  function drawMachine(x, lines, exit) {
+    x = Math.floor(x); if (x > Z.vw + 60 || x < -60) return;
+    const w = 46;
+    ctx.fillStyle = '#3a2a35'; ctx.fillRect(x - 1, 27, w + 2, GROUND - 27);
+    ctx.fillStyle = '#b9c2cc'; ctx.fillRect(x, 28, w, GROUND - 28);
+    ctx.fillStyle = '#8d98a4'; ctx.fillRect(x + w - 6, 28, 6, GROUND - 28); ctx.fillRect(x, 28, w, 3);
+    // portal
+    const t = G.time;
+    ctx.fillStyle = '#0a1a40'; ctx.fillRect(x + 9, 46, w - 18, 64);
+    for (let k = 0; k < 6; k++) { ctx.fillStyle = ['#1a8cff', '#3fd0ff', '#9ff6ff', '#ffffff', '#3fd0ff', '#1a8cff'][(k + Math.floor(t * 8)) % 6]; ctx.fillRect(x + 11 + k * 2, 48 + k * 2, w - 22 - k * 4, 60 - k * 4); }
+    // lamps
+    ctx.fillStyle = Math.sin(t * 6) > 0 ? '#ff3050' : '#6a1020'; ctx.fillRect(x + 3, 34, 3, 3); ctx.fillRect(x + w - 6, 34, 3, 3);
+    // sign board
+    const bw = 44, bx = x + (w - bw) / 2, bh = 4 + lines.length * 7;
+    ctx.fillStyle = '#59636e'; ctx.fillRect(bx - 2, 26 - bh - 2, bw + 4, bh + 2);
+    ctx.fillStyle = '#0a0f15'; ctx.fillRect(bx, 26 - bh, bw, bh - 1);
+    lines.forEach((ln, i) => text(ln, bx + bw / 2, 26 - bh + 2 + i * 7, 1, exit ? '#7dff9a' : '#3ff0ff', null));
+    ctx.fillStyle = '#5a6470'; ctx.fillRect(x + w / 2 - 1, 22, 2, 6);
+  }
+  const P2 = {
+    get phase() { return Z.phase; },
+    covers() { return Z.phase === 'ready' || Z.phase === 'play' || (Z.phase === 'in' && Z.t > 0.8) || (Z.phase === 'out' && Z.t < 0.5); },
+    progress() { return Z.phase === 'play' || Z.phase === 'out' ? clamp(Z.x / Z.total, 0, 1) : 0; },
+    start() {
+      G.sec = 'pixel'; Tut.flush(); Z.phase = 'in'; Z.t = 0; layout(); bird.group.visible = false;
+      Audio.play('teleport');
+    },
+    step(dt) {
+      // shared timers
+      P.invuln = Math.max(0, P.invuln - dt); P.flapCd = Math.max(0, P.flapCd - dt); P.sinceHit += dt;
+      P.stamRest += dt; if (P.stamRest > CFG.REGEN_PAUSE) P.stamina = Math.min(ST.stamina, P.stamina + ST.regen * dt);
+      if (P.sinceHit > CFG.REGEN_DELAY) P.health = Math.min(ST.maxHealth, P.health + CFG.REGEN_RATE * dt);
+      const flap = input.flap; input.flap = input.dash = input.fire = input.headbutt = false;
+      Z.t += dt;
+      if (Z.phase === 'in') {
+        Glitch.set(Z.t / 0.8);
+        if (Z.t > 0.8) { cv.classList.add('on'); }
+        if (Z.t > 1.2) { Glitch.set(0); Z.phase = 'ready'; Z.t = 0; Tut.event('pixel'); HUD.sys('DIGITAL ZONE · FLY TO THE EXIT MACHINE'); }
+        return;
+      }
+      if (Z.phase === 'ready') {
+        Z.by = 70 + Math.sin(Z.t * 6) * 3; Z.wing += dt * 8;
+        if (flap || Z.t > 2.5) { Z.phase = 'play'; Z.t = 0; Z.vy = -130; Audio.play('flap'); }
+        return;
+      }
+      if (Z.phase === 'play') {
+        if (flap && P.flapCd <= 0) { Z.vy = -128; P.flapCd = 0.08; Z.wing = 0; Audio.play('flap'); }
+        Z.vy = Math.min(Z.vy + 430 * dt, 240); Z.by += Z.vy * dt; Z.wing += dt * (Z.vy < 0 ? 14 : 4);
+        Z.x += 52 * dt;
+        if (Z.by < 6) { Z.by = 6; Z.vy = 0; }
+        if (Z.by > GROUND - 6) { Z.by = GROUND - 6; Z.vy = -150; if (P.invuln <= 0) damage(8, 'hurt', true, 0xffee88); }
+        for (const p of Z.pipes) {
+          const x = p.x - Z.x;
+          if (!p.done && x + PW < BX - 6) { p.done = true; Z.passed++; Audio.play('ui'); }
+          if (BX + 5 > x - 2 && BX - 5 < x + PW + 2 && (Z.by - 4 < p.gy - p.gap / 2 || Z.by + 4 > p.gy + p.gap / 2) && P.invuln <= 0) damage(15, 'hurt', true, 0x73bf2e);
+        }
+        if (Z.machineX - Z.x + 20 <= BX) { Z.phase = 'out'; Z.t = 0; Audio.play('teleport'); HUD.sys('DIGITAL TRANSPORT EXIT · RE-MATERIALISING'); }
+        return;
+      }
+      if (Z.phase === 'out') {
+        Z.wing += dt * 8; Z.by = lerp(Z.by, 78, dt * 4);
+        Glitch.set(Z.t < 0.5 ? Z.t / 0.5 : 1 - (Z.t - 0.5) / 0.6);
+        if (Z.t > 0.5) { cv.classList.remove('on'); Z.phase = 'out2'; P2.finish(); }
+      }
+    },
+    finish() {   // pop out of the DIGITAL TRANSPORT EXIT, back in 3D
+      G.sec = 'quiet'; Tut.flush(); G.alarmBase = 0; G.alarm = 0; Audio.alarmBedOff(); Audio.sirenOff(); Audio.setIntensity(0);
+      Object.assign(P, { s: CFG.EXIT_S, x: 0, y: 6, vx: 0, vy: 2, grounded: false, getUp: 0, grace: 1.2, invuln: 1 });
+      bird.group.visible = true;
+      while (G.cpIdx + 1 < CFG.CHECKPOINTS.length && P.s >= CFG.CHECKPOINTS[G.cpIdx + 1]) G.cpIdx++;
+      snapCamera();
+      toWorld(CFG.EXIT_S + 9, 2.5, 6.5, camPos); toWorld(CFG.TELEPORT_S + 35, 0, 7, camLook);   // look back at the EXIT machine, then swing behind
+      burst(toWorld(CFG.EXIT_S - 1, 0, 6), 0x7dff9a, 120, 10, 1);
+      HUD.sys('SECURITY GRID OFFLINE IN THIS WING');
+    },
+    respawn() {   // lost a life in the pixel zone: restart the zone
+      Object.assign(P, { dead: false, health: ST.maxHealth, stamina: ST.stamina, invuln: 1.5, sinceHit: 0 });
+      G.dyingT = 0; clearSwarm(); HUD.stuck(false);
+      layout(); Z.phase = 'ready'; Z.t = 0;
+      Tut.show(`LIFE LOST — ${P.lives} left. Try the digital zone again!`, 'warn', 3); Audio.play('lifeLost');
+    },
+    update(dt) {
+      if (Z.phase === 'out2') { Z.t += dt; Glitch.set(1 - (Z.t - 0.5) / 0.6); if (Z.t > 1.1) { Glitch.set(0); Z.phase = 'off'; } return; }
+      if (Z.phase !== 'off') draw();
+    },
+    reset() { Z.phase = 'off'; cv.classList.remove('on'); Glitch.set(0); },
+    auto() {   // autopilot: aim for the middle of the next gap
+      input.left = input.right = input.up = input.down = false;
+      if (Z.phase === 'ready') { input.flap = Z.t > 0.5; return; }
+      if (Z.phase !== 'play') return;
+      const nx = Z.pipes.find(p => p.x - Z.x + PW + 4 > BX - 6);
+      const target = nx && nx.x - Z.x < 120 ? nx.gy + 5 : 74;
+      if ((Z.by > target && Z.vy > -20) || Z.by > GROUND - 22) input.flap = true;
+    },
+    Z,
+  };
+  new ResizeObserver(() => { if (Z.phase !== 'off') resize(); }).observe(cv);
+  return P2;
+})();
+
+/* ---------------- FREE FLIGHT: giant open room (+ roof breach placeholder) and outdoor finish ---------------- */
+const Free = (() => {
+  const RW = 150, RH = 44, RD = 190, SKY = { x: 0, z: 128, half: 9 }, OUT_Y = 500;
+  const fr = makeFrame(); frameAt(PATH_END, fr, true);
+  const O = fr.p.clone(), R = fr.R.clone(), U = fr.U.clone(), Fw = fr.F.clone(), Q = fr.q.clone();
+  const F = { bullets: [], pad: null, padT: 0, skyHp: 10, broken: false, ring: null };
+  const ROOM_S = PATH_END - 1;
+  const world = (fx, fy, fz, out = new THREE.Vector3()) => out.copy(O).addScaledVector(R, fx).addScaledVector(U, fy + (G.sec === 'outdoor' ? OUT_Y : 0)).addScaledVector(Fw, fz);
+  function plane(w, h, mat, uS = 4, vS = 4) {
+    const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / uS, uv.getY(i) * h / vS);
+    return new THREE.Mesh(g, mat);
+  }
+  // rectangle on a horizontal surface (local x range, z = -fz range) at height y
+  function hRect(grp, x0, x1, z0, z1, y, mat, down, uS) {
+    const m = plane(x1 - x0, z1 - z0, mat, uS, uS); m.rotation.x = down ? Math.PI / 2 : -Math.PI / 2; m.position.set((x0 + x1) / 2, y, -(z0 + z1) / 2); grp.add(m); return m;
+  }
+  function vRectZ(grp, x0, x1, y0, y1, fz, mat, uS = 12) { const m = plane(x1 - x0, y1 - y0, mat, uS, uS); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, -fz); grp.add(m); return m; }
+  function vRectX(grp, x, z0, z1, y0, y1, mat, uS = 12) { const m = plane(z1 - z0, y1 - y0, mat, uS, uS); m.rotation.y = Math.PI / 2; m.position.set(x, (y0 + y1) / 2, -(z0 + z1) / 2); grp.add(m); return m; }
+  const glassCv = document.createElement('canvas'); glassCv.width = glassCv.height = 256;
+  const glassTex = new THREE.CanvasTexture(glassCv); glassTex.colorSpace = THREE.SRGBColorSpace;
+  function drawGlass() {
+    const c = glassCv.getContext('2d'), w = 256, dmg = 1 - F.skyHp / 10;
+    c.fillStyle = '#bfe6ff'; c.fillRect(0, 0, w, w);
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(20, 20, 70, 216);
+    c.strokeStyle = '#5a6470'; c.lineWidth = 10; c.strokeRect(0, 0, w, w); c.beginPath(); c.moveTo(128, 0); c.lineTo(128, w); c.moveTo(0, 128); c.lineTo(w, 128); c.stroke();
+    // cracks (always a few: "weak skylight"), more with damage
+    let s = 3; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    c.strokeStyle = '#1c2a36'; c.lineWidth = 2;
+    const n = 5 + Math.floor(dmg * 40);
+    for (let i = 0; i < n; i++) { let x = 100 + r() * 56, y = 100 + r() * 56; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (r() - 0.5) * 70; y += (r() - 0.5) * 70; c.lineTo(x, y); } c.stroke(); }
+    if (dmg > 0.01) { c.fillStyle = `rgba(255,255,255,${0.2 + dmg * 0.5})`; c.beginPath(); c.arc(128, 128, 20 + dmg * 60, 0, 7); c.fill(); }
+    c.font = '900 22px sans-serif'; c.fillStyle = '#c01828'; c.textAlign = 'center'; c.fillText('WEAK GLASS', 128, 236);
+    glassTex.needsUpdate = true;
+  }
+  function build() {
+    const g = F.room = new THREE.Group(); g.position.copy(O); g.quaternion.copy(Q); scene.add(g);
+    const hx = RW / 2, door = W / 2, S0 = SKY.z - SKY.half, S1 = SKY.z + SKY.half;
+    hRect(g, -hx, hx, 0, RD, 0, MAT.floor, false, 4);
+    // ceiling with the skylight hole
+    hRect(g, -hx, hx, 0, S0, RH, MAT.ceil, true, 4); hRect(g, -hx, hx, S1, RD, RH, MAT.ceil, true, 4);
+    hRect(g, -hx, SKY.x - SKY.half, S0, S1, RH, MAT.ceil, true, 4); hRect(g, SKY.x + SKY.half, hx, S0, S1, RH, MAT.ceil, true, 4);
+    // walls (near wall has the doorway the quiet hall comes through)
+    vRectX(g, -hx, 0, RD, 0, RH, MAT.wall); vRectX(g, hx, 0, RD, 0, RH, MAT.wall); vRectZ(g, -hx, hx, 0, RH, RD, MAT.wall);
+    vRectZ(g, -hx, -door, 0, RH, 0, MAT.wall); vRectZ(g, door, hx, 0, RH, 0, MAT.wall); vRectZ(g, -door, door, H, RH, 0, MAT.wall);
+    // accent light lines + pillars + crates + big CrowTech screen on the far wall
+    for (const sx of [-1, 1]) { const l = plane(RD, 0.25, MAT.lightCyan, 100, 100); l.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; l.position.set(sx * (hx - 0.05), 3, -RD / 2); g.add(l); }
+    for (const x of [-45, 45]) for (const z of [30, 75, 160]) { const p = new THREE.Mesh(new THREE.BoxGeometry(3, RH, 3), MAT.rib); p.position.set(x, RH / 2, -z); g.add(p); }
+    for (const y of [15, 30]) for (const sx of [-1, 1]) { const cw = new THREE.Mesh(new THREE.BoxGeometry(6, 0.6, RD - 4), MAT.steel); cw.position.set(sx * (hx - 3), y, -RD / 2); g.add(cw); }
+    for (const z of [25, 70, 110, 160]) for (const x of [-50, 0, 50]) { const lp = new THREE.Mesh(new THREE.BoxGeometry(12, 0.3, 2.5), MAT.lightWhite); lp.position.set(x, RH - 2, -z); g.add(lp); }
+    for (const [x, z, n] of [[-66, 20, 3], [64, 40, 2], [-64, 170, 4], [62, 175, 2], [22, 184, 3], [-20, 100, 2], [40, 120, 3]]) for (let k = 0; k < n; k++) { const c = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), MAT.crate); c.position.set(x + (k % 2) * 3.2, 1.5 + Math.floor(k / 2) * 3, -z); g.add(c); }
+    const scr = plane(48, 16, new THREE.MeshBasicMaterial({ map: ledSignTex(['CROWTECH HANGAR 7', 'FREE FLIGHT ZONE'], 1024, 360, '#ff4060') }), 48, 16);
+    scr.position.set(0, 24, -(RD - 0.1)); scr.rotation.y = 0; g.add(scr);
+    // skylight: hazard frame, cracked glass, a short shaft, daylight above
+    for (const [x, z, w, d] of [[0, S0, SKY.half * 2 + 1, 0.5], [0, S1, SKY.half * 2 + 1, 0.5], [-SKY.half, SKY.z, 0.5, SKY.half * 2 + 1], [SKY.half, SKY.z, 0.5, SKY.half * 2 + 1]]) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.6, d), MAT.hazard); b.position.set(x, RH - 0.3, -z); g.add(b);
+    }
+    drawGlass();
+    F.glass = hRect(g, -SKY.half, SKY.half, S0, S1, RH - 0.05, new THREE.MeshBasicMaterial({ map: glassTex, transparent: true, opacity: 0.92, side: THREE.DoubleSide }), true, SKY.half * 2);
+    const shaftMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, side: THREE.DoubleSide });
+    vRectX(g, -SKY.half, S0, S1, RH, RH + 8, shaftMat); vRectX(g, SKY.half, S0, S1, RH, RH + 8, shaftMat);
+    vRectZ(g, -SKY.half, SKY.half, RH, RH + 8, S0, shaftMat); vRectZ(g, -SKY.half, SKY.half, RH, RH + 8, S1, shaftMat);
+    hRect(g, -SKY.half, SKY.half, S0, S1, RH + 8, new THREE.MeshBasicMaterial({ color: 0xdff4ff, side: THREE.DoubleSide }), true, 14);
+    F.beam = new THREE.Mesh(new THREE.CylinderGeometry(6, 9, RH, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    F.beam.position.set(SKY.x, RH / 2, -SKY.z); F.beam.visible = false; g.add(F.beam);
+    // mech pad
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 0.6, 24), MAT.darkSteel); pad.position.set(-30, 0.3, -70); g.add(pad);
+    const padRing = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.12, 6, 32), pickupRingMat); padRing.rotation.x = Math.PI / 2; padRing.position.set(-30, 0.65, -70); g.add(padRing);
+    for (const z of [50, 140]) { const lt = new THREE.PointLight(0xffffff, 140, 160, 1.2); lt.position.set(0, RH - 4, -z); g.add(lt); }
+    buildOutdoor();
+  }
+  function buildOutdoor() {
+    const g = F.out = new THREE.Group(); g.position.copy(O).addScaledVector(U, OUT_Y); g.quaternion.copy(Q); scene.add(g); g.visible = false;
+    const roofTex = canvasTex(256, 256, (c, w, h) => { brushed(c, w, h, '#a9b0b8', 400); c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); });
+    const roof = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.8, side: THREE.DoubleSide });
+    const bx0 = -95, bx1 = 95, bz0 = -30, bz1 = 250, S0 = SKY.z - SKY.half, S1 = SKY.z + SKY.half;
+    hRect(g, bx0, bx1, bz0, S0, 0, roof, false, 10); hRect(g, bx0, bx1, S1, bz1, 0, roof, false, 10);
+    hRect(g, bx0, -SKY.half, S0, S1, 0, roof, false, 10); hRect(g, SKY.half, bx1, S0, S1, 0, roof, false, 10);
+    const hole = hRect(g, -SKY.half, SKY.half, S0, S1, -0.4, new THREE.MeshBasicMaterial({ color: 0x1c232b }), false, 14);
+    const facade = new THREE.MeshStandardMaterial({ color: 0x8e979f, roughness: 0.7, side: THREE.DoubleSide });
+    vRectX(g, bx0, bz0, bz1, -40, 0, facade, 10); vRectX(g, bx1, bz0, bz1, -40, 0, facade, 10); vRectZ(g, bx0, bx1, -40, 0, bz0, facade, 10); vRectZ(g, bx0, bx1, -40, 0, bz1, facade, 10);
+    for (const [x0, x1, z0, z1] of [[bx0, bx1, bz0, bz0 + 0.6], [bx0, bx1, bz1 - 0.6, bz1], [bx0, bx0 + 0.6, bz0, bz1], [bx1 - 0.6, bx1, bz0, bz1]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 1.2, z1 - z0), MAT.hazard); p.position.set((x0 + x1) / 2, 0.6, -(z0 + z1) / 2); g.add(p); }
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0x6dbb5a, roughness: 1 })); grass.rotation.x = -Math.PI / 2; grass.position.y = -40; g.add(grass);
+    // rooftop props
+    for (const [x, z] of [[-60, 30], [-35, 170], [50, 60], [65, 190], [-70, 230], [25, 10], [40, 100]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(6, 3.5, 5), MAT.steel); b.position.set(x, 1.75, -z); g.add(b); const f = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.4, 16), MAT.darkSteel); f.position.set(x, 3.7, -z); g.add(f); }
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 30, 8), MAT.darkSteel); mast.position.set(70, 15, -90); g.add(mast);
+    F.mastLamp = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), MAT.redLamp); F.mastLamp.position.set(70, 30.5, -90); g.add(F.mastLamp);
+    const bb = plane(30, 10, new THREE.MeshBasicMaterial({ map: canvasTex(512, 170, (c, w, h) => { c.fillStyle = '#f2f4f6'; c.fillRect(0, 0, w, h); crowLogo(c, 90, 85, 60, '#d81e32', '#f2f4f6'); c.fillStyle = '#1c232b'; c.font = '900 58px sans-serif'; c.fillText('CROWTECH', 170, 105); }, false), side: THREE.DoubleSide }), 30, 10);
+    bb.position.set(-40, 12, -80); bb.rotation.y = Math.PI / 5; g.add(bb);
+    // far scenery: mountains + trees + clouds
+    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = 700 + (i * 97 % 300); const m = new THREE.Mesh(new THREE.ConeGeometry(120 + (i * 53 % 90), 160 + (i * 71 % 120), 6), new THREE.MeshStandardMaterial({ color: i % 2 ? 0x7c97b4 : 0x8aa6c0, flatShading: true })); m.position.set(Math.cos(a) * r, 20, Math.sin(a) * r); g.add(m); }
+    for (let i = 0; i < 60; i++) { const a = i * 2.39, r = 120 + (i * 37 % 200); const t = new THREE.Mesh(new THREE.ConeGeometry(4, 14, 6), new THREE.MeshStandardMaterial({ color: 0x3f8f45, flatShading: true })); t.position.set(Math.cos(a) * r, -33, Math.sin(a) * r - 60); g.add(t); }
+    const cloudM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x666666 });
+    for (let i = 0; i < 18; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(30 + (i * 13 % 30), 6, 16), cloudM); const a = i * 1.7; c.position.set(Math.cos(a) * (150 + i * 20), 70 + (i * 7 % 40), Math.sin(a) * (150 + i * 20) - 80); g.add(c); }
+    // goal: EXTRACTION ring (placeholder finish for Level 1)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(4.5, 0.5, 12, 40), new THREE.MeshBasicMaterial({ color: 0x3dff9a })); ring.position.set(0, 14, -(SKY.z + 90)); g.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(5.4, 0.12, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring2.position.copy(ring.position); g.add(ring2);
+    const sign = plane(12, 2.6, new THREE.MeshBasicMaterial({ map: ledSignTex(['EXTRACTION'], 1024, 220, '#3dff9a'), side: THREE.DoubleSide }), 12, 2.6); sign.position.set(0, 21, -(SKY.z + 90)); g.add(sign);
+    F.ring = ring; F.ring2 = ring2; F.goal = { x: 0, y: 14, z: SKY.z + 90 };
+  }
+  function spawnPadMech() {
+    const { drone, rotors } = makeDrone();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.08, 6, 24), pickupRingMat); ring.rotation.x = Math.PI / 2; ring.position.y = -0.7; drone.add(ring); drone.userData.ring = ring;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 6, 16, 1, true), pickupBeamMat); beam.position.y = 2.2; drone.add(beam); drone.userData.beam = beam;
+    drone.scale.setScalar(1.3); scene.add(drone);
+    F.pad = { drone, rotors, x: -30, y: 4.2, z: 70, t: 0 };
+  }
+  function clearBullets() { for (const b of F.bullets) scene.remove(b.mesh); F.bullets.length = 0; }
+  const env = { bg: new THREE.Color(CFG.FOG_COLOR) };
+  function skyOn(on) {
+    const c = on ? 0x9fd6ff : CFG.FOG_COLOR;
+    scene.background.set(c); scene.fog.color.set(c); scene.fog.near = on ? 120 : CFG.FOG_NEAR; scene.fog.far = on ? 900 : CFG.FOG_FAR;
+    camera.far = on ? 1500 : 400; camera.updateProjectionMatrix();
+    F.out.visible = on; F.room.visible = !on;
+  }
+  const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _l = new THREE.Vector3(), _d = new THREE.Vector3();
+  const api = {
+    ROOM_S, RW, RH, RD, SKY, F, world,
+    build,
+    reset() {
+      G.free = false; clearBullets(); F.skyHp = 10; F.broken = false; drawGlass(); F.glass.visible = true; F.beam.visible = false; F.done = false;
+      if (F.pad) scene.remove(F.pad.drone); spawnPadMech(); F.padT = 0; skyOn(false);
+    },
+    enterRoom() {
+      G.sec = 'room'; G.free = true; Tut.flush();
+      Object.assign(P, { fx: clamp(P.x, -6, 6), fy: P.y, fz: 0.6, hd: 0, fv: ST.speed * 0.9 });
+      Tut.event('room'); HUD.sys('HANGAR 7 · NO SECURITY · FREE FLIGHT ZONE'); Audio.play('ready');
+    },
+    enterOutdoor() {
+      G.sec = 'outdoor'; skyOn(true); clearBullets(); Tut.flush();
+      P.fy = 1.5; P.vy = Math.max(P.vy, 7); P.grace = 1;
+      const w = birdW(); burst(w, 0xffffff, 120, 12, 1); $('whiteFlash').style.transition = 'opacity .9s'; $('whiteFlash').style.opacity = 0.85; setTimeout(() => { $('whiteFlash').style.opacity = 0; }, 120);
+      api.snapCam(); Tut.event('outdoor'); HUD.sys('FUGITIVE HAS LEFT THE BUILDING'); Audio.play('checkpoint');
+    },
+    finish() {
+      if (F.done) return; F.done = true;
+      burst(world(F.goal.x, F.goal.y, F.goal.z), 0x3dff9a, 220, 14, 1.5); Audio.play('teleport'); bird.group.visible = false;
+      $('whiteFlash').style.transition = 'opacity 1.2s'; $('whiteFlash').style.opacity = 0.9; setTimeout(() => { $('whiteFlash').style.opacity = 0; }, 250);
+      G.completeT = 0; setState('complete');
+    },
+    step(dt) {
+      const hs = CFG.BIRD_HALF;
+      const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      P.hd += turn * 2.1 * dt; P.vx = turn * 6;
+      const tgt = input.up ? ST.speed * 0.9 : input.down ? -3 : 0;
+      P.fv = lerp(P.fv, tgt, 1 - Math.exp(-(input.up ? 1.6 : 2.4) * dt));
+      P.grace = Math.max(0, (P.grace || 0) - dt);
+      P.vy -= CFG.GRAVITY * (P.grace > 0 ? 0.3 : 1) * dt;
+      if (P.vy < -CFG.GLIDE_FALL) P.vy = lerp(P.vy, -CFG.GLIDE_FALL, 1 - Math.exp(-8 * dt));
+      P.vy = Math.min(P.vy, CFG.MAX_RISE);
+      let fwd = P.fv + (P.dashT > 0 ? ST.dash : 0);
+      if (P.grounded) { fwd = 0; P.fv = 0; P.vy = 0; }
+      P.fx += Math.sin(P.hd) * fwd * dt; P.fz += Math.cos(P.hd) * fwd * dt; P.fy += P.vy * dt;
+      const room = G.sec === 'room';
+      const inHole = Math.abs(P.fx - SKY.x) < SKY.half - 1 && Math.abs(P.fz - SKY.z) < SKY.half - 1;
+      if (room) {
+        P.fx = clamp(P.fx, -RW / 2 + 1, RW / 2 - 1); P.fz = clamp(P.fz, 0.6, RD - 1);
+        const top = F.broken && inHole ? RH + 8 : RH - hs - 0.1;
+        if (P.fy > top) { P.fy = top; P.vy = Math.min(P.vy, 0); }
+        if (F.broken && inHole && P.fy > RH + 2.5) { api.enterOutdoor(); return; }
+      } else {
+        P.fx = clamp(P.fx, -200, 200); P.fz = clamp(P.fz, -150, 330); if (P.fy > 90) { P.fy = 90; P.vy = Math.min(P.vy, 0); }
+      }
+      const onRoof = !room && P.fx > -95 && P.fx < 95 && P.fz > -30 && P.fz < 250;
+      const floor = room || onRoof ? 0 : -40;
+      if (P.fy < floor + hs) {
+        P.fy = floor + hs; P.vy = Math.max(P.vy, 0);
+        if (!P.grounded) {
+          P.grounded = true; P.getUp = 0; P.stuckT = CFG.GROUND_TIME; P.dashT = 0;
+          Audio.play('thump'); G.shake = Math.max(G.shake, 0.35); burst(birdW(), 0xc9ced6, 22, 5, 0.6);
+          HUD.stuck(true); Tut.event('grounded'); HUD.sys('FUGITIVE GROUNDED — CONTAINMENT DRONES INBOUND'); G.groundings = (G.groundings || 0) + 1;
+        }
+      }
+      if (P.grounded) {
+        P.getUp = Math.max(0, P.getUp - CFG.GROUND_DECAY * dt);
+        P.stuckT -= dt; HUD.stuckTick(P.stuckT, P.getUp);
+        if (P.stuckT <= 0) { crowSwarm(); return; }
+      }
+      if (room) {
+        // mech pad (respawns while you're not riding)
+        if (!F.pad && P.machineT <= 0 && (F.padT += dt) > 2) spawnPadMech();
+        if (F.pad) {
+          if (P.fz > 14) Tut.event('roomMech');
+          if (!P.dead && Math.hypot(P.fx - F.pad.x, P.fy - (F.pad.y - 0.7), P.fz - F.pad.z) < 3.2) { const d = F.pad.drone; F.pad = null; F.padT = 0; startMachine(d); }
+        }
+        if (P.machineT > 0 && !F.broken) Tut.event('roomFire');
+      } else {
+        const g = F.goal; if (Math.hypot(P.fx - g.x, P.fy - g.y, P.fz - g.z) < 5) api.finish();
+      }
+      api.stepBullets(dt);
+    },
+    fire() {
+      const from = new THREE.Vector3(P.fx, P.fy - 0.5, P.fz);
+      let dir;
+      const under = G.sec === 'room' && !F.broken && Math.hypot(P.fx - SKY.x, P.fz - SKY.z) < 26;
+      if (under) dir = new THREE.Vector3(SKY.x - P.fx + rand(-2, 2), RH - P.fy, SKY.z - P.fz + rand(-2, 2)).normalize();   // auto-aim at the skylight
+      else dir = new THREE.Vector3(Math.sin(P.hd), 0.12, Math.cos(P.hd)).normalize();
+      const side = new THREE.Vector3(Math.cos(P.hd), 0, -Math.sin(P.hd));
+      for (const o of [-0.6, 0.6]) {
+        const m = new THREE.Mesh(bulletGeo, bulletMat); m.add(new THREE.Mesh(bulletGlowGeo, bulletGlowMat)); scene.add(m);
+        F.bullets.push({ p: from.clone().addScaledVector(side, o), v: dir.clone().multiplyScalar(CFG.BULLET_SPEED * 0.8), life: 1.4, mesh: m });
+      }
+      G.shotsFired++; Audio.play('pew');
+    },
+    stepBullets(dt) {
+      for (let i = F.bullets.length - 1; i >= 0; i--) {
+        const b = F.bullets[i]; b.p.addScaledVector(b.v, dt); b.life -= dt;
+        world(b.p.x, b.p.y, b.p.z, b.mesh.position); world(b.p.x + b.v.x, b.p.y + b.v.y, b.p.z + b.v.z, _a); b.mesh.lookAt(_a);
+        let hit = b.life <= 0;
+        if (G.sec === 'room' && !hit) {
+          if (b.p.y >= RH - 0.3) {
+            hit = true;
+            if (!F.broken && Math.abs(b.p.x - SKY.x) < SKY.half && Math.abs(b.p.z - SKY.z) < SKY.half) {
+              F.skyHp--; G.bulletHits++; drawGlass(); Audio.play('shotHit'); burst(world(b.p.x, RH - 0.2, b.p.z), 0xbfe6ff, 14, 6, 0.4);
+              if (F.skyHp <= 0) api.breakSkylight();
+            } else burst(world(b.p.x, RH - 0.2, b.p.z), 0x9ffcff, 6, 4, 0.25);
+          } else if (Math.abs(b.p.x) > RW / 2 || b.p.z > RD || b.p.z < 0 || b.p.y < 0) hit = true;
+        }
+        if (hit) { scene.remove(b.mesh); F.bullets.splice(i, 1); }
+      }
+    },
+    breakSkylight() {
+      F.broken = true; F.glass.visible = false; F.beam.visible = true;
+      const c = world(SKY.x, RH, SKY.z);
+      burst(c, 0xbfe6ff, 200, 14, 1.4); burst(c, 0xffffff, 80, 10, 1);
+      Audio.play('explode'); G.shake = 0.8; HUD.sys('ROOF BREACH IN HANGAR 7 — FUGITIVE ESCAPING');
+      Tut.flush(); Tut.event('roomBreak');
+    },
+    respawn() {
+      const room = G.sec === 'room';
+      Object.assign(P, { dead: false, health: ST.maxHealth, stamina: ST.stamina, invuln: CFG.RESPAWN_INVULN, sinceHit: 0, grounded: false, getUp: 0, grace: CFG.START_GRACE, vy: 0, fv: 0, dashT: 0,
+        fx: room ? 0 : SKY.x, fy: room ? 6 : 4, fz: room ? 4 : SKY.z + 3, hd: 0 });
+      G.dyingT = 0; clearSwarm(); HUD.stuck(false); bird.group.visible = true; clearMachineStuff(); clearBullets();
+      api.snapCam();
+      Tut.show(`LIFE LOST — ${P.lives} left. Back on your wings!`, 'warn', 3); Audio.play('lifeLost');
+    },
+    placeBird(g) {
+      birdW(g.position); g.quaternion.copy(Q); _q.setFromAxisAngle(_d.set(0, 1, 0), -P.hd); g.quaternion.multiply(_q);
+    },
+    camTargets(pos, look) {
+      const sx = Math.sin(P.hd), sz = Math.cos(P.hd);
+      let cx = P.fx - sx * 9, cy = P.fy + 3.2, cz = P.fz - sz * 9;
+      if (G.sec === 'room') { cx = clamp(cx, -RW / 2 + 0.8, RW / 2 - 0.8); cz = clamp(cz, -10, RD - 0.8); cy = clamp(cy, 0.8, (F.broken && Math.abs(cx - SKY.x) < SKY.half && Math.abs(cz - SKY.z) < SKY.half) ? RH + 7 : RH - 0.8); if (cz < 0) cx = clamp(cx, -W / 2 + 0.8, W / 2 - 0.8), cy = Math.min(cy, H - 0.8); }
+      world(cx, cy, cz, pos); world(P.fx + sx * 10, P.fy + 0.8 + (P.fy > RH - 4 && G.sec === 'room' ? 6 : 0), P.fz + sz * 10, look);
+    },
+    snapCam() { api.camTargets(camPos, camLook); camUp.copy(U); },
+    camera(dt) {
+      api.camTargets(_c, _l);
+      camPos.lerp(_c, 1 - Math.exp(-6 * dt)); camLook.lerp(_l, 1 - Math.exp(-8 * dt)); camUp.lerp(U, 1 - Math.exp(-5 * dt)).normalize();
+      camera.position.copy(camPos); camera.up.copy(camUp);
+      if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 1.5); camera.position.x += rand(-1, 1) * G.shake * 0.4; camera.position.y += rand(-1, 1) * G.shake * 0.4; }
+      camera.lookAt(camLook);
+      const targetFov = P.dashT > 0 ? 82 : 72;
+      if (Math.abs(camera.fov - targetFov) > 0.1) { camera.fov = lerp(camera.fov, targetFov, 0.15); camera.updateProjectionMatrix(); }
+    },
+    update(dt) {
+      if (F.pad) { const p = F.pad; p.t += dt; world(p.x, p.y + Math.sin(p.t * 3) * 0.2, p.z, p.drone.position); p.drone.quaternion.copy(Q); _q.setFromAxisAngle(_d.set(0, 1, 0), p.t * 0.8); p.drone.quaternion.multiply(_q); p.rotors.forEach(r => r.rotation.y += dt * 20); p.drone.userData.ring && p.drone.userData.ring.scale.setScalar(1 + Math.sin(p.t * 8) * 0.15); }
+      if (F.ring) { F.ring.rotation.z += dt; F.ring2.rotation.y += dt * 1.5; }
+      if (F.mastLamp) F.mastLamp.visible = Math.sin(G.time * 3) > 0;
+      if (F.beam && F.beam.visible) F.beam.material.opacity = 0.13 + Math.sin(G.time * 2) * 0.03;
+    },
+    auto() {   // autopilot for free flight: mech -> under the skylight + fire -> up through the hole -> extraction ring
+      let tx, ty, tz, fire = false, climb = false;
+      if (G.sec === 'room') {
+        if (P.machineT <= 0 && F.pad) { tx = F.pad.x; ty = F.pad.y - 0.7; tz = F.pad.z; }
+        else if (P.machineT <= 0) { tx = 0; ty = 8; tz = 30; }
+        else if (!F.broken) { tx = SKY.x; ty = RH - 12; tz = SKY.z; fire = Math.hypot(P.fx - SKY.x, P.fz - SKY.z) < 14; }
+        else { tx = SKY.x; ty = RH + 6; tz = SKY.z; climb = Math.hypot(P.fx - SKY.x, P.fz - SKY.z) < 3; if (!climb) ty = RH - 6; }
+      } else { tx = F.goal.x; ty = F.goal.y; tz = F.goal.z; }
+      const dx = tx - P.fx, dz = tz - P.fz, dist = Math.hypot(dx, dz);
+      const diff = Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd));
+      input.left = dist > 1.2 && diff < -0.06; input.right = dist > 1.2 && diff > 0.06;
+      input.up = Math.abs(diff) < 0.45 && dist > Math.max(1.5, P.fv * 0.35);
+      input.down = !input.up && P.fv > 1.5;
+      input.dash = false; input.fire = fire; input.headbutt = false;
+      const cost = P.machineT > 0 ? 0 : CFG.FLAP_COST;
+      if (P.grounded) { if (P.flapCd <= 0) input.flap = true; }
+      else if (P.flapCd <= 0 && P.stamina >= cost && ((climb && P.vy < 4) || (P.fy < ty - 0.6 && P.vy < 0.5))) input.flap = true;
+    },
+  };
+  return api;
+})();
+
+const Sections = {
+  build() { Transport.build(); Free.build(); },
+  reset() { G.sec = 'escape'; G.free = false; Transport.reset(); Pixel.reset(); Free.reset(); },
+  progress() {
+    switch (G.sec) {
+      case 'escape': return clamp(P.s / CFG.TELEPORT_S, 0, 1) * 0.6;
+      case 'pixel': return 0.6 + Pixel.progress() * 0.12;
+      case 'quiet': return 0.72 + clamp((P.s - CFG.EXIT_S) / (Free.ROOM_S - CFG.EXIT_S), 0, 1) * 0.08;
+      case 'room': return Free.F.broken ? 0.9 : P.machineT > 0 ? 0.86 : 0.82;
+      case 'outdoor': return 0.92 + 0.08 * clamp(1 - Math.hypot(P.fx - Free.F.goal.x, P.fz - Free.F.goal.z) / 95, 0, 1);
+    }
+    return 0;
+  },
+};
+
+/* =====================================================================
    12. AUTOPILOT (testing only, ?autoplay=1) — proves the level is completable.
    Samples candidate (x, y) lanes ahead, scores them against every obstacle's state at the
    predicted arrival time + incoming shots, grabs mechs, headbutts crows, fires in a mech.
@@ -2914,6 +3827,8 @@ const tmpV2 = new THREE.Vector3();
    ===================================================================== */
 const AP = { tx: 0, ty: 5, replan: 0 };
 function autopilot(dt) {
+  if (G.sec === 'pixel') return Pixel.auto();
+  if (G.free) return Free.auto();
   AP.replan -= dt;
   const hs = CFG.BIRD_HALF + 0.4;
   if (AP.replan <= 0) {
@@ -2966,6 +3881,7 @@ function autopilot(dt) {
    13. MAIN LOOP
    ===================================================================== */
 buildLevel();
+Sections.build(); Sections.reset();
 computeStats();
 spawnCrows();
 let last = performance.now(), acc = 0, fpsAcc = 0, fpsN = 0;
@@ -2991,10 +3907,11 @@ function frame(now) {
     G.completeT += dtReal; G.time += dtReal; Tally.update(dtReal);
   }
   if (G.state !== 'paused') updateVisuals(G.state === 'playing' ? dtReal * DEBUG.speed : dtReal);
-  renderer.render(scene, camera);
+  if (!(G.sec === 'pixel' && Pixel.covers())) renderer.render(scene, camera);
 }
 window.addEventListener('error', e => BB.errors.push(String(e.message)));
 // Test/porting hooks (harmless unless called): jump the bird to a distance, end mech mode.
+BB.Pixel = Pixel; BB.Free = Free; BB.Sections = Sections; BB.Transport = Transport;
 BB.jump = (s, x = 0, y = 5) => { Object.assign(P, { s, x, y, vx: 0, vy: 0, knock: 0, grounded: false, getUp: 0, grace: 1.0 }); HUD.stuck(false); snapCamera(); };
 BB.endMachine = () => endMachine(true);
 refreshModePicker();
