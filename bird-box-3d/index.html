@@ -441,6 +441,9 @@
   #codeBtn.on .ico,#codeBtn.on svg{opacity:.85}
   #codeLbl{position:absolute;top:4px;right:34px;z-index:30;display:none;align-items:center;gap:6px;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;font:700 10px/1.3 "Consolas","Courier New",monospace;letter-spacing:.12em;pointer-events:none}
   body.codemode #codeLbl{display:flex}
+  #codeLbl{gap:5px;padding:2px 6px;font-size:9px;max-width:112px;white-space:nowrap}#codeLbl .dots{gap:2px}#codeLbl .dots b{width:4px;height:4px}
+  #codeToast{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:30;display:none;padding:4px 10px;border-radius:6px;background:rgba(0,0,0,.78);color:#7dff9a;font:700 11px/1.3 "Consolas","Courier New",monospace;letter-spacing:.12em;pointer-events:none;white-space:nowrap}
+  body.codemode #codeToast.on{display:block}
   #codeLbl .dots{display:flex;gap:3px}#codeLbl .dots b{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.25)}#codeLbl .dots b.ok{background:#7dff9a}
   #codeLbl .msg{color:#7dff9a}
   body.codemode .tpb.dir{background:#000 !important;color:#fff !important;border-color:#000 !important}
@@ -481,6 +484,18 @@
   body.cine #hud{opacity:0;transition:opacity .5s}
   #tutBanner.hunt{border-left-color:#2f8f57}#tutBanner.hunt .tag{color:#2f8f57}
   #tutBanner.swarm{border-left-color:#c0474a}#tutBanner.swarm .tag{color:#c0474a}
+  /* v4.8 parts 3+4: cutscene subtitles, boss health bar, lockdown red tint */
+  #subtitle{position:absolute;left:50%;bottom:17cqh;transform:translateX(-50%);z-index:26;max-width:84cqw;padding:.7cqh 1.6cqw;border-radius:8px;background:rgba(8,10,16,.82);color:#fff;
+    font:700 clamp(11px,2.1cqw,20px)/1.35 "Inter","Segoe UI",sans-serif;text-align:center;display:none;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  #subtitle.on{display:block}#subtitle b{letter-spacing:.06em;margin-right:.3em}
+  #redTint{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,30,.08),rgba(255,0,30,.38));transition:opacity .4s}
+  #redTint.on{opacity:1;animation:redPulse 1.1s ease-in-out infinite}
+  @keyframes redPulse{0%,100%{opacity:.75}50%{opacity:1}}
+  #bossBar{position:absolute;left:50%;transform:translateX(-50%);bottom:12.5cqh;z-index:7;display:none;align-items:center;gap:.8cqw;width:46cqw;padding:.5cqh 1cqw;border-radius:8px;background:rgba(10,12,20,.78);
+    font:900 clamp(9px,1.5cqw,14px) "Inter","Segoe UI",sans-serif;color:#ffd0d6;letter-spacing:.1em}
+  #bossBar.on{display:flex}#bossBar .nm{white-space:nowrap}#bossBar .bb{flex:1;height:clamp(7px,1.3cqh,12px);background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden}
+  #bossFill{height:100%;width:100%;background:linear-gradient(90deg,#ff2a3c,#ff8a3a);transition:width .15s}
+  body.codemode #tutBanner{right:166px !important}
 </style>
 </head>
 <body>
@@ -546,7 +561,7 @@
         <div class="row"><button class="ui" id="shopBack"><i data-ic="back"></i>LEVEL SELECT</button></div>
       </div>
 
-      <button id="codeBtn" aria-label="Code mode" title="Code mode (`)"><i data-ic="code"></i></button><div id="codeLbl"></div>
+      <button id="codeBtn" aria-label="Code mode" title="Code mode (`)"><i data-ic="code"></i></button><div id="codeLbl"></div><div id="codeToast"></div><div id="subtitle"></div><div id="redTint"></div>
       <div id="hud">
         <div id="progressWrap"><div class="label">ESCAPE ROUTE</div><div class="bar" style="height:6px"><div id="progressFill"></div></div></div>
         <div id="tutBanner"><div class="tag">TUTORIAL</div><div class="txt"></div></div>
@@ -554,6 +569,7 @@
         <div id="hbPrompt"></div>
         <div id="mechTag"><i data-ic="fire"></i>MECH · FIRE READY</div>
         <div id="objective"><i data-ic="battery"></i><span id="objTxt">Find a charger for your battery unit</span></div>
+        <div id="bossBar"><span class="nm">GENERAL CROW</span><div class="bb"><div id="bossFill"></div></div></div>
         <div id="swarmTag"><i data-ic="headbutt"></i><span>SWARM: 0</span></div>
         <div id="compass" title="SIGNAL"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="ring"/><path d="M20 4v3M20 33v3M4 20h3M33 20h3" class="tick"/><g id="cmpNeedle"><path d="M20 6.5l4.2 14.5-4.2-2.6-4.2 2.6z" class="ndl"/></g><circle cx="20" cy="20" r="2.2" class="hub"/><g class="stat"><path d="M9 15h5M17 13h8M27 17h4M10 22h7M21 24h9M13 28h6"/></g></svg><span class="lbl">SIGNAL</span></div>
         <div id="powerFlash">MECH HIJACKED!</div>
@@ -703,7 +719,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.7 (2026-11-30)';
+const VERSION = 'BirdBox3D v4.8 (2026-11-30)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -2563,6 +2579,11 @@ const Voice = {
     load();
     try { speechSynthesis.addEventListener('voiceschanged', load); } catch (e) { try { speechSynthesis.onvoiceschanged = load; } catch (_) {} }
   },
+  pickMale() {
+    const en = this.voices.filter(v => /^en([-_]|$)/i.test(v.lang || ''));
+    for (const p of ['male', 'david', 'daniel', 'alex', 'fred', 'george', 'guy', 'mark', 'james', 'ryan']) { const v = en.find(v => v.name.toLowerCase().includes(p) && !v.name.toLowerCase().includes('female')); if (v) return v; }
+    return null;
+  },
   pick() {   // prefer a female English voice
     if (!this.voices.length) try { this.voices = speechSynthesis.getVoices() || []; } catch (e) {}
     const en = this.voices.filter(v => /^en([-_]|$)/i.test(v.lang || ''));
@@ -2571,14 +2592,14 @@ const Voice = {
     return en.find(v => /en[-_]GB/i.test(v.lang)) || en.find(v => /en[-_]US/i.test(v.lang)) || en[0] || null;
   },
   /** speak; calls done() when finished (or immediately-ish if speech isn't available). Returns true if speaking. */
-  speak(text, done) {
+  speak(text, done, opt = {}) {
     BB.voice = null;
     if (!this.ok || Audio.muted) return false;
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text), v = this.pick();
+      const u = new SpeechSynthesisUtterance(text), v = (opt.male && this.pickMale()) || this.pick();
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-      u.rate = 0.9; u.pitch = 1.0; u.volume = 1;
+      u.rate = opt.rate || 0.9; u.pitch = opt.pitch || 1.0; u.volume = 1;
       u.onend = () => done && done(); u.onerror = () => done && done();
       speechSynthesis.speak(u);
       BB.voice = v ? v.name : '(browser default voice)';
@@ -2697,7 +2718,7 @@ function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('show',
 function setMenuLayout(on) { document.body.classList.toggle('menu', on); }
 function setState(next) {
   const prev = G.state; G.state = next;
-  if (next !== 'playing' && next !== 'paused' && typeof Pixel !== 'undefined') { Pixel.reset(); if (typeof Sky !== 'undefined') Sky.hudOff(); }
+  if (next !== 'playing' && next !== 'paused' && typeof Pixel !== 'undefined') { Pixel.reset(); if (typeof Sky !== 'undefined') Sky.hudOff(); if (typeof Hangar !== 'undefined') Hangar.hudOff(); }
   releaseAllTouches();
   setMenuLayout(['complete', 'levels', 'shop', 'title', 'dead'].includes(next));
   $('hud').classList.toggle('show', next === 'playing' || next === 'paused');
@@ -2982,7 +3003,8 @@ function doHeadbutt(cr) {
 function zoneTrack() {
   switch (G.sec) {
     case 'pixel': return 'digital';
-    case 'quiet': case 'room': return 'hangar';
+    case 'quiet': return 'hangar';
+    case 'field': case 'run': case 'breakout': return Hangar.track();
     case 'sky': return Sky.cine() ? 'flyoff' : 'sky';
     default: return P.s >= CFG.MECH_DROP_S ? 'rush' : 'game';
   }
@@ -3001,6 +3023,7 @@ function step(dt) {
   // special sections (modular — see SECTIONS): 2D pixel zone, free-flight open room / outdoors
   if (G.sec === 'pixel') { Pixel.step(dt); return; }
   if (G.sec === 'sky' && Sky.cine()) { Sky.step(dt); return; }   // ending cutscene: no player control
+  if (Hangar.cine()) { Hangar.step(dt); return; }   // general cutscene / glass breakout: no player control
   stepCommon(dt);
   if (G.free) { Free.step(dt); return; }
 
@@ -3043,14 +3066,15 @@ function stepCommon(dt) {
     else deny();
   }
   const prevTarget = G.hbTarget;
-  G.hbTarget = G.sec === 'sky' ? Sky.hbTarget() : G.free ? null : findHeadbuttTarget();
+  G.hbTarget = G.sec === 'sky' ? Sky.hbTarget() : G.sec === 'field' ? Hangar.hbTarget() : G.free ? null : findHeadbuttTarget();
   if (G.hbTarget && !prevTarget) { Audio.play('ready'); Tut.event('hbReady'); }
   // headbutt input is buffered (0.35 s) and holding the button repeats it, so a slightly early tap still lands
   if (input.headbutt || (!DEBUG.autoplay && held('headbutt'))) P.hbBuf = Math.max(P.hbBuf || 0, 0.35);
   P.hbBuf = Math.max(0, (P.hbBuf || 0) - dt); P.hbCd = Math.max(0, (P.hbCd || 0) - dt);
-  if (P.hbBuf > 0 && G.hbTarget && P.hbCd <= 0) { if (G.sec === 'sky') Sky.headbutt(G.hbTarget); else doHeadbutt(G.hbTarget); P.hbBuf = 0; P.hbCd = 0.35; }
+  if (P.hbBuf > 0 && G.hbTarget && P.hbCd <= 0) { if (G.sec === 'sky') Sky.headbutt(G.hbTarget); else if (G.sec === 'field') Hangar.headbutt(G.hbTarget); else doHeadbutt(G.hbTarget); P.hbBuf = 0; P.hbCd = 0.35; }
   const wantFire = input.fire || fireHeld();
-  if (P.machineT > 0 && wantFire && P.fireCd <= 0) { if (G.free) Free.fire(); else fireBullet(); P.fireCd = CFG.MACHINE_FIRE_COOLDOWN; }
+  if (P.machineT > 0 && wantFire && P.fireCd <= 0 && G.sec !== 'run') {   // no shooting in the lockdown escape
+    if (G.free) Free.fire(); else fireBullet(); P.fireCd = CFG.MACHINE_FIRE_COOLDOWN; }
   input.flap = input.dash = input.fire = input.headbutt = false;
 }
 function corridorMove(dt) {
@@ -3119,7 +3143,7 @@ function corridorMove(dt) {
 
   // --- DIGITAL TRANSPORT reached -> 2D pixel zone; quiet hall end -> open room (free flight)
   if (G.sec === 'escape' && P.s >= CFG.TELEPORT_S) Transport.enter();
-  if (G.sec === 'quiet' && P.s >= Free.ROOM_S) Free.enterRoom();
+  if (G.sec === 'quiet' && P.s >= Free.ROOM_S) Hangar.enter();
 }
 
 /** Lose a life: back to the last checkpoint with full health + stamina. */
@@ -3249,7 +3273,7 @@ function updateVisuals(dt) {
   if (G.free) Free.placeBird(g); else placeObj(g, P.s + (P.lungeT > 0 ? Math.sin(P.lungeT / 0.22 * Math.PI) * 1.2 : 0), P.x, P.y);
   P.rollVis = lerp(P.rollVis || 0, -P.vx * 0.06, 0.2);
   P.pitchVis = lerp(P.pitchVis || 0, P.vy * 0.04 + (G.free ? (input.up ? -0.25 : 0) + (input.down ? 0.25 : 0) : (input.up ? 0.35 : 0) + (input.down ? -0.35 : 0)) + (P.grounded ? 0.25 : 0) + (P.dashT > 0 ? -0.5 : 0) + (P.lungeT > 0 ? -0.7 : 0), 0.2);
-  _q.setFromEuler(_e.set(P.pitchVis, P.yawVis || 0, P.rollVis, 'YXZ')); g.quaternion.multiply(_q);
+  _q.setFromEuler(_e.set(P.pitchVis, P.yawVis || 0, P.rollVis + (G.free ? P.spin || 0 : 0), 'YXZ')); g.quaternion.multiply(_q);
   P.wingT = Math.max(0, P.wingT - dt);
   const flapA = P.wingT > 0 ? Math.sin((0.25 - P.wingT) * 40) * 0.9 : Math.sin(G.time * 6) * 0.15 + (P.stamina < CFG.FLAP_COST ? 0.35 : 0);
   bird.wings.forEach(w => { w.pivot.rotation.z = flapA * w.sx; });
@@ -3314,7 +3338,7 @@ const tmpV2 = new THREE.Vector3();
                then the bird-machine blast-off ending -> TO BE CONTINUED -> Level 1 complete
    A later part can replace a section by swapping its module (Pixel / Free.room* / Sky).
    ===================================================================== */
-const SECTION_ORDER = ['escape', 'pixel', 'quiet', 'room', 'sky'];
+const SECTION_ORDER = ['escape', 'pixel', 'quiet', 'field', 'run', 'breakout', 'sky'];
 
 /** LED sign texture: big glowing dot-matrix style text on a dark board. */
 function ledSignTex(lines, w = 1024, h = 192, col = '#3ff0ff') {
@@ -3773,7 +3797,7 @@ const Free = (() => {
   const fr = makeFrame(); frameAt(PATH_END, fr, true);
   const O = fr.p.clone(), R = fr.R.clone(), U = fr.U.clone(), Fw = fr.F.clone(), Q = fr.q.clone();
   const F = { bullets: [], pad: null, padT: 0, skyHp: 10, broken: false, ring: null };
-  const ROOM_S = PATH_END - 1;
+  const ROOM_S = PATH_END - 1, GLASS_X = 1200;
   const world = (fx, fy, fz, out = new THREE.Vector3()) => out.copy(O).addScaledVector(R, fx).addScaledVector(U, fy + (G.sec === 'sky' ? OUT_Y : 0)).addScaledVector(Fw, fz);
   function plane(w, h, mat, uS = 4, vS = 4) {
     const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
@@ -3803,7 +3827,7 @@ const Free = (() => {
     glassTex.needsUpdate = true;
   }
   function build() {
-    const g = F.room = new THREE.Group(); g.position.copy(O); g.quaternion.copy(Q); scene.add(g);
+    const g = F.room = new THREE.Group(); g.position.copy(O).addScaledVector(R, GLASS_X); g.quaternion.copy(Q); scene.add(g);   // glass-ceiling room (breakout cutscene), off to the side
     const hx = RW / 2, door = W / 2, S0 = SKY.z - SKY.half, S1 = SKY.z + SKY.half;
     hRect(g, -hx, hx, 0, RD, 0, MAT.floor, false, 4);
     // ceiling with the skylight hole
@@ -3818,7 +3842,7 @@ const Free = (() => {
     for (const y of [15, 30]) for (const sx of [-1, 1]) { const cw = new THREE.Mesh(new THREE.BoxGeometry(6, 0.6, RD - 4), MAT.steel); cw.position.set(sx * (hx - 3), y, -RD / 2); g.add(cw); }
     for (const z of [25, 70, 110, 160]) for (const x of [-50, 0, 50]) { const lp = new THREE.Mesh(new THREE.BoxGeometry(12, 0.3, 2.5), MAT.lightWhite); lp.position.set(x, RH - 2, -z); g.add(lp); }
     for (const [x, z, n] of [[-66, 20, 3], [64, 40, 2], [-64, 170, 4], [62, 175, 2], [22, 184, 3], [-20, 100, 2], [40, 120, 3]]) for (let k = 0; k < n; k++) { const c = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), MAT.crate); c.position.set(x + (k % 2) * 3.2, 1.5 + Math.floor(k / 2) * 3, -z); g.add(c); }
-    const scr = plane(48, 16, new THREE.MeshBasicMaterial({ map: ledSignTex(['CROWTECH HANGAR 7', 'FREE FLIGHT ZONE'], 1024, 360, '#ff4060') }), 48, 16);
+    const scr = plane(48, 16, new THREE.MeshBasicMaterial({ map: ledSignTex(['CROWTECH ROOF ACCESS', 'SKYLIGHT HALL'], 1024, 360, '#ff4060') }), 48, 16);
     scr.position.set(0, 24, -(RD - 0.1)); scr.rotation.y = 0; g.add(scr);
     // skylight: hazard frame, cracked glass, a short shaft, daylight above
     for (const [x, z, w, d] of [[0, S0, SKY.half * 2 + 1, 0.5], [0, S1, SKY.half * 2 + 1, 0.5], [-SKY.half, SKY.z, 0.5, SKY.half * 2 + 1], [SKY.half, SKY.z, 0.5, SKY.half * 2 + 1]]) {
@@ -3833,8 +3857,6 @@ const Free = (() => {
     F.beam = new THREE.Mesh(new THREE.CylinderGeometry(6, 9, RH, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     F.beam.position.set(SKY.x, RH / 2, -SKY.z); F.beam.visible = false; g.add(F.beam);
     // mech pad
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 0.6, 24), MAT.darkSteel); pad.position.set(-30, 0.3, -70); g.add(pad);
-    const padRing = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.12, 6, 32), pickupRingMat); padRing.rotation.x = Math.PI / 2; padRing.position.set(-30, 0.65, -70); g.add(padRing);
     for (const z of [50, 140]) { const lt = new THREE.PointLight(0xffffff, 140, 160, 1.2); lt.position.set(0, RH - 4, -z); g.add(lt); }
   }
   function spawnPadMech() {
@@ -3858,7 +3880,7 @@ const Free = (() => {
     build,
     reset() {
       G.free = false; clearBullets(); F.skyHp = 10; F.broken = false; drawGlass(); F.glass.visible = true; F.beam.visible = false; F.done = false; Sky.reset();
-      if (F.pad) scene.remove(F.pad.drone); spawnPadMech(); F.padT = 0; skyOn(false);
+      if (F.pad) scene.remove(F.pad.drone); F.pad = null; F.padT = 0; skyOn(false); F.room.visible = false; Hangar.reset();
     },
     enterRoom() {
       G.sec = 'room'; G.free = true; Tut.flush();
@@ -3886,6 +3908,7 @@ const Free = (() => {
     },
     step(dt) {
       if (G.sec === 'sky') return Sky.step(dt);
+      if (G.sec === 'field' || G.sec === 'run' || G.sec === 'breakout') return Hangar.step(dt);
       const hs = CFG.BIRD_HALF;
       api.move(dt);
       const room = true;
@@ -3926,7 +3949,7 @@ const Free = (() => {
       let dir;
       const under = G.sec === 'room' && !F.broken && Math.hypot(P.fx - SKY.x, P.fz - SKY.z) < 26;
       if (under) dir = new THREE.Vector3(SKY.x - P.fx + rand(-2, 2), RH - P.fy, SKY.z - P.fz + rand(-2, 2)).normalize();   // auto-aim at the skylight
-      else { const t = G.sec === 'sky' && Sky.aimTarget(); dir = t ? new THREE.Vector3(t.x - P.fx, t.y - (P.fy - 0.5), t.z - P.fz).normalize() : new THREE.Vector3(Math.sin(P.hd), 0.12, Math.cos(P.hd)).normalize(); }
+      else { const t = G.sec === 'sky' ? Sky.aimTarget() : G.sec === 'field' ? Hangar.aimTarget() : null; dir = t ? new THREE.Vector3(t.x - P.fx, t.y - (P.fy - 0.5), t.z - P.fz).normalize() : new THREE.Vector3(Math.sin(P.hd), 0.12, Math.cos(P.hd)).normalize(); }
       const side = new THREE.Vector3(Math.cos(P.hd), 0, -Math.sin(P.hd));
       for (const o of [-0.6, 0.6]) {
         const m = new THREE.Mesh(bulletGeo, bulletMat); m.add(new THREE.Mesh(bulletGlowGeo, bulletGlowMat)); scene.add(m);
@@ -3940,6 +3963,7 @@ const Free = (() => {
         world(b.p.x, b.p.y, b.p.z, b.mesh.position); world(b.p.x + b.v.x, b.p.y + b.v.y, b.p.z + b.v.z, _a); b.mesh.lookAt(_a);
         let hit = b.life <= 0;
         if (G.sec === 'sky' && !hit) hit = Sky.bulletHit(b.p);
+        if (G.sec === 'field' && !hit) hit = Hangar.bulletHit(b.p);
         if (G.sec === 'room' && !hit) {
           if (b.p.y >= RH - 0.3) {
             hit = true;
@@ -3961,6 +3985,7 @@ const Free = (() => {
     },
     respawn() {
       if (G.sec === 'sky') return Sky.respawn();
+      if (G.sec === 'field' || G.sec === 'run' || G.sec === 'breakout') return Hangar.respawn();
       const room = G.sec === 'room';
       Object.assign(P, { dead: false, health: ST.maxHealth, stamina: ST.stamina, invuln: CFG.RESPAWN_INVULN, sinceHit: 0, grounded: false, getUp: 0, grace: CFG.START_GRACE, vy: 0, fv: 0, dashT: 0,
         fx: room ? 0 : SKY.x, fy: room ? 6 : 4, fz: room ? 4 : SKY.z + 3, hd: 0 });
@@ -3980,6 +4005,7 @@ const Free = (() => {
     snapCam() { api.camTargets(camPos, camLook); camUp.copy(U); },
     camera(dt) {
       if (G.sec === 'sky' && Sky.camera(dt)) return;
+      if ((G.sec === 'field' || G.sec === 'run' || G.sec === 'breakout') && Hangar.camera(dt)) return;
       api.camTargets(_c, _l);
       camPos.lerp(_c, 1 - Math.exp(-6 * dt)); camLook.lerp(_l, 1 - Math.exp(-8 * dt)); camUp.lerp(U, 1 - Math.exp(-5 * dt)).normalize();
       camera.position.copy(camPos); camera.up.copy(camUp);
@@ -3990,11 +4016,12 @@ const Free = (() => {
     },
     update(dt) {
       if (F.pad) { const p = F.pad; p.t += dt; world(p.x, p.y + Math.sin(p.t * 3) * 0.2, p.z, p.drone.position); p.drone.quaternion.copy(Q); _q.setFromAxisAngle(_d.set(0, 1, 0), p.t * 0.8); p.drone.quaternion.multiply(_q); p.rotors.forEach(r => r.rotation.y += dt * 20); p.drone.userData.ring && p.drone.userData.ring.scale.setScalar(1 + Math.sin(p.t * 8) * 0.15); }
-      Sky.update(dt);
+      Sky.update(dt); Hangar.update(dt);
       if (F.beam && F.beam.visible) F.beam.material.opacity = 0.13 + Math.sin(G.time * 2) * 0.03;
     },
     auto() {   // autopilot for free flight: mech -> under the skylight + fire -> up through the hole (sky: Sky.auto)
       if (G.sec === 'sky') return Sky.auto();
+      if (G.sec === 'field' || G.sec === 'run' || G.sec === 'breakout') return Hangar.auto();
       let tx, ty, tz, fire = false, climb = false;
       if (G.sec === 'room') {
         if (P.machineT <= 0 && F.pad) { tx = F.pad.x; ty = F.pad.y - 0.7; tz = F.pad.z; }
@@ -4017,14 +4044,14 @@ const Free = (() => {
 })();
 
 const Sections = {
-  build() { Transport.build(); Free.build(); Sky.build(); },
+  build() { Transport.build(); Free.build(); Hangar.build(); Sky.build(); },
   reset() { G.sec = 'escape'; G.free = false; Transport.reset(); Pixel.reset(); Free.reset(); },
   progress() {
     switch (G.sec) {
       case 'escape': return clamp(P.s / CFG.TELEPORT_S, 0, 1) * 0.6;
       case 'pixel': return 0.6 + Pixel.progress() * 0.12;
       case 'quiet': return 0.72 + clamp((P.s - CFG.EXIT_S) / (Free.ROOM_S - CFG.EXIT_S), 0, 1) * 0.08;
-      case 'room': return Free.F.broken ? 0.9 : P.machineT > 0 ? 0.86 : 0.82;
+      case 'field': case 'run': case 'breakout': return Hangar.progress();
       case 'sky': return Sky.progress();
     }
     return 0;
@@ -4282,22 +4309,32 @@ const Sky = (() => {
         }
         if (c.st === 'search' && c.rush) { tx = c.lx; ty = c.ly + 3; tz = c.lz; sp = SKY_CFG.ARRIVE_SPEED; }
         else if (c.st === 'search') { tx = c.lx + Math.sin(c.t * 1.3 + c.i) * 7; ty = c.ly; tz = c.lz + Math.cos(c.t * 1.1 + c.i) * 7; sp = SKY_CFG.SEARCH_SPEED; }
-        else if (c.st === 'attack') {
-          c.swoopCd -= dt; if (c.swoopCd <= 0) { c.swoopT = 1.2; c.swoopCd = rand(4, 7); }
-          c.swoopT = Math.max(0, c.swoopT - dt);
-          const a = G.time * 0.6 + c.i * 2.4, rad = c.swoopT > 0 ? 2.2 : 6.5 + 2.5 * Math.sin(G.time * 0.9 + c.i);
-          tx = P.fx + Math.cos(a) * rad; ty = P.fy + 1.5 + Math.sin(G.time * 1.3 + c.i) * 1.5; tz = P.fz + Math.sin(a) * rad;
-          sp = c.arriving ? SKY_CFG.ARRIVE_SPEED : c.swoopT > 0 ? 15 : SKY_CFG.CHASE_SPEED * (E.charging ? 1.15 : 1);
-          c.fireCd -= dt;
-          if (see && dB < 42 && dB > 4 && c.fireCd <= 0) { c.fireCd = rand(3.2, 5.2) * (E.charging ? 0.75 : 1); fireAt(c); }
+        else if (c.st === 'attack') {   // v4.8 MANHUNT: soldiers ride their machines and actively pursue (no hovering + shooting)
+          const pv = Math.max(P.fv, 0) + (P.dashT > 0 ? ST.dash : 0), pvx = Math.sin(P.hd) * pv, pvz = Math.cos(P.hd) * pv;
+          const chase = Math.max(SKY_CFG.CHASE_SPEED, Math.max(pv, ST.speed) * 0.94) * (E.charging ? 1.1 : 1);
+          c.role = c.role || (['chase', 'flankL', 'flankR', 'high'][c.i % 4]);   // pincer groups: chasers + left/right cut-off + divers
+          c.diveCd = (c.diveCd ?? rand(2, 4)) - dt; c.peelT = Math.max(0, (c.peelT || 0) - dt);
+          const lead = clamp(dB / (chase + 4), 0, 1.6), px = P.fx + pvx * lead, py = P.fy + P.vy * lead * 0.5, pz = P.fz + pvz * lead;   // predicted bird position
+          const rx = Math.cos(P.hd), rz = -Math.sin(P.hd), fx = Math.sin(P.hd), fz = Math.cos(P.hd);
+          if (c.diveT > 0) {   // DIVE / RAM / GRAB attempt straight at the bird
+            c.diveT -= dt; tx = P.fx; ty = P.fy; tz = P.fz; sp = chase * 1.65;
+            if (dB < 1.7) { c.diveT = 0; c.peelT = 1.3; if (P.invuln <= 0) { damage(SKY_CFG.SHOT_DMG + 3, 'shotHit'); HUD.sys('GRAB ATTEMPT — FUGITIVE SHAKEN LOOSE'); } }
+          } else if (c.peelT > 0) { tx = c.x + (c.x - P.fx) * 2 + rx * 6; ty = c.y + 6; tz = c.z + (c.z - P.fz) * 2; sp = chase; }
+          else {
+            if (c.role === 'flankL' || c.role === 'flankR') { const sd = c.role === 'flankL' ? -1 : 1; tx = px + rx * sd * 14 + fx * 12; ty = py + 2; tz = pz + rz * sd * 14 + fz * 12; }   // cut-off angle
+            else if (c.role === 'high') { tx = px - fx * 6; ty = py + 12; tz = pz - fz * 6; }   // stay above, then dive
+            else { tx = px; ty = py + 1; tz = pz; }
+            sp = c.arriving ? SKY_CFG.ARRIVE_SPEED : chase;
+            if (see && dB < 13 && c.diveCd <= 0) { c.diveT = 0.9; c.diveCd = rand(2.6, 4.5); Audio.play('crowCaw'); }
+          }
         }
       }
       if (tx === undefined) continue;
       const dx = tx - c.x, dy = ty - c.y, dz = tz - c.z, dl = Math.hypot(dx, dy, dz) || 1, v = Math.min(sp, dl * 2.2);
-      const k = 1 - Math.exp(-2.6 * dt);
+      const k = 1 - Math.exp(-(c.st === 'attack' ? 3.4 : 2.6) * dt);
       c.vx = lerp(c.vx, dx / dl * v, k); c.vy = lerp(c.vy, dy / dl * v, k); c.vz = lerp(c.vz, dz / dl * v, k);
       c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
-      if (c.st === 'patrol' || c.st === 'leave') c.yaw = Math.atan2(c.vx, c.vz);
+      if (c.st === 'patrol' || c.st === 'leave' || c.st === 'attack') c.yaw = Math.atan2(c.vx, c.vz);
       // DASH straight through a crow = takedown
       if (P.dashT > 0 && alive(c) && dB < SKY_CFG.DASH_HIT) { c.vx = Math.sin(P.hd) * 10; c.vz = Math.cos(P.hd) * 10; G.dashHits = (G.dashHits || 0) + 1; kill(c, 'dash'); }
     }
@@ -4660,7 +4697,7 @@ const Sky = (() => {
         c.light.visible = !far && c.st === 'patrol' && E.phase === 'hunt';
         c.mark.visible = !far && (c.st === 'alert' || c.st === 'search' || (c.st === 'attack' && c.t < 1.5));
         if (far) continue;
-        const face = c.st === 'attack' || c.st === 'alert' ? Math.atan2(P.fx - c.x, P.fz - c.z) : c.yaw;
+        const face = c.st === 'alert' ? Math.atan2(P.fx - c.x, P.fz - c.z) : c.yaw;
         g.quaternion.copy(Free.Q); _q2.setFromAxisAngle(_y, -face + Math.PI); g.quaternion.multiply(_q2);
         if (c.st === 'fall') { _q2.setFromAxisAngle(_v.set(0, 0, 1), c.t * 6); g.quaternion.multiply(_q2); }
         c.mesh.rotors.forEach(r => r.rotation.y += dt * 25);
@@ -4717,6 +4754,692 @@ const Sky = (() => {
 })();
 
 /* =====================================================================
+   11e. PARTS 3 + 4 (v4.8) — after the quiet hall:
+   FIELD  : huge indoor field. Cutscene: the GENERAL CROW demands the kill code, a soldier falls off its machine,
+            the bird takes the empty machine (it turns YELLOW). 1v1 ring fight vs the General (health bar, phases,
+            charge dashes, beam volleys, shields) -> the watching SOLDIERS attack -> the far door opens ->
+            LOCKDOWN announced (shake, red tint, AI voice).
+   RUN    : lockdown escape through a long corridor in the yellow machine: fast rocket flight, NO shooting,
+            fast-closing doors / shutters / laser grids.
+   BREAKOUT: cutscene — full thrust into the glass-ceiling room and straight up through the skylight -> Sky (part 5).
+   Yellow-machine flight is ROCKET flight: auto thrust, hold FLAP to boost, smooth steering, no gravity, DASH = strafe roll.
+   ===================================================================== */
+const Hangar = (() => {
+  const AX = 160, AZ1 = 320, AH = 90;               // arena: x in [-AX, AX], z in [0, AZ1], y in [0, AH]
+  const C = { x: 0, z: 170 }, RING_R = 72, RING_Y0 = 3, RING_Y1 = 66;
+  const TZ0 = AZ1, TW = 8, TH = 14;                  // lockdown corridor: x in [-TW, TW], y in [0, TH], z from TZ0
+  const GX = 1200;                                   // the glass-ceiling room sits far off to the side (cutscene only)
+  const HC = { GEN_HP: 110, SOLDIERS: 12, MAX_ATTACK: 5, SOLDIER_HP: 2, ORB_SPEED: 26, ORB_DMG: 8, SOLDIER_ORB_DMG: 6, CHARGE_DMG: 16,
+    ROCKET: 24, BOOST: 42, RUN_SPEED: 44, RUN_BOOST: 60, RUN_LAT: 16, RUN_VERT: 13, OBS_DMG: 14 };
+  const LINES = {
+    surrender: "That's far enough. Surrender, and hand over the kill code. You're cornered — you can't beat us.",
+    sergeant: '...Sergeant.',
+    whoa: 'Whoa— whoa— WHOAAA!',
+    fight: "Fine. I'll crush you myself! CLEAR THE RING!",
+    p2: 'Not bad, little bird. SHIELDS UP!',
+    p3: 'ENOUGH! FULL POWER!',
+    ko: 'Ugh... soldiers... GET HIM...',
+    lockdown: 'Attention. Full facility lockdown initiated. All exits are sealing. The bird will not escape this facility.',
+  };
+  const W3 = (x, y, z, out) => Free.world(x, y, z, out);
+  const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q2 = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 1);
+  let E = { phase: 'off' };
+  const S = { group: null, run: null, gen: null, sold: [], shots: [], ring: null, door: null, obs: [], tele: null, shield: null, faller: null };
+
+  // ---------------- build: field arena + lockdown corridor ----------------
+  function fieldTex() {
+    return canvasTex(512, 512, (c, w, h) => {
+      c.fillStyle = '#3f7a45'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#467f4b' : '#3b7341'; c.fillRect(0, i * h / 8, w, h / 8); }
+      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 6; c.strokeRect(20, 20, w - 40, h - 40);
+      c.beginPath(); c.moveTo(20, h / 2); c.lineTo(w - 20, h / 2); c.stroke(); c.beginPath(); c.arc(w / 2, h / 2, 70, 0, 7); c.stroke();
+    }, false);
+  }
+  function build() {
+    const { hRect, vRectX, vRectZ, plane } = Free;
+    const g = S.group = new THREE.Group(); g.position.copy(Free.O); g.quaternion.copy(Free.Q); scene.add(g);
+    const door = W / 2;
+    // floor: concrete + a giant painted field
+    hRect(g, -AX, AX, 0, AZ1, 0, MAT.floor, false, 6);
+    const f = plane(AX * 1.6, AZ1 * 0.8, new THREE.MeshStandardMaterial({ map: fieldTex(), roughness: 0.9 }), AX * 1.6, AZ1 * 0.8); f.rotation.x = -Math.PI / 2; f.position.set(0, 0.03, -C.z); g.add(f);
+    hRect(g, -AX, AX, 0, AZ1, AH, MAT.ceil, true, 8);
+    // walls: near wall with the quiet-hall doorway, far wall with the (closed) lockdown door opening
+    vRectX(g, -AX, 0, AZ1, 0, AH, MAT.wall, 16); vRectX(g, AX, 0, AZ1, 0, AH, MAT.wall, 16);
+    vRectZ(g, -AX, -door, 0, AH, 0, MAT.wall, 16); vRectZ(g, door, AX, 0, AH, 0, MAT.wall, 16); vRectZ(g, -door, door, H, AH, 0, MAT.wall, 16);
+    vRectZ(g, -AX, -TW, 0, AH, AZ1, MAT.wall, 16); vRectZ(g, TW, AX, 0, AH, AZ1, MAT.wall, 16); vRectZ(g, -TW, TW, TH, AH, AZ1, MAT.wall, 16);
+    // stadium flood lights, pillars, balconies, big screen
+    for (const x of [-AX + 2, AX - 2]) for (const z of [40, 120, 200, 280]) { const l = new THREE.Mesh(new THREE.BoxGeometry(2, 3, 14), MAT.lightWhite); l.position.set(x, AH - 12, -z); g.add(l); }
+    for (const x of [-120, 120]) for (const z of [60, 280]) { const p = new THREE.Mesh(new THREE.BoxGeometry(5, AH, 5), MAT.rib); p.position.set(x, AH / 2, -z); g.add(p); }
+    for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(10, 1, AZ1 - 20), MAT.steel); b.position.set(sx * (AX - 5), 30, -AZ1 / 2); g.add(b); const r = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.4, AZ1 - 20), MAT.hazard); r.position.set(sx * (AX - 10), 31.2, -AZ1 / 2); g.add(r); }
+    for (let i = 0; i < 6; i++) { const l = plane(AZ1, 0.3, MAT.lightCyan, 100, 100); l.rotation.y = i % 2 ? -Math.PI / 2 : Math.PI / 2; l.position.set((i % 2 ? 1 : -1) * (AX - 0.05), 6 + Math.floor(i / 2) * 22, -AZ1 / 2); g.add(l); }
+    const scr = plane(70, 20, new THREE.MeshBasicMaterial({ map: ledSignTex(['CROWTECH TRAINING FIELD', 'AUTHORISED CROWS ONLY'], 1024, 300, '#ff4060') }), 70, 20); scr.position.set(0, 52, -(AZ1 - 0.2)); g.add(scr);
+    for (const [x, z] of [[-90, 30], [95, 40], [-130, 250], [128, 300], [70, 290]]) for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), MAT.crate); c.position.set(x + (k % 2) * 4.2, 2 + Math.floor(k / 2) * 4, -z); g.add(c); }
+    for (const z of [60, 170, 280]) for (const x of [-80, 80]) { const lt = new THREE.PointLight(0xffffff, 260, 240, 1.1); lt.position.set(x, AH - 8, -z); g.add(lt); }
+    // lockdown door (slides up when the soldiers are beaten)
+    S.door = new THREE.Mesh(new THREE.BoxGeometry(TW * 2 + 0.4, TH + 0.4, 1.2), new THREE.MeshStandardMaterial({ map: TEX.wall, color: 0x9098a4, metalness: 0.5, roughness: 0.4 }));
+    S.door.position.set(0, TH / 2, -(AZ1 - 0.6)); g.add(S.door);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(TW * 2, 1.2, 1.3), MAT.hazard); stripe.position.set(0, -TH / 2 + 1.2, 0); S.door.add(stripe);
+    // energy ring (boss arena boundary)
+    const ring = S.ring = new THREE.Group(); ring.position.set(C.x, 0, -C.z); g.add(ring);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x3ff0ff, transparent: true, opacity: 0.9 });
+    for (const y of [RING_Y0, (RING_Y0 + RING_Y1) / 2, RING_Y1]) { const t = new THREE.Mesh(new THREE.TorusGeometry(RING_R, y === RING_Y0 || y === RING_Y1 ? 0.7 : 0.25, 6, 96), ringMat); t.rotation.x = Math.PI / 2; t.position.y = y; ring.add(t); }
+    const wallTex = canvasTex(256, 64, (c, w, h) => { c.clearRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { c.fillStyle = 'rgba(80,240,255,.55)'; c.fillRect(x, 0, 3, h); } }, true);
+    wallTex.repeat.set(30, 1);
+    S.ringWall = new THREE.Mesh(new THREE.CylinderGeometry(RING_R, RING_R, RING_Y1 - RING_Y0, 64, 1, true), new THREE.MeshBasicMaterial({ map: wallTex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    S.ringWall.position.y = (RING_Y0 + RING_Y1) / 2; ring.add(S.ringWall); ring.visible = false;
+    // lockdown corridor
+    buildRun(g);
+    // telegraph line + shield bubble
+    S.tele = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 1), new THREE.MeshBasicMaterial({ color: 0xff2030, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })); S.tele.visible = false; scene.add(S.tele);
+    S.shield = new THREE.Mesh(new THREE.SphereGeometry(5.2, 24, 16), new THREE.MeshBasicMaterial({ color: 0x6ff6ff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })); S.shield.visible = false; scene.add(S.shield);
+    g.visible = false;
+  }
+  // obstacles of the lockdown escape: window = passable region when the bird crosses
+  const OBS = (() => {
+    const out = [], kinds = ['doors', 'shutterTop', 'laser', 'doors', 'shutterBot', 'laser', 'doors', 'laser', 'shutterTop'];
+    const gaps = [-4, 3, 0, 4.5, -3, 0, -4.5, 2, -1.5];
+    for (let i = 0; i < 18; i++) {
+      const k = kinds[i % kinds.length], u = 80 + i * 58, ga = gaps[(i * 5) % gaps.length];
+      out.push({ k, u, ga, wy: [4, 9.5, 6.5, 3.5, 10][i % 5] });
+    }
+    return out;
+  })();
+  const RUN_L = OBS[OBS.length - 1].u + 90;
+  function buildRun(g) {
+    const { hRect, vRectX } = Free;
+    const r = S.run = new THREE.Group(); g.add(r);
+    const z0 = TZ0, z1 = TZ0 + RUN_L;
+    hRect(r, -TW, TW, z0, z1, 0, MAT.floor, false, 4); hRect(r, -TW, TW, z0, z1, TH, MAT.ceil, true, 4);
+    vRectX(r, -TW, z0, z1, 0, TH, MAT.wall); vRectX(r, TW, z0, z1, 0, TH, MAT.wall);
+    const red = new THREE.MeshBasicMaterial({ color: 0xff2238 });
+    S.runLights = [];
+    for (let z = z0 + 12; z < z1; z += 24) {
+      for (const sx of [-1, 1]) { const rib = new THREE.Mesh(new THREE.BoxGeometry(1, TH, 1.2), MAT.rib); rib.position.set(sx * (TW - 0.5), TH / 2, -z); r.add(rib); }
+      const top = new THREE.Mesh(new THREE.BoxGeometry(TW * 2, 0.8, 1.2), MAT.rib); top.position.set(0, TH - 0.4, -z); r.add(top);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.4, 0.5), red); lamp.position.set(-TW + 0.3, 8, -z); r.add(lamp); S.runLights.push(lamp);
+    }
+    const strip = (y) => { for (const sx of [-1, 1]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.25, RUN_L), red); s.position.set(sx * (TW - 0.08), y, -(z0 + RUN_L / 2)); r.add(s); } };
+    strip(1.2); strip(TH - 1.5);
+    const end = new THREE.Mesh(new THREE.PlaneGeometry(TW * 2, TH), new THREE.MeshBasicMaterial({ color: 0xfff1c8 })); end.position.set(0, TH / 2, -(z1 + 0.5)); r.add(end);
+    const beam = new THREE.MeshBasicMaterial({ color: 0xff1030, transparent: true, opacity: 0.85 });
+    for (const o of OBS) {
+      const z = -(TZ0 + o.u), m = new THREE.Group(); m.position.z = z; r.add(m); o.m = m;
+      if (o.k === 'doors') {
+        o.L = new THREE.Mesh(new THREE.BoxGeometry(TW * 2, TH, 1), MAT.steel); o.R = o.L.clone();
+        for (const d of [o.L, o.R]) { d.position.y = TH / 2; m.add(d); const h = new THREE.Mesh(new THREE.BoxGeometry(TW * 2, 0.8, 1.1), MAT.hazard); h.position.y = -TH / 2 + 1; d.add(h); }
+      } else if (o.k === 'shutterTop' || o.k === 'shutterBot') {
+        o.P = new THREE.Mesh(new THREE.BoxGeometry(TW * 2, TH, 1), MAT.steel); m.add(o.P);
+        const h = new THREE.Mesh(new THREE.BoxGeometry(TW * 2, 0.8, 1.1), MAT.hazard); h.position.y = o.k === 'shutterTop' ? -TH / 2 + 0.4 : TH / 2 - 0.4; o.P.add(h);
+      } else {   // laser grid with one open window
+        const wa = o.ga, wy = o.wy, hw = 2.6;
+        for (let y = 1; y < TH; y += 1.6) { if (Math.abs(y - wy) < hw) { for (const [a0, a1] of [[-TW, wa - hw], [wa + hw, TW]]) if (a1 - a0 > 0.2) { const b = new THREE.Mesh(new THREE.BoxGeometry(a1 - a0, 0.14, 0.14), beam); b.position.set((a0 + a1) / 2, y, 0); m.add(b); } } else { const b = new THREE.Mesh(new THREE.BoxGeometry(TW * 2, 0.14, 0.14), beam); b.position.set(0, y, 0); m.add(b); } }
+        for (const sx of [-1, 1]) { const em = new THREE.Mesh(new THREE.BoxGeometry(0.6, TH, 0.8), MAT.darkSteel); em.position.set(sx * (TW - 0.3), TH / 2, 0); m.add(em); }
+      }
+    }
+    r.visible = false;
+  }
+  function obsState(o, u) {   // animate: closes as the bird approaches (fast-closing). returns closure 0..1
+    const d = o.u - u; return clamp((60 - d) / 26, 0, 1);
+  }
+  function placeObs(u) {
+    for (const o of OBS) {
+      const k = obsState(o, u);
+      if (o.k === 'doors') { const gh = lerp(TW, 2.9, k); o.L.position.x = o.ga - gh - TW; o.R.position.x = o.ga + gh + TW; }
+      else if (o.k === 'shutterTop') { const bottom = lerp(TH + 0.2, 5.2, k); o.P.position.y = bottom + TH / 2; }
+      else if (o.k === 'shutterBot') { const top = lerp(-0.2, 7.2, k); o.P.position.y = top - TH / 2; }
+    }
+  }
+  function obsBlocked(o, a, y) {   // at full closure (the bird crosses the plane well after it locks)
+    const hs = 0.55, k = obsState(o, E.u);
+    if (o.k === 'doors') { const gh = lerp(TW, 2.9, k); return Math.abs(a - o.ga) > gh - hs; }
+    if (o.k === 'shutterTop') return y > lerp(TH + 0.2, 5.2, k) - hs;
+    if (o.k === 'shutterBot') return y < lerp(-0.2, 7.2, k) + hs;
+    return Math.abs(a - o.ga) > 2.6 - hs || Math.abs(y - o.wy) > 2.6 - hs;
+  }
+  function obsTarget(o) { return o.k === 'doors' ? [o.ga, 7] : o.k === 'shutterTop' ? [0, 2.6] : o.k === 'shutterBot' ? [0, 10.5] : [o.ga, o.wy]; }
+
+  // ---------------- crows ----------------
+  function makeGeneral() {
+    const m = makeCrowMesh(true); m.group.scale.setScalar(2.3);
+    const gold = new THREE.MeshStandardMaterial({ color: 0xffc400, metalness: 0.9, roughness: 0.25 });
+    const cape = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.6), new THREE.MeshStandardMaterial({ color: 0xb0122a, roughness: 0.8, side: THREE.DoubleSide }));
+    cape.position.set(0, -0.15, -0.62); cape.rotation.x = 0.25; m.group.add(cape); m.cape = cape;
+    for (const sx of [-1, 1]) { const pad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.6), gold); pad.position.set(0.5 * sx, 0.3, 0); m.group.add(pad); }
+    for (let i = 0; i < 3; i++) { const md = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 10), i === 1 ? new THREE.MeshBasicMaterial({ color: 0xff3040 }) : gold); md.rotation.x = Math.PI / 2; md.position.set(-0.22 + i * 0.12, 0.05, 0.6); m.group.add(md); }
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 1.7), gold); trim.position.y = -0.92; m.group.add(trim);   // unique gold-trimmed drone
+    scene.add(m.group); return m;
+  }
+  function makeSoldier(i) {
+    const m = makeCrowMesh(false); m.group.scale.setScalar(1.6); scene.add(m.group);
+    const a = i / HC.SOLDIERS * Math.PI * 2 + 0.26, r = 80;
+    return { m, i, x: C.x + Math.sin(a) * r, y: 12 + (i * 7) % 36, z: C.z + Math.cos(a) * r, hx: C.x + Math.sin(a) * r, hy: 12 + (i * 7) % 36, hz: C.z + Math.cos(a) * r,
+      vx: 0, vy: 0, vz: 0, st: 'watch', hp: HC.SOLDIER_HP, fireCd: rand(1.5, 3), t: 0, yaw: 0, flash: 0, swoopT: 0, swoopCd: rand(2, 5) };
+  }
+  function yellowize() {
+    if (!riddenDrone) return;
+    const y = new THREE.MeshStandardMaterial({ color: 0xffd21a, emissive: 0x8a6400, emissiveIntensity: 0.8, metalness: 0.45, roughness: 0.3 });
+    riddenDrone.traverse(o => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial && o.material.color.getHex() !== 0x111111) o.material = y; if (o.isMesh && o.material && o.material.isMeshBasicMaterial && o.material.color.getHex() === 0xff2d4a) o.material = new THREE.MeshBasicMaterial({ color: 0xff8a00 }); });
+    E.yellow = true;
+  }
+  function giveMachine() { if (P.machineT <= 0 || !riddenDrone) { const { drone } = makeDrone(); scene.add(drone); startMachine(drone); } yellowize(); }
+
+  // ---------------- HUD: subtitles, boss bar, soldier counter, red tint ----------------
+  function sub(who, text, dur, col) { E.subT = dur; $('subtitle').innerHTML = (who ? `<b style="color:${col || '#ffd21a'}">${who}</b> ` : '') + text; $('subtitle').classList.add('on'); }
+  function say(who, line, dur, opts, col) { sub(who, line, dur, col); if (opts !== false) Voice.speak(line, null, opts || {}); }
+  function hud() {
+    const on = G.state === 'playing' && G.sec === 'field';
+    const boss = on && E.phase === 'boss', sold = on && E.phase === 'soldiers';
+    $('bossBar').classList.toggle('on', !!boss && !E.cine);
+    if (boss && S.gen) $('bossFill').style.width = (Math.max(0, E.gen.hp) / HC.GEN_HP * 100).toFixed(1) + '%';
+    const tag = $('swarmTag'); if (sold) { tag.classList.add('on'); tag.lastChild.textContent = 'SOLDIERS: ' + S.sold.filter(s => s.st !== 'fall' && s.st !== 'gone').length; }
+    else if (G.sec === 'field' || G.sec === 'run') tag.classList.remove('on');
+    const obj = $('objective');
+    if (on && (E.phase === 'open' || E.phase === 'soldiers' || E.phase === 'boss') && !E.cine) { obj.classList.add('on'); $('objTxt').textContent = E.phase === 'boss' ? 'Defeat the GENERAL CROW' : E.phase === 'soldiers' ? 'Beat up the soldier crows' : 'ESCAPE through the open door!'; }
+    else if (G.sec === 'run' && G.state === 'playing') { obj.classList.add('on'); $('objTxt').textContent = 'LOCKDOWN — dodge the closing doors!'; }
+    else if (G.sec === 'field' || G.sec === 'run' || G.sec === 'breakout') obj.classList.remove('on');
+    const mt = $('mechTag'), want = G.sec === 'run' || G.sec === 'breakout' ? 'ROCKET · NO WEAPONS' : E.yellow ? 'ROCKET · FIRE READY' : 'MECH · FIRE READY';
+    if (mt.lastChild.textContent !== want) mt.lastChild.textContent = want;
+  }
+  function hudOff() { const mt = $('mechTag'); if (mt.lastChild.textContent !== 'MECH · FIRE READY') mt.lastChild.textContent = 'MECH · FIRE READY'; $('bossBar').classList.remove('on'); $('subtitle').classList.remove('on'); $('redTint').classList.remove('on'); }
+
+  // ---------------- enter / reset ----------------
+  function fogField(on) {
+    scene.fog.near = on ? 160 : CFG.FOG_NEAR; scene.fog.far = on ? 760 : CFG.FOG_FAR; camera.far = on ? 900 : 400; camera.updateProjectionMatrix();
+  }
+  function spawnCrows() {
+    clearCrows();
+    S.gen = makeGeneral(); E.gen = { x: 0, y: 18, z: 150, vx: 0, vy: 0, vz: 0, hp: HC.GEN_HP, st: 'idle', t: 0, ang: Math.PI, phase: 1, volleyT: 2, chargeT: 5, shieldT: 0, yaw: Math.PI, flash: 0 };
+    for (let i = 0; i < HC.SOLDIERS; i++) S.sold.push(makeSoldier(i));
+    const fm = makeCrowMesh(false); fm.group.scale.setScalar(1.35); fm.drone.visible = false; scene.add(fm.group);
+    const fd = makeDrone(); fd.drone.scale.setScalar(1.35); scene.add(fd.drone);
+    S.faller = { crow: fm, drone: fd.drone, rotors: fd.rotors, x: 22, y: 24, z: 140, cy: 24, cvy: 0, dy: 24, dvy: 0, dx: 22, dz: 140, st: 'ride' };
+  }
+  function clearCrows() {
+    if (S.gen) scene.remove(S.gen.group); S.gen = null;
+    for (const s of S.sold) scene.remove(s.m.group); S.sold.length = 0;
+    if (S.faller) { scene.remove(S.faller.crow.group); if (S.faller.drone.parent === scene) scene.remove(S.faller.drone); S.faller = null; }
+    clearShots();
+  }
+  function clearShots() { for (const s of S.shots) scene.remove(s.m); S.shots.length = 0; }
+  function show(on) { S.group.visible = on; if (!on) { S.ring.visible = false; S.tele.visible = false; S.shield.visible = false; } }
+  function enter(skipCine) {
+    G.sec = 'field'; G.free = true; Tut.flush(); show(true); S.run.visible = false; fogField(true);
+    E = { phase: 'intro', t: 0, cine: !skipCine, u: 0, yellow: false, subT: 0, lock: false, kills: 0, hits: 0 };
+    spawnCrows(); S.door.position.y = TH / 2; S.ring.visible = false;
+    Object.assign(P, { fx: clamp(P.x, -6, 6), fy: clamp(P.y, 2, 10), fz: 0.6, hd: 0, fv: ST.speed, vy: 0, vx: 0 });
+    E.p0 = { x: P.fx, y: P.fy };
+    G.alarm = G.alarmBase = 0; Audio.sirenOff(); Audio.alarmBedOff();
+    if (E.cine) { document.body.classList.add('cine'); input.left = input.right = input.up = input.down = false; HUD.sys('TRAINING FIELD — HOSTILES ON STATION'); }
+    BB.hangar = { phases: ['intro'] };
+  }
+  function setPhase(ph) { E.phase = ph; E.pt = 0; BB.hangar && BB.hangar.phases.push(ph); }
+
+  // ---------------- cutscene (intro): camera-controlled ----------------
+  const smooth = t => t * t * (3 - 2 * t);
+  function lerp3(a, b, k) { return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k) }; }
+  const BP = { x: 0, y: 14, z: 118 };
+  function stepIntro(dt) {
+    E.t += dt; const t = E.t, gn = E.gen, fl = S.faller;
+    P.wingT = t < 14.5 ? (Math.sin(t * 5) > 0.6 ? 0.2 : P.wingT) : 0;
+    // bird path
+    if (t < 3.6) { const k = smooth(clamp(t / 3.6, 0, 1)); const p = lerp3({ x: E.p0.x, y: E.p0.y, z: 0.6 }, BP, k); P.fx = p.x; P.fy = p.y; P.fz = p.z; P.hd = 0; }
+    else if (t < 14.6) { P.fx = BP.x; P.fy = BP.y + Math.sin(t * 2) * 0.3; P.fz = BP.z; }
+    else if (t < 16) { const k = smooth((t - 14.6) / 1.4); const p = lerp3(BP, { x: fl.dx, y: fl.dy + 1.3, z: fl.dz }, k); P.fx = p.x; P.fy = p.y; P.fz = p.z; P.hd = Math.atan2(fl.dx - BP.x, fl.dz - BP.z) * k; }
+    else if (t < 18.5) { const k = smooth(clamp((t - 16.4) / 2, 0, 1)); P.fy = lerp(fl.dy + 1.3, 15, k); P.hd = lerp(P.hd, 0, 1 - Math.exp(-3 * dt)); }
+    P.vx = 0; P.vy = 0;
+    // general hovers in front, facing the bird
+    gn.x = Math.sin(t * 0.7) * 1.5; gn.y = 18 + Math.sin(t * 1.3) * 0.6; gn.z = 150; gn.yaw = Math.atan2(P.fx - gn.x, P.fz - gn.z);
+    // lines + beats
+    if (!E.l1 && t > 4.6) { E.l1 = true; say('GENERAL CROW:', LINES.surrender, 6.4, { male: true, pitch: 0.55, rate: 0.88 }, '#ff5a6a'); Audio.play('crowCaw'); }
+    if (fl.st === 'ride' && t > 11.2) { fl.st = 'wobble'; fl.wt = 0; }
+    if (fl.st === 'wobble') { fl.wt += dt; if (!E.l2 && fl.wt > 0.5) { E.l2 = true; say('SOLDIER:', LINES.whoa, 1.8, false, '#9fd0ff'); Audio.play('crowSquawk'); } if (fl.wt > 1.1) { fl.st = 'fall'; fl.cvy = 2; fl.dvy = 0; Audio.play('crowSquawk'); setTimeout(() => Audio.play('crowSquawk'), 250); } }
+    if (fl.st === 'fall') {
+      fl.cvy -= 22 * dt; fl.cy = Math.max(0.6, fl.cy + fl.cvy * dt); fl.x += 3 * dt;
+      fl.dvy -= (t < 12.6 ? 4 : 20) * dt; fl.dy = Math.max(0.9, fl.dy + fl.dvy * dt); fl.dx = lerp(fl.dx, 10, 1 - Math.exp(-1.5 * dt)); fl.dz = lerp(fl.dz, 128, 1 - Math.exp(-1.5 * dt));
+      if (fl.cy <= 0.6 && !fl.thud) { fl.thud = true; burst(W3(fl.x, 0.6, fl.z, new THREE.Vector3()), 0xcfd5dd, 30, 6, 0.6); Audio.play('thump'); }
+      if (fl.dy <= 0.9 && !fl.land) { fl.land = true; burst(W3(fl.dx, 0.9, fl.dz, new THREE.Vector3()), 0xcfd5dd, 40, 7, 0.6); Audio.play('slam'); G.shake = 0.4; }
+    }
+    if (!E.l3 && t > 13.5) { E.l3 = true; say('GENERAL CROW:', LINES.sergeant, 1.4, { male: true, pitch: 0.55, rate: 0.85 }, '#ff5a6a'); }
+    if (!E.mounted && t > 16) {   // the bird jumps into the empty machine: it turns YELLOW and powers up
+      E.mounted = true; const d = fl.drone; scene.remove(d); d.scale.setScalar(1); startMachine(d); yellowize();
+      burst(birdW(), 0xffd21a, 160, 12, 1.1); burst(birdW(), 0xffffff, 60, 8, 0.7); Audio.play('buy'); HUD.powerFlash(); G.shake = 0.6;
+      sub('', 'BIRD MACHINE ONLINE — it glows YELLOW. Thrusters at maximum!', 2.4);
+    }
+    if (!E.l4 && t > 18.4) { E.l4 = true; say('GENERAL CROW:', LINES.fight, 2.6, { male: true, pitch: 0.55, rate: 0.95 }, '#ff5a6a'); S.ring.visible = true; S.ring.scale.setScalar(0.01); Audio.play('laserOn'); }
+    if (S.ring.visible && S.ring.scale.x < 1) S.ring.scale.setScalar(Math.min(1, S.ring.scale.x + dt * 0.8));
+    if (t > 21.2) startBoss();
+  }
+  function startBoss() {
+    E.cine = false; document.body.classList.remove('cine'); S.ring.visible = true; S.ring.scale.setScalar(1);
+    if (!E.mounted) { E.mounted = true; if (S.faller) { scene.remove(S.faller.drone); } giveMachine(); }
+    if (S.faller) { scene.remove(S.faller.crow.group); S.faller.gone = true; }
+    Object.assign(P, { fx: 0, fy: 15, fz: 118, hd: 0, vy: 0, fv: HC.ROCKET });
+    setPhase('boss'); E.gen.st = 'idle'; E.gen.volleyT = 1.5; E.gen.chargeT = 4;
+    Tut.flush(); Tut.show('BOSS: GENERAL CROW! Hold {FLAP} to BOOST, {STEER} + {UP}/{DOWN} to fly, {DASH} = strafe roll, {FIRE} = shoot. Stay inside the RING!', 'warn', 5);
+    HUD.sys('GENERAL CROW ENGAGING — RING SEALED');
+  }
+
+  // ---------------- rocket flight (yellow machine) ----------------
+  function rocket(dt) {
+    const boost = held('flap') || input.boost;
+    E.boost = boost && !E.cine;
+    const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    P.hd += turn * 2.5 * dt;
+    const tgt = (E.boost ? HC.BOOST : HC.ROCKET) * (input.down && !input.up ? 0.75 : 1);
+    P.fv = lerp(P.fv || 0, tgt, 1 - Math.exp(-2.4 * dt));
+    const vt = input.up ? 15 : input.down ? -15 : 0;
+    P.vy = lerp(P.vy, vt, 1 - Math.exp(-5 * dt));
+    // DASH = quick strafe roll (sideways, in the steering direction; forward burst if not steering)
+    let side = 0;
+    if (P.dashT > 0) { side = (turn || (E.rollDir || 1)) * 30; P.spin = (P.spin || 0) + dt * 20 * Math.sign(side); } else { E.rollDir = turn || E.rollDir; P.spin = lerp(P.spin || 0, Math.round((P.spin || 0) / (Math.PI * 2)) * Math.PI * 2, 0.2); }
+    P.vx = turn * 9 + side * 0.4;
+    const fx = Math.sin(P.hd), fz = Math.cos(P.hd);
+    P.fx += fx * P.fv * dt + fz * side * dt; P.fz += fz * P.fv * dt - fx * side * dt; P.fy += P.vy * dt;
+    P.wingT = 0;
+    // boost trail
+    E.trT = (E.trT || 0) + dt;
+    if (E.trT > (E.boost ? 0.02 : 0.05)) {
+      E.trT = 0;
+      const back = W3(P.fx - fx * 2.2, P.fy - 0.4, P.fz - fz * 2.2, _v);
+      if (back.distanceTo(camera.position) > 7) burst(back, E.boost ? 0xffb020 : 0xffd870, E.boost ? 2 : 1, 0.8, E.boost ? 0.32 : 0.2);
+    }
+  }
+  function clampArena() {
+    const hs = CFG.BIRD_HALF;
+    const doorOpen = E.phase === 'open' && S.door.position.y > TH;
+    const inDoor = doorOpen && Math.abs(P.fx) < TW - 1 && P.fy < TH - 1;
+    P.fx = clamp(P.fx, -AX + 1.5, AX - 1.5); P.fz = clamp(P.fz, 0.6, inDoor ? AZ1 + 5 : AZ1 - 1.5); P.fy = clamp(P.fy, hs + 0.3, AH - 2);
+    if (P.fz < 3) P.fz = Math.max(P.fz, 3);
+    if (inDoor && P.fz > AZ1 - 0.5) startRun();
+  }
+  function ringClamp(dt) {
+    const dx = P.fx - C.x, dz = P.fz - C.z, d = Math.hypot(dx, dz);
+    if (d > RING_R - 1.5 || P.fy < RING_Y0 + 1 || P.fy > RING_Y1 - 1) {
+      const k = (RING_R - 2) / (d || 1); if (d > RING_R - 1.5) { P.fx = C.x + dx * k; P.fz = C.z + dz * k; P.hd += Math.PI * 0.08; }
+      P.fy = clamp(P.fy, RING_Y0 + 1, RING_Y1 - 1);
+      if ((E.zapCd = (E.zapCd || 0) - dt) <= 0) { E.zapCd = 0.8; if (P.invuln <= 0) damage(4, 'shotHit', false, 0x3ff0ff); burst(birdW(), 0x3ff0ff, 30, 8, 0.5); Tut.show('Stay INSIDE the energy RING!', 'tip', 1.6); }
+    }
+  }
+
+  // ---------------- boss: the General ----------------
+  function fireOrb(x, y, z, tx, ty, tz, speed, dmg, col) {
+    const m = new THREE.Mesh(shotGeo, col ? new THREE.MeshBasicMaterial({ color: col }) : shotMat); m.add(new THREE.Mesh(shotGlowGeo, shotGlowMat)); m.scale.setScalar(1.4); scene.add(m);
+    const dx = tx - x, dy = ty - y, dz = tz - z, l = Math.hypot(dx, dy, dz) || 1;
+    S.shots.push({ x, y, z, vx: dx / l * speed, vy: dy / l * speed, vz: dz / l * speed, life: 4, dmg, m });
+  }
+  function stepShots(dt) {
+    for (let i = S.shots.length - 1; i >= 0; i--) {
+      const s = S.shots[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.life -= dt;
+      let gone = s.life <= 0;
+      if (!gone && !P.dead && Math.hypot(s.x - P.fx, s.y - P.fy, s.z - P.fz) < 1.4) { gone = true; if (P.invuln <= 0) { damage(s.dmg, 'hurt'); E.hits++; } }
+      if (gone) { scene.remove(s.m); S.shots.splice(i, 1); } else W3(s.x, s.y, s.z, s.m.position);
+    }
+  }
+  function genPhaseOf(hp) { return hp > HC.GEN_HP * 0.66 ? 1 : hp > HC.GEN_HP * 0.33 ? 2 : 3; }
+  function stepGeneral(dt) {
+    const g = E.gen; g.t += dt; g.flash = Math.max(0, g.flash - dt);
+    if (g.st === 'ko') {   // knocked out: spinning fall
+      g.vy -= 18 * dt; g.y += g.vy * dt; g.spin = (g.spin || 0) + dt * 7;
+      if (g.y <= 2) { g.y = 2; g.st = 'down'; burst(W3(g.x, 2, g.z, new THREE.Vector3()), 0xff8a00, 120, 14, 1); burst(W3(g.x, 2, g.z, new THREE.Vector3()), 0x222222, 80, 10, 1); Audio.play('explode'); G.shake = 1; say('GENERAL CROW:', LINES.ko, 2.6, { male: true, pitch: 0.5, rate: 0.8 }, '#ff5a6a'); }
+      return;
+    }
+    if (g.st === 'down') return;
+    const ph = genPhaseOf(g.hp);
+    if (ph !== g.phase) {
+      g.phase = ph; g.shieldT = 4.2; Audio.play('laserOn'); G.shake = 0.5;
+      say('GENERAL CROW:', ph === 2 ? LINES.p2 : LINES.p3, 2.4, { male: true, pitch: 0.55, rate: 1 }, '#ff5a6a');
+      HUD.sys(ph === 2 ? 'GENERAL CROW — SHIELD ONLINE' : 'GENERAL CROW — OVERDRIVE');
+    }
+    g.shieldT = Math.max(0, g.shieldT - dt);
+    const sp = [0, 1, 1.35, 1.7][ph];
+    if (g.st === 'idle') {   // strafe around the ring centre, keep facing the bird
+      g.ang += dt * 0.45 * sp; const r = 30 + Math.sin(g.t * 0.6) * 10;
+      const tx = C.x + Math.sin(g.ang) * r, tz = C.z + Math.cos(g.ang) * r, ty = 16 + Math.sin(g.t * 0.9) * 8 + (P.fy - 16) * 0.4;
+      const dx = tx - g.x, dy = ty - g.y, dz = tz - g.z, dl = Math.hypot(dx, dy, dz) || 1, v = Math.min(14 * sp, dl * 2);
+      const k = 1 - Math.exp(-2.5 * dt); g.vx = lerp(g.vx, dx / dl * v, k); g.vy = lerp(g.vy, dy / dl * v, k); g.vz = lerp(g.vz, dz / dl * v, k);
+      g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt;
+      g.yaw = Math.atan2(P.fx - g.x, P.fz - g.z);
+      g.volleyT -= dt; g.chargeT -= dt;
+      if (g.volleyT <= 0) {   // BEAM VOLLEY: fan of orbs
+        const n = [0, 3, 5, 7][ph]; g.volleyT = [0, 2.5, 2.0, 1.45][ph]; Audio.play('turret');
+        const yaw = Math.atan2(P.fx - g.x, P.fz - g.z), dist = Math.hypot(P.fx - g.x, P.fz - g.z);
+        for (let i = 0; i < n; i++) { const a = yaw + (i - (n - 1) / 2) * 0.13; fireOrb(g.x, g.y - 0.6, g.z, g.x + Math.sin(a) * dist, P.fy, g.z + Math.cos(a) * dist, HC.ORB_SPEED * (0.9 + ph * 0.1), HC.ORB_DMG, ph === 3 ? 0xff3040 : null); }
+      }
+      if (g.chargeT <= 0 && P.machineT > 0) { g.st = 'tele'; g.t2 = 0; g.lock = { x: P.fx, y: P.fy, z: P.fz }; Audio.play('servo'); }
+    } else if (g.st === 'tele') {   // telegraph the CHARGE DASH
+      g.t2 += dt; g.vx = g.vy = g.vz = 0; g.flash = 0.1;
+      g.lock.x = lerp(g.lock.x, P.fx, dt * 1.5); g.lock.y = lerp(g.lock.y, P.fy, dt * 1.5); g.lock.z = lerp(g.lock.z, P.fz, dt * 1.5);
+      if (g.t2 > [0, 0.95, 0.8, 0.65][ph]) { g.st = 'charge'; g.t2 = 0; const dx = g.lock.x - g.x, dy = g.lock.y - g.y, dz = g.lock.z - g.z, l = Math.hypot(dx, dy, dz) || 1; g.dir = { x: dx / l, y: dy / l, z: dz / l }; Audio.play('dash'); Audio.play('crowCaw'); g.hit = false; }
+    } else if (g.st === 'charge') {
+      g.t2 += dt; const v = 58 + ph * 6; g.x += g.dir.x * v * dt; g.y += g.dir.y * v * dt; g.z += g.dir.z * v * dt;
+      burst(W3(g.x, g.y, g.z, _w), 0xff3040, 2, 2, 0.3);
+      if (!g.hit && Math.hypot(g.x - P.fx, g.y - P.fy, g.z - P.fz) < 3.4) { g.hit = true; if (P.invuln <= 0) { damage(HC.CHARGE_DMG, 'shotHit'); E.hits++; P.fx += g.dir.x * 4; P.fz += g.dir.z * 4; P.vy = 8; } }
+      const d = Math.hypot(g.x - C.x, g.z - C.z);
+      if (g.t2 > 1.0 || d > RING_R - 4 || g.y < 4 || g.y > RING_Y1 - 3) { g.st = 'idle'; g.chargeT = [0, 6, 4.4, 3.2][ph] * rand(0.85, 1.15); if (ph === 3 && !g.double) { g.double = true; g.chargeT = 0.9; } else g.double = false; }
+    }
+    g.x = clamp(g.x, C.x - RING_R + 3, C.x + RING_R - 3); g.z = clamp(g.z, C.z - RING_R + 3, C.z + RING_R - 3); g.y = clamp(g.y, 4, RING_Y1 - 3);
+  }
+  function hurtGeneral(n, how) {
+    const g = E.gen; if (g.st === 'ko' || g.st === 'down') return;
+    if (g.shieldT > 0) { burst(W3(g.x, g.y, g.z, _w), 0x6ff6ff, 6, 5, 0.3); Audio.play('tick'); return; }
+    g.hp -= n; g.flash = 0.12; G.bulletHits++;
+    if (Math.random() < 0.25) Audio.play('crowSquawk');
+    if (g.hp <= 0) { g.st = 'ko'; g.vy = 6; G.crowsDowned++; E.kills++; Audio.play('crowSquawk'); Audio.play('explode'); G.shake = 0.8; S.tele.visible = false; S.shield.visible = false; HUD.sys('GENERAL CROW DOWN!'); Tut.flush(); Tut.show('GENERAL DOWN! Now the soldiers are coming — beat them all!', 'warn', 3.5); E.koT = 0; clearShots(); }
+  }
+
+  // ---------------- soldiers ----------------
+  function stepSoldiers(dt) {
+    let attacking = S.sold.filter(s => s.st === 'attack').length;
+    for (const s of S.sold) {
+      s.t += dt; s.flash = Math.max(0, s.flash - dt);
+      if (s.st === 'gone') continue;
+      if (s.st === 'fall') { s.vy -= 20 * dt; s.y += s.vy * dt; s.x += s.vx * dt * 0.5; s.z += s.vz * dt * 0.5; if (s.y < 0.5) { s.st = 'gone'; s.m.group.visible = false; burst(W3(s.x, 0.5, s.z, _w), 0x333333, 20, 5, 0.5); } continue; }
+      let tx, ty, tz, sp;
+      if (s.st === 'watch') {   // hold back and watch the duel
+        tx = s.hx + Math.sin(s.t * 0.7 + s.i) * 2; ty = s.hy + Math.sin(s.t * 1.1 + s.i) * 1.2; tz = s.hz + Math.cos(s.t * 0.6 + s.i) * 2; sp = 4;
+        s.yaw = Math.atan2((E.phase === 'boss' ? E.gen.x : P.fx) - s.x, (E.phase === 'boss' ? E.gen.z : P.fz) - s.z);
+        if (E.phase === 'soldiers' && attacking < HC.MAX_ATTACK && (E.pt > 0.6 + s.i * 0.15)) { s.st = 'attack'; attacking++; Audio.play('crowCaw'); }
+      } else {   // attack: orbit the bird, swoop, shoot
+        s.swoopCd -= dt; if (s.swoopCd <= 0) { s.swoopT = 1.1; s.swoopCd = rand(3.5, 6); }
+        s.swoopT = Math.max(0, s.swoopT - dt);
+        const a = G.time * 0.7 + s.i * 1.9, rad = s.swoopT > 0 ? 2 : 9 + 3 * Math.sin(G.time * 0.8 + s.i);
+        tx = P.fx + Math.sin(a) * rad; ty = P.fy + 1.5 + Math.sin(G.time * 1.2 + s.i) * 2; tz = P.fz + Math.cos(a) * rad; sp = s.swoopT > 0 ? 26 : 22;
+        s.yaw = Math.atan2(P.fx - s.x, P.fz - s.z);
+        s.fireCd -= dt; const dB = Math.hypot(P.fx - s.x, P.fy - s.y, P.fz - s.z);
+        if (s.fireCd <= 0 && dB < 45 && dB > 4) { s.fireCd = rand(2.8, 4.4); fireOrb(s.x, s.y - 0.4, s.z, P.fx, P.fy, P.fz, 24, HC.SOLDIER_ORB_DMG); Audio.play('pew'); }
+        if (s.swoopT > 0 && dB < 1.6 && P.invuln <= 0) { damage(8, 'shotHit'); E.hits++; s.swoopT = 0; }
+      }
+      const dx = tx - s.x, dy = ty - s.y, dz = tz - s.z, dl = Math.hypot(dx, dy, dz) || 1, v = Math.min(sp, dl * 2.2), k = 1 - Math.exp(-2.6 * dt);
+      s.vx = lerp(s.vx, dx / dl * v, k); s.vy = lerp(s.vy, dy / dl * v, k); s.vz = lerp(s.vz, dz / dl * v, k);
+      s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      if (P.dashT > 0 && s.st === 'attack' && Math.hypot(P.fx - s.x, P.fy - s.y, P.fz - s.z) < 3) killSoldier(s, 'dash');
+    }
+  }
+  function killSoldier(s, how) {
+    if (s.st === 'fall' || s.st === 'gone') return;
+    s.st = 'fall'; s.vy = 4; G.crowsDowned++; E.kills++;
+    const w = W3(s.x, s.y, s.z, new THREE.Vector3()); burst(w, 0x222222, 40, 9, 0.8); burst(w, 0xff8a00, 30, 10, 0.6);
+    Audio.play('crowSquawk'); Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90); G.shake = Math.max(G.shake, 0.4);
+    const n = S.sold.filter(o => o.st !== 'fall' && o.st !== 'gone').length;
+    HUD.sys(`SOLDIER DOWN${how === 'dash' ? ' (DASH)' : how === 'shot' ? ' (BEAM)' : ''} — ${n ? n + ' LEFT' : 'SQUAD DEFEATED'}`);
+  }
+
+  // ---------------- lockdown + run ----------------
+  function lockdown() {
+    E.lock = true; G.shake = 1.6; $('redTint').classList.add('on'); Audio.play('slam'); Audio.play('alarm');
+    Audio.sirenOn(0.12); G.alarm = 1; G.alarmBase = 0.6;
+    say('FACILITY AI:', LINES.lockdown, 5.5, {}, '#ff8a9a');
+    HUD.sys('FULL FACILITY LOCKDOWN — ALL EXITS SEALING');
+  }
+  function startRun() {
+    G.sec = 'run'; setPhase('run'); E.u = 0; E.a = clamp(P.fx, -TW + 1, TW - 1); E.y = clamp(P.fy, 2, TH - 2); E.va = 0; E.vy = 0; E.slow = 0; E.nextObs = 0;
+    S.run.visible = true; S.ring.visible = false; fogField(false); scene.fog.near = 60; scene.fog.far = 260; camera.far = 400; camera.updateProjectionMatrix();
+    clearShots(); for (const s of S.sold) s.m.group.visible = false; if (S.gen) S.gen.group.visible = false;
+    if (P.machineT <= 0) giveMachine();
+    $('redTint').classList.add('on'); Tut.flush(); Tut.show('LOCKDOWN ESCAPE! No shooting — just SPEED. {STEER} and {UP}/{DOWN} to dodge, hold {FLAP} to BOOST!', 'warn', 4);
+    HUD.sys('LOCKDOWN CORRIDOR — SEALING IN SEQUENCE');
+  }
+  function stepRun(dt) {
+    const boost = held('flap') || input.boost; E.boost = boost;
+    const lat = (input.right ? 1 : 0) - (input.left ? 1 : 0), ver = (input.up ? 1 : 0) - (input.down ? 1 : 0);
+    let ta = lat * HC.RUN_LAT; if (P.dashT > 0) { ta = (lat || E.rollDir || 1) * 34; P.spin = (P.spin || 0) + dt * 20 * Math.sign(ta); } else { E.rollDir = lat || E.rollDir; P.spin = lerp(P.spin || 0, Math.round((P.spin || 0) / (Math.PI * 2)) * Math.PI * 2, 0.2); }
+    E.va = lerp(E.va, ta, 1 - Math.exp(-9 * dt)); E.vy = lerp(E.vy, ver * HC.RUN_VERT, 1 - Math.exp(-9 * dt));
+    E.slow = Math.max(0, E.slow - dt);
+    const speed = (boost ? HC.RUN_BOOST : HC.RUN_SPEED) * (E.slow > 0 ? 0.6 : 1);
+    const u0 = E.u; E.u += speed * dt; E.a = clamp(E.a + E.va * dt, -TW + 0.8, TW - 0.8); E.y = clamp(E.y + E.vy * dt, 0.9, TH - 0.9);
+    P.fx = E.a; P.fy = E.y; P.fz = TZ0 + E.u; P.hd = 0; P.vx = E.va * 0.6; P.vy = E.vy * 0.5; P.fv = speed; P.wingT = 0;
+    placeObs(E.u);
+    for (const o of OBS) if (u0 < o.u && E.u >= o.u) {
+      if (obsBlocked(o, E.a, E.y)) {
+        if (P.invuln <= 0) { damage(HC.OBS_DMG, 'shotHit', true, o.k === 'laser' ? 0xff2030 : 0xffc928); E.hits++; }
+        E.slow = 0.5; G.shake = 0.7; Audio.play(o.k === 'laser' ? 'shotHit' : 'slam'); burst(birdW(), o.k === 'laser' ? 0xff2030 : 0xffffff, 40, 9, 0.6);
+      } else { E.passed = (E.passed || 0) + 1; Audio.play('tick'); }
+    }
+    for (const o of OBS) if (!o.snd && o.u - E.u < 60 && o.u > E.u) { o.snd = true; Audio.play(o.k === 'laser' ? 'laserOn' : 'servo'); }
+    burst(W3(P.fx, P.fy - 0.3, P.fz - 1.6, _v), boost ? 0xffb020 : 0xffd870, boost ? 4 : 2, 1.5, 0.35);
+    for (let i = 0; i < S.runLights.length; i++) S.runLights[i].visible = Math.sin(G.time * 10 + i * 0.7) > -0.2;
+    if (E.u >= RUN_L) startBreakout();
+  }
+  // ---------------- breakout cutscene ----------------
+  function startBreakout() {
+    G.sec = 'breakout'; setPhase('breakout'); E.cine = true; E.t = 0; document.body.classList.add('cine');
+    show(false); Free.F.room.visible = true; fogField(false);
+    Object.assign(P, { fx: GX, fy: 8, fz: 6, hd: 0, vy: 0, vx: 0, fv: 0 });
+    E.cam = W3(GX + 26, 9, 62, new THREE.Vector3()); E.look = W3(GX, 10, 40, new THREE.Vector3());
+    if (P.machineT <= 0) giveMachine();
+    Audio.play('dash'); Audio.play('birdChirp'); HUD.sys('UNAUTHORISED FLIGHT — ROOF ACCESS HALL');
+  }
+  function stepBreakout(dt) {
+    E.t += dt; const t = E.t, RH = Free.RH, SZ = Free.SKY.z;
+    if (t < 1.7) { const k = Math.pow(t / 1.7, 1.6); P.fz = lerp(6, SZ, k); P.fy = lerp(8, 12, k); P.vy = 0; }
+    else { P.fz = SZ; P.vy = 30; P.fy += (Free.F.broken ? 16 : 34) * dt * Math.min(1, (t - 1.7) * 2.5); }
+    burst(W3(P.fx, P.fy - 0.4, P.fz - (t < 1.7 ? 1.6 : 0), _v), 0xffb020, 4, 2, 0.5);
+    if (!Free.F.broken && P.fy > RH - 1.6) {
+      const F = Free.F; F.broken = true; F.glass.visible = false; F.beam.visible = true;
+      const c = W3(GX, RH, SZ, new THREE.Vector3()); burst(c, 0xbfe6ff, 240, 16, 1.4); burst(c, 0xffffff, 100, 12, 1);
+      Audio.play('explode'); Audio.play('grate'); G.shake = 1;
+      $('redTint').classList.remove('on'); Audio.sirenOff();
+    }
+    if (P.fy > RH + 9) {   // hand over to the Sky module (part 5)
+      E.cine = false; document.body.classList.remove('cine'); setPhase('done'); P.fx -= GX; P.fy = RH + 6;
+      Free.enterSky();
+    }
+  }
+  function cam(dt) {
+    if (G.sec === 'breakout') {
+      const bw = birdW(_v); camPos.copy(E.cam); E.look.lerp(bw, 1 - Math.exp(-(E.t > 1.7 ? 3 : 5) * dt)); camLook.copy(E.look); camUp.copy(Free.U);
+      camera.position.copy(camPos); camera.up.copy(camUp);
+      if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 1.5); camera.position.x += rand(-1, 1) * G.shake * 0.5; camera.position.y += rand(-1, 1) * G.shake * 0.5; }
+      camera.lookAt(camLook); setFov(dt, 66); return true;
+    }
+    let cp, lk;
+    if (G.sec === 'field' && E.cine) {
+      const t = E.t, gn = E.gen, fl = S.faller;
+      if (t < 3.6) { cp = { x: P.fx * 0.6, y: P.fy + 3.5, z: P.fz - 10 }; lk = { x: P.fx, y: P.fy + 1, z: P.fz + 12 }; }
+      else if (t < 6.4) { cp = { x: -70, y: 46, z: 30 }; lk = { x: 0, y: 14, z: 150 }; }
+      else if (t < 11) { cp = { x: P.fx - 3.5, y: P.fy + 2.4, z: P.fz - 7 }; lk = { x: gn.x, y: gn.y + 1, z: gn.z }; }
+      else if (t < 14.5) { cp = { x: -12, y: 15, z: 112 }; lk = { x: lerp(22, fl.dx, 0.5), y: Math.max(4, lerp(fl.cy, fl.dy, 0.5)), z: 136 }; }
+      else if (t < 18.4) { cp = { x: -6, y: 4.5, z: 112 }; lk = { x: P.fx, y: P.fy, z: P.fz }; }
+      else { cp = { x: -60, y: 50, z: 40 }; lk = { x: 0, y: 16, z: 160 }; }
+      W3(cp.x, cp.y, cp.z, _w); W3(lk.x, lk.y, lk.z, _v);
+      if (E.shot !== Math.floor(t < 3.6 ? 0 : t < 6.4 ? 1 : t < 11 ? 2 : t < 14.5 ? 3 : t < 18.4 ? 4 : 5)) { E.shot = Math.floor(t < 3.6 ? 0 : t < 6.4 ? 1 : t < 11 ? 2 : t < 14.5 ? 3 : t < 18.4 ? 4 : 5); camPos.copy(_w); camLook.copy(_v); }
+      camPos.lerp(_w, 1 - Math.exp(-3 * dt)); camLook.lerp(_v, 1 - Math.exp(-4 * dt)); camUp.copy(Free.U);
+      camera.position.copy(camPos); camera.up.copy(camUp);
+      if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 1.5); camera.position.x += rand(-1, 1) * G.shake * 0.4; camera.position.y += rand(-1, 1) * G.shake * 0.4; }
+      camera.lookAt(camLook); setFov(dt, 60); return true;
+    }
+    // chase cam (field rocket flight / run)
+    const sx = Math.sin(P.hd), sz = Math.cos(P.hd), back = G.sec === 'run' ? 8.5 : 10;
+    let cx = P.fx - sx * back, cy = P.fy + 3.0, cz = P.fz - sz * back;
+    if (G.sec === 'run') { cx = clamp(P.fx * 0.7, -TW + 1, TW - 1); cy = clamp(P.fy + 2.4, 1.5, TH - 1); }
+    else { cx = clamp(cx, -AX + 1, AX - 1); cz = clamp(cz, 1, AZ1 - 1); cy = clamp(cy, 1, AH - 1); }
+    W3(cx, cy, cz, _w); W3(P.fx + sx * 14, P.fy + 0.6, P.fz + sz * 14, _v);
+    camPos.lerp(_w, 1 - Math.exp(-(G.sec === 'run' ? 12 : 7) * dt)); camLook.lerp(_v, 1 - Math.exp(-9 * dt)); camUp.lerp(Free.U, 1 - Math.exp(-5 * dt)).normalize();
+    camera.position.copy(camPos); camera.up.copy(camUp);
+    if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 1.5); camera.position.x += rand(-1, 1) * G.shake * 0.4; camera.position.y += rand(-1, 1) * G.shake * 0.4; }
+    camera.lookAt(camLook);
+    setFov(dt, E.boost || P.dashT > 0 ? 90 : 74);   // FOV kick on boost
+    return true;
+  }
+  function setFov(dt, f) { if (Math.abs(camera.fov - f) > 0.1) { camera.fov = lerp(camera.fov, f, 1 - Math.exp(-6 * dt)); camera.updateProjectionMatrix(); } }
+
+  // ---------------- per-frame visuals ----------------
+  function placeCrow(m, x, y, z, yaw, extra) {
+    W3(x, y, z, m.group.position); m.group.quaternion.copy(Free.Q); _q2.setFromAxisAngle(_y, -yaw + Math.PI); m.group.quaternion.multiply(_q2);
+    if (extra) { _q2.setFromAxisAngle(_z, extra); m.group.quaternion.multiply(_q2); }
+    m.rotors.forEach(r => r.rotation.y += 0.5);
+  }
+  function update(dt) {
+    if (!S.group || !(G.sec === 'field' || G.sec === 'run' || G.sec === 'breakout')) { if (S.group && S.group.visible && G.sec !== 'field') show(false); return; }
+    if (E.subT > 0 && (E.subT -= dt) <= 0) $('subtitle').classList.remove('on');
+    hud();
+    if (G.sec !== 'field') return;
+    const g = E.gen;
+    if (S.gen && g) {
+      const shake = g.st === 'tele' ? Math.sin(G.time * 60) * 0.12 : 0;
+      placeCrow(S.gen, g.x + shake, g.y, g.z, g.yaw, g.st === 'ko' || g.st === 'down' ? (g.spin || 0) + (g.st === 'down' ? 1.4 : 0) : Math.sin(G.time * 2) * 0.06);
+      S.gen.group.visible = !(g.flash > 0 && Math.floor(G.time * 30) % 2);
+      if (S.gen.cape) S.gen.cape.rotation.x = 0.25 + Math.sin(G.time * 5) * 0.15;
+      S.tele.visible = g.st === 'tele';
+      if (S.tele.visible) { const a = W3(g.x, g.y, g.z, new THREE.Vector3()), b = W3(g.lock.x, g.lock.y, g.lock.z, _w); S.tele.position.copy(a).add(b).multiplyScalar(0.5); S.tele.lookAt(b); S.tele.scale.set(1, 1, a.distanceTo(b)); S.tele.material.opacity = 0.4 + Math.sin(G.time * 30) * 0.3; }
+      S.shield.visible = g.shieldT > 0 && g.st !== 'ko' && g.st !== 'down';
+      if (S.shield.visible) { W3(g.x, g.y, g.z, S.shield.position); S.shield.material.opacity = 0.18 + Math.sin(G.time * 12) * 0.06; }
+    }
+    for (const s of S.sold) { if (s.st === 'gone') continue; placeCrow(s.m, s.x, s.y, s.z, s.yaw, s.st === 'fall' ? s.t * 6 : 0); s.m.group.visible = !(s.flash > 0 && Math.floor(G.time * 30) % 2); }
+    const fl = S.faller;
+    if (fl && !fl.gone) {
+      const wob = fl.st === 'wobble' ? Math.sin(fl.wt * 26) * (0.2 + fl.wt * 0.8) : 0;
+      placeCrow(fl.crow, fl.x, fl.cy + 0.9, fl.z, Math.atan2(P.fx - fl.x, P.fz - fl.z), fl.st === 'fall' ? E.t * 9 : wob);
+      if (!E.mounted) { W3(fl.dx, fl.dy, fl.dz, fl.drone.position); fl.drone.quaternion.copy(Free.Q); _q2.setFromAxisAngle(_z, fl.st === 'fall' && !fl.land ? E.t * 4 : wob * 0.5); fl.drone.quaternion.multiply(_q2); if (!fl.land) fl.rotors.forEach(r => r.rotation.y += dt * 25); }
+    }
+    if (S.ring.visible) { S.ringWall.material.map.offset.x += dt * 0.08; S.ringWall.material.opacity = E.phase === 'boss' ? 0.16 + Math.sin(G.time * 4) * 0.04 : Math.max(0, S.ringWall.material.opacity - dt * 0.2); }
+    if (E.phase === 'open' && S.door.position.y < TH * 1.6) S.door.position.y += dt * 9;
+  }
+
+  // ---------------- step (field, non-cine) ----------------
+  function step(dt) {
+    if (G.sec === 'breakout') return stepBreakout(dt);
+    if (G.sec === 'run') { stepRun(dt); return; }
+    if (E.cine) return stepIntro(dt);
+    E.pt = (E.pt || 0) + dt;
+    if (P.machineT <= 0 && !P.dead) giveMachine();
+    rocket(dt); clampArena(); if (G.sec !== 'field') return;
+    if (E.phase === 'boss') { ringClamp(dt); stepGeneral(dt); if (E.gen.st === 'down' && (E.koT = (E.koT || 0) + dt) > 2.4) { setPhase('soldiers'); S.ring.visible = false; Tut.show('SOLDIERS ATTACK! Beat them all: {FIRE}, {DASH} through them, or {HB}.', 'swarm', 3.5); } }
+    else if (E.phase === 'soldiers') { if (E.gen.st === 'ko') stepGeneral(dt); if (S.sold.every(s => s.st === 'gone' || s.st === 'fall')) { setPhase('open'); Audio.play('door'); HUD.sys('BLAST DOOR F-1 OPEN — PATH CLEAR'); Tut.show('The way ahead is OPEN — fly through the big door!', 'tip', 3); E.lockAt = 1.2; } }
+    else if (E.phase === 'open') { if (!E.lock && E.pt > E.lockAt) lockdown(); }
+    if (E.phase === 'boss' || E.phase === 'soldiers') stepSoldiers(dt);
+    stepShots(dt);
+    Free.stepBullets(dt);
+  }
+  // ---------------- player attacks ----------------
+  function aimTarget() {
+    let best = null, bd = 1e9; const h = P.hd;
+    const cand = [];
+    if (E.phase === 'boss' && E.gen.st !== 'ko' && E.gen.st !== 'down') cand.push(E.gen);
+    if (E.phase === 'soldiers') for (const s of S.sold) if (s.st === 'attack' || s.st === 'watch') cand.push(s);
+    for (const c of cand) {
+      const dx = c.x - P.fx, dz = c.z - P.fz, d = Math.hypot(dx, c.y - P.fy, dz); if (d > 90) continue;
+      const da = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - h), Math.cos(Math.atan2(dx, dz) - h))); if (da > 0.6) continue;
+      if (d < bd) { bd = d; best = c; }
+    }
+    if (!best) return null;
+    const tt = bd / (CFG.BULLET_SPEED * 0.8);
+    return { x: best.x + (best.vx || 0) * tt, y: best.y + (best.vy || 0) * tt, z: best.z + (best.vz || 0) * tt };
+  }
+  function bulletHit(p) {
+    if (E.phase === 'boss') { const g = E.gen; if (g.st !== 'ko' && g.st !== 'down' && Math.hypot(g.x - p.x, g.y - p.y, g.z - p.z) < (g.shieldT > 0 ? 5.4 : 3)) { hurtGeneral(1, 'shot'); return true; } }
+    for (const s of S.sold) if ((s.st === 'attack' || (s.st === 'watch' && E.phase === 'soldiers')) && Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) < 1.9) {
+      s.hp -= CFG.BULLET_DMG; s.flash = 0.15; G.bulletHits++; if (s.st === 'watch') s.st = 'attack';
+      if (s.hp <= 0) killSoldier(s, 'shot'); else { Audio.play('shotHit'); Audio.play('crowSquawk'); }
+      return true;
+    }
+    return Math.abs(p.x) > AX || p.z < 0 || p.z > AZ1 || p.y < 0 || p.y > AH;
+  }
+  function hbTarget() {
+    if (E.cine || G.sec !== 'field') return null;
+    let best = null, bd = 1e9; const fx = Math.sin(P.hd), fz = Math.cos(P.hd);
+    const list = [...S.sold.filter(s => s.st === 'attack')]; if (E.phase === 'boss' && E.gen.st !== 'ko' && E.gen.st !== 'down') list.push(E.gen);
+    for (const c of list) { const dx = c.x - P.fx, dy = c.y - P.fy, dz = c.z - P.fz, d = Math.hypot(dx, dy, dz); if (d > (c === E.gen ? 6 : 4.8)) continue; if ((dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1) < 0.1 && d > 2.6) continue; if (d < bd) { bd = d; best = c; } }
+    return best;
+  }
+  function headbutt(c) {
+    G.headbutts++; P.lungeT = 0.22; P.invuln = Math.max(P.invuln, 0.4);
+    burst(W3(c.x, c.y, c.z, new THREE.Vector3()), 0xffffff, 25, 9, 0.4); G.shake = Math.max(G.shake, 0.45);
+    if (c === E.gen) { hurtGeneral(6, 'headbutt'); Audio.play('headbutt'); }
+    else { c.hp -= 2 * ST.headbutt; c.flash = 0.2; if (c.hp <= 0) killSoldier(c, 'headbutt'); else { Audio.play('headbutt'); Audio.play('crowSquawk'); } }
+  }
+  function respawn() {
+    Object.assign(P, { dead: false, health: ST.maxHealth, stamina: ST.stamina, invuln: CFG.RESPAWN_INVULN + 1, sinceHit: 0, grounded: false, getUp: 0, grace: 1, vy: 0, dashT: 0 });
+    G.dyingT = 0; clearSwarm(); HUD.stuck(false); bird.group.visible = true; clearMachineStuff(); Free.clearBullets(); clearShots();
+    if (G.sec === 'run') { const back = OBS.filter(o => o.u < E.u - 4).pop(); E.u = back ? back.u + 4 : 0; E.a = 0; E.y = 7; }
+    else { P.fx = C.x; P.fy = 20; P.fz = C.z - RING_R + 12; P.hd = 0; if (E.gen && E.gen.st === 'charge') { E.gen.st = 'idle'; E.gen.chargeT = 4; } }
+    giveMachine();
+    Tut.show(`LIFE LOST — ${P.lives} left. Back in the fight!`, 'warn', 3); Audio.play('lifeLost');
+  }
+
+  // ---------------- autopilot ----------------
+  function steer(tx, ty, tz) {
+    const dx = tx - P.fx, dz = tz - P.fz, diff = Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd));
+    input.left = diff < -0.08; input.right = diff > 0.08; input.up = ty > P.fy + 0.6; input.down = ty < P.fy - 0.6;
+    return { diff, dist: Math.hypot(dx, dz) };
+  }
+  function auto() {
+    input.left = input.right = input.up = input.down = input.flap = input.dash = input.fire = input.headbutt = false; input.boost = false;
+    if (E.cine) return;
+    if (G.sec === 'run') {
+      const o = OBS.find(o => o.u > E.u - 0.3); let ta = 0, ty = 7;
+      if (o && o.u - E.u < 80) [ta, ty] = obsTarget(o);
+      input.right = ta > E.a + 0.35; input.left = ta < E.a - 0.35; input.up = ty > E.y + 0.35; input.down = ty < E.y - 0.35;
+      input.boost = !o || o.u - E.u > 70; return;
+    }
+    if (G.sec !== 'field') return;
+    if (E.phase === 'boss') {
+      const g = E.gen;
+      if (g.st === 'ko' || g.st === 'down') return;
+      const toG = Math.atan2(g.x - P.fx, g.z - P.fz), dG = Math.hypot(g.x - P.fx, g.z - P.fz);
+      // keep ~24 from the general, circle him (dodges volleys + charges), stay inside the ring
+      E.orb = (E.orb || 0) + 0.012;
+      let tx = g.x - Math.sin(toG + 0.9) * 24, tz = g.z - Math.cos(toG + 0.9) * 24;
+      const cd = Math.hypot(tx - C.x, tz - C.z); if (cd > RING_R - 14) { tx = C.x + (tx - C.x) * (RING_R - 14) / cd; tz = C.z + (tz - C.z) * (RING_R - 14) / cd; }
+      const far = dG > 30;
+      const s = steer(far ? g.x : tx, g.y, far ? g.z : tz);
+      const aim = Math.atan2(Math.sin(toG - P.hd), Math.cos(toG - P.hd));
+      if (!far && Math.abs(aim) < 0.6) { input.left = aim < -0.05; input.right = aim > 0.05; }
+      input.fire = Math.abs(aim) < 0.55;
+      if (g.st === 'tele' && dG < 40 && P.dashCd <= 0 && P.stamina > CFG.DASH_COST) input.dash = true;
+      input.boost = far;
+      if (G.hbTarget) input.headbutt = true;
+      return;
+    }
+    if (E.phase === 'soldiers') {
+      let t = null, bd = 1e9; for (const s of S.sold) if (s.st === 'attack' || s.st === 'watch') { const d = Math.hypot(s.x - P.fx, s.y - P.fy, s.z - P.fz) + (s.st === 'watch' ? 40 : 0); if (d < bd) { bd = d; t = s; } }
+      if (!t) return;
+      const toT = Math.atan2(t.x - P.fx, t.z - P.fz), dT = Math.hypot(t.x - P.fx, t.z - P.fz);
+      steer(t.x, t.y, t.z);
+      const aim = Math.atan2(Math.sin(toT - P.hd), Math.cos(toT - P.hd));
+      input.fire = Math.abs(aim) < 0.55; input.boost = dT > 30; if (dT < 10 && P.fv > 18) input.down = input.down || false;
+      if (G.hbTarget) input.headbutt = true;
+      return;
+    }
+    if (E.phase === 'open') { steer(0, 6, AZ1 + 10); input.boost = true; }
+  }
+
+  // ---------------- code-mode skips ----------------
+  function skipTo(what) {
+    Tut.flush(); clearShots(); $('subtitle').classList.remove('on');
+    if (what === 'field') { enter(false); return; }
+    if (G.sec !== 'field' && G.sec !== 'run' && G.sec !== 'breakout') enter(true);
+    E.cine = false; document.body.classList.remove('cine');
+    if (what === 'soldiers') {
+      if (G.sec !== 'field') { enter(true); E.cine = false; }
+      startBoss(); E.gen.hp = 0; E.gen.st = 'down'; E.gen.y = 2; S.gen.group.visible = true; setPhase('soldiers'); S.ring.visible = false; E.pt = 0;
+      Object.assign(P, { fx: 0, fy: 15, fz: 110, hd: 0 });
+    } else if (what === 'run') {
+      if (!E.mounted) { E.mounted = true; giveMachine(); } if (S.faller) { scene.remove(S.faller.crow.group); scene.remove(S.faller.drone); S.faller.gone = true; }
+      lockdown(); startRun();
+    } else if (what === 'sky') {
+      show(false); fogField(false); $('redTint').classList.remove('on'); Audio.sirenOff(); giveMachine();
+      const F = Free.F; F.broken = true; F.glass.visible = false; F.beam.visible = true;
+      Object.assign(P, { fx: 0, fy: Free.RH + 6, fz: Free.SKY.z, hd: 0, vy: 6 }); setPhase('done'); Free.enterSky();
+    }
+  }
+  function zoneIdx() {
+    if (G.sec === 'field') return E.phase === 'intro' || E.phase === 'boss' ? 4 : 5;
+    if (G.sec === 'run' || G.sec === 'breakout') return 6;
+    return -1;
+  }
+  function reset() { clearCrows(); E = { phase: 'off' }; if (S.group) { show(false); S.door.position.y = TH / 2; for (const o of OBS) o.snd = false; } hudOff(); document.body.classList.remove('cine'); }
+  function progress() {
+    if (G.sec === 'field') return 0.8 + ({ intro: 0, boss: 0.01, soldiers: 0.025, open: 0.04 }[E.phase] || 0) + (E.phase === 'boss' ? 0.015 * (1 - E.gen.hp / HC.GEN_HP) : 0);
+    if (G.sec === 'run') return 0.84 + 0.07 * clamp(E.u / RUN_L, 0, 1);
+    return 0.91;
+  }
+  return { build, enter, reset, step, update, camera: cam, auto, aimTarget, bulletHit, hbTarget, headbutt, respawn, skipTo, zoneIdx, progress, hudOff, cine: () => !!E.cine && (G.sec === 'field' || G.sec === 'breakout'),
+    track() { return G.sec === 'run' || G.sec === 'breakout' || (G.sec === 'field' && E.lock) ? 'rush' : 'hangar'; },
+    get E() { return E; }, S, OBS, HC, GX, C, RUN_L, LINES };
+})();
+
+/* =====================================================================
    11d. DEVELOPER CODE MODE (v4.7) — tiny corner toggle (or the ` key in COMPUTER mode) turns on "code listening":
    the game keeps running, the D-pad turns black (MOBILE) and a tiny CODE label shows the input dots.
    UP UP DOWN DOWN LEFT RIGHT LEFT RIGHT FLAP DASH = skip to the start of the NEXT ZONE of Level 1
@@ -4724,15 +5447,17 @@ const Sky = (() => {
    ===================================================================== */
 const CodeMode = (() => {
   const SEQ = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'flap', 'dash'];
-  const ZONES = ['FACILITY MAZE', 'TRANSPORT HALL', 'DIGITAL ZONE', 'QUIET HALL', 'HANGAR', 'SKY HUNT', 'LEVEL COMPLETE'];
+  const ZONES = ['FACILITY MAZE', 'TRANSPORT HALL', 'DIGITAL ZONE', 'QUIET HALL', 'GENERAL BOSS FIGHT', 'SOLDIER BRAWL', 'LOCKDOWN ESCAPE', 'SKY HUNT', 'LEVEL COMPLETE'];
   const C = { on: false, idx: 0, toastT: null };
   function zone() {
     if (G.sec === 'escape') return P.s < CFG.CHAMBER.s0 - 10 ? 0 : 1;
-    return { pixel: 2, quiet: 3, room: 4, sky: 5 }[G.sec] ?? 0;
+    if (Hangar.zoneIdx() >= 0) return Hangar.zoneIdx();
+    return { pixel: 2, quiet: 3, sky: 7 }[G.sec] ?? 0;
   }
   function label(extra) {
     const dots = SEQ.map((_, i) => `<b class="${i < C.idx ? 'ok' : ''}"></b>`).join('');
-    $('codeLbl').innerHTML = `<span>CODE</span><span class="dots">${dots}</span>${extra ? `<span class="msg">${extra}</span>` : ''}`;
+    $('codeLbl').innerHTML = `<span>CODE</span><span class="dots">${dots}</span>`;
+    const t = $('codeToast'); if (extra) { t.textContent = extra; t.classList.add('on'); } else t.classList.remove('on');
   }
   function toggle(force) {
     C.on = force === undefined ? !C.on : !!force; C.idx = 0;
@@ -4748,9 +5473,11 @@ const CodeMode = (() => {
     if (to === 1) { killCrowsBefore(CFG.CHAMBER.s0); BB.jump(CFG.CHAMBER.s0 + 4, 0, 6); cpTo(P.s); }
     else if (to === 2) { killCrowsBefore(CFG.TELEPORT_S); BB.jump(CFG.TELEPORT_S - 0.5, 0, 6); cpTo(P.s); Transport.enter(); }
     else if (to === 3) { killCrowsBefore(CFG.TELEPORT_S); endMachine(true); Pixel.reset(); Pixel.finish(); }
-    else if (to === 4) { endMachine(true); if (G.sec === 'pixel') { Pixel.reset(); Pixel.finish(); } G.sec = 'quiet'; BB.jump(Free.ROOM_S + 0.5, 0, 6); Free.enterRoom(); Free.snapCam(); }
-    else if (to === 5) { Free.breakSkylight(); Object.assign(P, { fx: 0, fy: Free.RH + 3, fz: Free.SKY.z, vy: 6, hd: 0, fv: 0 }); Free.enterSky(); }
-    else { Sky.reset(); G.completeT = 0; setState('complete'); }
+    else if (to === 4) { endMachine(true); if (G.sec === 'pixel') { Pixel.reset(); Pixel.finish(); } G.sec = 'quiet'; BB.jump(Free.ROOM_S + 0.5, 0, 6); Hangar.skipTo('field'); }
+    else if (to === 5) Hangar.skipTo('soldiers');
+    else if (to === 6) Hangar.skipTo('run');
+    else if (to === 7) Hangar.skipTo('sky');
+    else { Sky.reset(); Hangar.reset(); G.completeT = 0; setState('complete'); }
     Audio.play('buy'); setTimeout(() => Audio.play('checkpoint'), 160);
     const name = ZONES[Math.min(to, ZONES.length - 1)];
     Tut.show('SKIP UNLOCKED — ' + name, 'tip', 2.2);
@@ -4864,7 +5591,7 @@ function frame(now) {
 }
 window.addEventListener('error', e => BB.errors.push(String(e.message)));
 // Test/porting hooks (harmless unless called): jump the bird to a distance, end mech mode.
-BB.Pixel = Pixel; BB.Free = Free; BB.Sections = Sections; BB.Transport = Transport; BB.Sky = Sky; BB.Audio = Audio; BB.CodeMode = CodeMode;
+BB.Pixel = Pixel; BB.Free = Free; BB.Sections = Sections; BB.Transport = Transport; BB.Sky = Sky; BB.Audio = Audio; BB.CodeMode = CodeMode; BB.Hangar = Hangar;
 BB.jump = (s, x = 0, y = 5) => { Object.assign(P, { s, x, y, vx: 0, vy: 0, knock: 0, grounded: false, getUp: 0, grace: 1.0 }); HUD.stuck(false); snapCamera(); };
 BB.endMachine = () => endMachine(true);
 refreshModePicker();
