@@ -435,6 +435,15 @@
   #view #controls{top:auto;bottom:calc(clamp(22px,8cqh,48px) + 1cqh);left:1cqw;font-size:clamp(9px,1cqw,13px);line-height:1.45;padding:.4cqh .8cqw;
      background:rgba(20,24,32,.45);color:#e8ecf2;border:none;box-shadow:none;border-radius:6px;transition:opacity 1.2s}
   #view #controls b{color:#fff}
+  /* v4.7 developer CODE MODE: tiny, barely visible corner toggle (32px invisible tap target, ~15px icon) */
+  #codeBtn{position:absolute;top:0;right:0;width:32px;height:32px;padding:0;margin:0;border:0;background:transparent;z-index:30;cursor:pointer;display:flex;align-items:flex-start;justify-content:flex-end;-webkit-tap-highlight-color:transparent}
+  #codeBtn .ico,#codeBtn svg{width:15px;height:15px;margin:3px 3px 0 0;color:#fff;opacity:.25;filter:drop-shadow(0 0 1px rgba(0,0,0,.6))}
+  #codeBtn.on .ico,#codeBtn.on svg{opacity:.85}
+  #codeLbl{position:absolute;top:4px;right:34px;z-index:30;display:none;align-items:center;gap:6px;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;font:700 10px/1.3 "Consolas","Courier New",monospace;letter-spacing:.12em;pointer-events:none}
+  body.codemode #codeLbl{display:flex}
+  #codeLbl .dots{display:flex;gap:3px}#codeLbl .dots b{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.25)}#codeLbl .dots b.ok{background:#7dff9a}
+  #codeLbl .msg{color:#7dff9a}
+  body.codemode .tpb.dir{background:#000 !important;color:#fff !important;border-color:#000 !important}
 </style>
 <style>
   /* v4.6 sky hunt HUD */
@@ -537,6 +546,7 @@
         <div class="row"><button class="ui" id="shopBack"><i data-ic="back"></i>LEVEL SELECT</button></div>
       </div>
 
+      <button id="codeBtn" aria-label="Code mode" title="Code mode (`)"><i data-ic="code"></i></button><div id="codeLbl"></div>
       <div id="hud">
         <div id="progressWrap"><div class="label">ESCAPE ROUTE</div><div class="bar" style="height:6px"><div id="progressFill"></div></div></div>
         <div id="tutBanner"><div class="tag">TUTORIAL</div><div class="txt"></div></div>
@@ -660,6 +670,7 @@ const ICON_PATHS = {
   coin:    '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/>',
   bag:     '<path d="M5 8.5h14l-1.2 11.5H6.2z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/>',
   lock:    '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 017 0v3"/>',
+  code:    '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',
   battery: '<rect x="3" y="7.5" width="16" height="9" rx="1.6"/><path d="M21 10.5v3"/><path d="M10.5 9.2l-2 3.3h3.6l-2 3.3"/>',
   signal:  '<circle cx="12" cy="12" r="9"/><path d="M12 5l2.6 8-2.6-1.6-2.6 1.6z"/>',
   heart:   '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/>',
@@ -692,7 +703,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.6 (2026-11-30)';
+const VERSION = 'BirdBox3D v4.7 (2026-11-30)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -755,7 +766,7 @@ const CFG = {
   TELEPORT_S: 2250,        // DIGITAL TRANSPORT machine (entrance) -> 2D pixel zone
   CHAMBER: { s0: 2150, s1: 2280, w: 96, h: 60 },      // tall transport hall that holds the giant DIGITAL TRANSPORT machine
   EXIT_S: 2300,            // where the bird pops out of the DIGITAL TRANSPORT EXIT back in 3D (quiet hall)
-  MECH_DROP_S: 1740,       // crows only drop their mechs from here on (the end section)
+  MECH_DROP_S: 1740,       // start of the end section (lockdown rush music); crows never drop mechs (v4.7)
   // Rendering
   FOG_COLOR: 0xd3d9df, FOG_NEAR: 45, FOG_FAR: 190,
   FIXED_STEP: 1 / 60,
@@ -809,13 +820,27 @@ const CAM_SECTIONS = [
 //  turret:    deploys out of the wall (side -1/1) at height ly and shoots
 //  rotgate:   rotating bulkhead with an opening that orbits the hall centre
 //  junction:  side route (side -1/1) that the system seals with a door as you approach
-//  crow / mech: crow guards (elite = 2 hp, squad = drops in from the ceiling) / parked crow mech — none in Level 1's opening stretch (v4.5)
+//  crow: crow guards (elite = 2 hp, squad = drops in from the ceiling). v4.7: fighting crows are back in the facility maze
+//        (they pursue, block, ram/peck and shoot; beat them with HEADBUTT / DASH). Crows never drop their mechs.
 const LEVEL = [
+  // --- v4.7: FIGHTING CROWS in the facility maze (before the DIGITAL TRANSPORT hall; moderate density so the traps still matter)
+  { type: 'crow', s: 385, lx: -3, ly: 6 },
+  { type: 'crow', s: 598, lx: 0, ly: 5.5, tut: 'crow' },
+  { type: 'crow', s: 772, lx: -4, ly: 5 },
+  { type: 'crow', s: 788, lx: 4, ly: 7 },
+  { type: 'crow', s: 1000, lx: -4, ly: 4, squad: 1 },
+  { type: 'crow', s: 1006, lx: 4, ly: 8, squad: 1, elite: 1 },
+  { type: 'crow', s: 1338, lx: 0, ly: 6, elite: 1 },
+  { type: 'crow', s: 1350, lx: -4, ly: 4 },
+  { type: 'crow', s: 1525, lx: -4, ly: 5, squad: 1 },
+  { type: 'crow', s: 1535, lx: 0, ly: 8, squad: 1, elite: 1 },
+  { type: 'crow', s: 1945, lx: -3, ly: 6, squad: 1 },
+  { type: 'crow', s: 1950, lx: 3, ly: 6, squad: 1, elite: 1 },
   // --- A: tutorial hall (easy)
   { type: 'door', kind: 'top', s: 120, stopY: 5.5, trig: 55, dur: 2.2, tut: 'shutter', sys: 'SHUTTER S-01 DEPLOYED' },
   { type: 'door', kind: 'h', s: 190, gapX: 2, gapW: 5.5, trig: 55, dur: 2.6, tut: 'door', sys: 'BLAST DOOR A-1 SEALING' },
   { type: 'lasers', s: 238, trig: 50, seq: 0.45, beams: [{ axis: 'h', pos: 2.6 }, { axis: 'h', pos: 9.4 }], tut: 'lasers', sys: 'TRIPWIRE GRID ONLINE' },
-  // --- B: 45° jog (v4.5: no crows or crow mechs anywhere before the DIGITAL TRANSPORT)
+  // --- B: 45° jog
   { type: 'turret', s: 428, side: 1, ly: 7, trig: 55, tut: 'turret', sys: 'DEFENCE TURRET DEPLOYED' },
   // --- C
   { type: 'conveyor', s: 500, trig: 60, belts: [{ ly: 0, h: 4.5, w: 3, spacing: 7.5, speed: 4 }], tut: 'conveyor', sys: 'CARGO LINE 2 ACTIVE' },
@@ -901,11 +926,9 @@ const TUTS = {   // obstacle/event tutorials (lead = distance ahead at which the
   final:     { lead: 60, kind: 'warn', text: 'EXIT DOORS SEALING! DASH through — the transport machine is right behind them!' },
   // events
   hbReady:   { kind: 'tut', text: 'HEADBUTT READY! Press {HB} NOW to take the crow down!' },
-  crowDown:  { kind: 'tut', text: 'Crow down! Its MECH dropped — fly into it to hijack it!' },
   mechOn:    { kind: 'tut', text: 'MECH HIJACKED! Press {FIRE} to shoot. Half damage while riding. The MECH bar shows its power.' },
   mechOff:   { kind: 'tip', text: 'Mech powered down. Headbutt more crows to get another!' },
-  crowDownLocked: { kind: 'tut', text: 'Crow down! Their MECHS stay locked until the end of the facility — keep going.' },
-  mechUnlock: { kind: 'tut', text: 'END SECTION: crow mechs are UNLOCKED — headbutted crows now drop them!' },
+  crowDownLocked: { kind: 'tut', text: 'Crow down! HEADBUTT ({HB}) or DASH ({DASH}) into crow guards to knock them out of the sky.' },
   pixel:     { kind: 'story', text: 'DIGITIZED! Tap {FLAP} to fly through the gaps in the CODE WALLS. Reach the EXIT machine!' },
   room:      { kind: 'tut', text: 'FREE FLIGHT! {FWD} = fly forward, {STEER} = turn, {BACK} = brake. Keep FLAPPING to stay up.' },
   roomMech:  { kind: 'tut', text: 'A CROW MECH on the pad! Fly over and grab it (its thrusters make flapping free).' },
@@ -1412,6 +1435,8 @@ const Audio = (() => {
     b.out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
     setTimeout(() => { for (const n of b.nodes) try { n.stop(); } catch (e) {} }, 2500);
   }
+  let codeDucked = false;
+  function codeDuck(on) { codeDucked = on; if (ctx) musicBus.gain.setTargetAtTime(on ? 0.08 : 0.55, ctx.currentTime, 0.12); if (bg) bg.duck.gain.setTargetAtTime(on ? 0.1 : (bg.ducked ? 0.35 : 1), ctx.currentTime, 0.12); }
   function alarmDuck(on) { if (ctx && bg && bg.ducked !== on) { bg.ducked = on; bg.duck.gain.setTargetAtTime(on ? 0.35 : 1, ctx.currentTime, 0.3); } }
   /** Cutscene: short full siren burst. Gameplay: the harsh siren fades out and the quiet alarm bed takes over. */
   function sirenToBed() { sirenOff(); alarmBedOn(); }
@@ -2299,10 +2324,7 @@ function killCrow(cr, how) {
   burst(wp, 0x222222, 50, 10, 0.9); burst(wp, 0xff8a00, 40, 12, 0.6);
   Audio.play('crowSquawk'); Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90);
   G.shake = Math.max(G.shake, 0.5);
-  if (how === 'headbutt') {
-    if (cr.s >= CFG.MECH_DROP_S) { spawnPickup(cr); Tut.event('crowDown'); }   // mechs only drop in the end section
-    else Tut.event('crowDownLocked');
-  }
+  Tut.event('crowDownLocked');   // v4.7: defeated crows never drop their mech
   scene.remove(cr.mesh.group);
 }
 function addPickup(drone, rotors, x, y, s, fixed) {
@@ -2720,6 +2742,7 @@ function controlsHelp() {
 }
 function startFromMenu() { if (DEBUG.skipIntro) setState('playing'); else setState('cutscene'); }
 function onKey(code) {
+  if (typeof CodeMode !== 'undefined' && CodeMode.key(code)) return;
   if (isAct(code, 'mute') || code === 'BtnSelect') { toggleMute(); return; }
   const is = a => isAct(code, a);
   switch (G.state) {
@@ -3138,11 +3161,12 @@ function updateCrowsAndShots(dt) {
       engaged++;
     } else if (cr.state === 'active') {
       engaged++;
+      if (!P.dead && (P.dashT > 0 || P.lungeT > 0) && Math.hypot(cr.x - P.x, cr.y - P.y, cr.s - P.s) < 2.4) { G.dashHits = (G.dashHits || 0) + 1; killCrow(cr, 'dash'); continue; }   // DASH through a crow = takedown
       cr.s += crowSpeed * (cr.stun > 0 ? 1.6 : 1) * dt;
       // crow guards try to BLOCK the bird: once right in front, they hold position ahead of it for a few
       // seconds (that's the HEADBUTT window) — dodge sideways or headbutt them.
       const close = Math.abs(cr.x - P.x) < 3.2 && Math.abs(cr.y - P.y) < 3.2;
-      if (!P.dead && cr.stun <= 0 && close && ahead > 0 && ahead < 8 && (cr.blockT || 0) < 3.5) {
+      if (!P.dead && cr.stun <= 0 && P.dashT <= 0 && close && ahead > 0 && ahead < 8 && (cr.blockT || 0) < 3.5) {
         cr.blockT = (cr.blockT || 0) + dt; cr.s = Math.max(cr.s, P.s + 3.2);
         cr.x += clamp(P.x - cr.x, -1, 1) * CFG.CROW_TRACK_SPEED * 0.6 * dt;
         cr.y += clamp(P.y - cr.y, -1, 1) * CFG.CROW_TRACK_SPEED * 0.6 * dt;
@@ -3154,8 +3178,16 @@ function updateCrowsAndShots(dt) {
       cr.x = clamp(cr.x, -W / 2 + 1.3, W / 2 - 1.3); cr.y = clamp(cr.y, 1.4, H - 1);
       cr.fireCd -= dt;
       if (cr.fireCd <= 0 && ahead > CFG.CROW_FIRE_MIN && ahead < CFG.CROW_FIRE_MAX && !P.dead) { fireShotFrom(cr.x, cr.y - 0.8, cr.s - 0.8, crowSpeed); Audio.play('crowShoot'); cr.fireCd = CFG.CROW_FIRE_INTERVAL; }
+      // v4.7 RAM / PECK: every few seconds a crow in front lunges straight at the bird
+      cr.peckCd = (cr.peckCd ?? rand(1.5, 3)) - dt;
+      if (cr.peckCd <= 0 && !P.dead && cr.stun <= 0 && ahead > 2 && ahead < 10 && Math.abs(cr.x - P.x) < 4.5 && Math.abs(cr.y - P.y) < 4.5) { cr.peckT = 0.45; cr.peckCd = rand(2.6, 4.2); Audio.play('crowCaw'); }
+      if (cr.peckT > 0) {
+        cr.peckT -= dt; const dx = P.x - cr.x, dy = P.y - cr.y, ds = P.s - cr.s, dl = Math.hypot(dx, dy, ds) || 1, v = 16;
+        cr.x += dx / dl * v * dt; cr.y += dy / dl * v * dt; cr.s += ds / dl * v * dt;
+      }
       if (ahead < -4) cr.state = 'leaving';
-      if (!P.dead && Math.hypot(cr.x - P.x, cr.y - P.y, cr.s - P.s) < 1.3 && P.invuln <= 0) { damage(CFG.DMG_CROW_BODY, 'shotHit'); cr.s += 3; }
+      const dB = Math.hypot(cr.x - P.x, cr.y - P.y, cr.s - P.s);
+      if (!P.dead && dB < 1.3 && P.invuln <= 0) { damage(CFG.DMG_CROW_BODY, 'shotHit'); cr.s += 3; cr.peckT = 0; }
     } else if (cr.state === 'leaving') {
       cr.y += 6 * dt; cr.s += crowSpeed * 2 * dt;
       if (cr.y > H + 3) { cr.alive = false; scene.remove(cr.mesh.group); continue; }
@@ -4685,6 +4717,62 @@ const Sky = (() => {
 })();
 
 /* =====================================================================
+   11d. DEVELOPER CODE MODE (v4.7) — tiny corner toggle (or the ` key in COMPUTER mode) turns on "code listening":
+   the game keeps running, the D-pad turns black (MOBILE) and a tiny CODE label shows the input dots.
+   UP UP DOWN DOWN LEFT RIGHT LEFT RIGHT FLAP DASH = skip to the start of the NEXT ZONE of Level 1
+   (facility maze -> transport hall -> digital zone -> quiet hall -> hangar -> sky hunt -> level complete).
+   ===================================================================== */
+const CodeMode = (() => {
+  const SEQ = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'flap', 'dash'];
+  const ZONES = ['FACILITY MAZE', 'TRANSPORT HALL', 'DIGITAL ZONE', 'QUIET HALL', 'HANGAR', 'SKY HUNT', 'LEVEL COMPLETE'];
+  const C = { on: false, idx: 0, toastT: null };
+  function zone() {
+    if (G.sec === 'escape') return P.s < CFG.CHAMBER.s0 - 10 ? 0 : 1;
+    return { pixel: 2, quiet: 3, room: 4, sky: 5 }[G.sec] ?? 0;
+  }
+  function label(extra) {
+    const dots = SEQ.map((_, i) => `<b class="${i < C.idx ? 'ok' : ''}"></b>`).join('');
+    $('codeLbl').innerHTML = `<span>CODE</span><span class="dots">${dots}</span>${extra ? `<span class="msg">${extra}</span>` : ''}`;
+  }
+  function toggle(force) {
+    C.on = force === undefined ? !C.on : !!force; C.idx = 0;
+    document.body.classList.toggle('codemode', C.on); $('codeBtn').classList.toggle('on', C.on);
+    if (C.on) label(); Audio.play(C.on ? 'tick' : 'ui');
+  }
+  function killCrowsBefore(s) { for (const cr of crows) if (cr.alive && cr.s < s + 40) { cr.alive = false; scene.remove(cr.mesh.group); } }
+  function cpTo(s) { G.cpIdx = 0; while (G.cpIdx + 1 < CFG.CHECKPOINTS.length && s >= CFG.CHECKPOINTS[G.cpIdx + 1]) G.cpIdx++; }
+  function skip() {   // jump to the start of the next zone
+    const from = zone(), to = from + 1;
+    input.flap = input.dash = input.fire = input.headbutt = false; clearShots(); clearSwarm(); Tut.flush();
+    Object.assign(P, { health: Math.max(P.health, ST.maxHealth * 0.6), invuln: 1.5, dashT: 0, knock: 0, dead: false });
+    if (to === 1) { killCrowsBefore(CFG.CHAMBER.s0); BB.jump(CFG.CHAMBER.s0 + 4, 0, 6); cpTo(P.s); }
+    else if (to === 2) { killCrowsBefore(CFG.TELEPORT_S); BB.jump(CFG.TELEPORT_S - 0.5, 0, 6); cpTo(P.s); Transport.enter(); }
+    else if (to === 3) { killCrowsBefore(CFG.TELEPORT_S); endMachine(true); Pixel.reset(); Pixel.finish(); }
+    else if (to === 4) { endMachine(true); if (G.sec === 'pixel') { Pixel.reset(); Pixel.finish(); } G.sec = 'quiet'; BB.jump(Free.ROOM_S + 0.5, 0, 6); Free.enterRoom(); Free.snapCam(); }
+    else if (to === 5) { Free.breakSkylight(); Object.assign(P, { fx: 0, fy: Free.RH + 3, fz: Free.SKY.z, vy: 6, hd: 0, fv: 0 }); Free.enterSky(); }
+    else { Sky.reset(); G.completeT = 0; setState('complete'); }
+    Audio.play('buy'); setTimeout(() => Audio.play('checkpoint'), 160);
+    const name = ZONES[Math.min(to, ZONES.length - 1)];
+    Tut.show('SKIP UNLOCKED — ' + name, 'tip', 2.2);
+    label('SKIP: ' + name); clearTimeout(C.toastT); C.toastT = setTimeout(() => { if (C.on) label(); }, 2200);
+    BB.lastSkip = { from, to, sec: G.sec, state: G.state, s: P.s };
+  }
+  function key(code) {   // observe inputs (never consumes them: the game keeps running)
+    if (code === 'Backquote' && G.mode !== 'mobile') { toggle(); return true; }
+    if (!C.on || G.state !== 'playing') return false;
+    const act = ['up', 'down', 'left', 'right', 'flap', 'dash'].find(a => isAct(code, a));
+    if (!act) return false;
+    if (act === SEQ[C.idx]) { C.idx++; Audio.play('tick'); }
+    else { C.idx = act === SEQ[0] ? 1 : 0; Audio.play('deny'); }
+    if (C.idx >= SEQ.length) { C.idx = 0; skip(); } else label();
+    return false;
+  }
+  $('codeBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toggle(); });
+  $('codeBtn').addEventListener('click', e => e.stopPropagation());
+  return { toggle, key, skip, zone, get on() { return C.on; }, get idx() { return C.idx; }, ZONES };
+})();
+
+/* =====================================================================
    12. AUTOPILOT (testing only, ?autoplay=1) — proves the level is completable.
    Samples candidate (x, y) lanes ahead, scores them against every obstacle's state at the
    predicted arrival time + incoming shots, grabs mechs, headbutts crows, fires in a mech.
@@ -4776,7 +4864,7 @@ function frame(now) {
 }
 window.addEventListener('error', e => BB.errors.push(String(e.message)));
 // Test/porting hooks (harmless unless called): jump the bird to a distance, end mech mode.
-BB.Pixel = Pixel; BB.Free = Free; BB.Sections = Sections; BB.Transport = Transport; BB.Sky = Sky; BB.Audio = Audio;
+BB.Pixel = Pixel; BB.Free = Free; BB.Sections = Sections; BB.Transport = Transport; BB.Sky = Sky; BB.Audio = Audio; BB.CodeMode = CodeMode;
 BB.jump = (s, x = 0, y = 5) => { Object.assign(P, { s, x, y, vx: 0, vy: 0, knock: 0, grounded: false, getUp: 0, grace: 1.0 }); HUD.stuck(false); snapCamera(); };
 BB.endMachine = () => endMachine(true);
 refreshModePicker();
