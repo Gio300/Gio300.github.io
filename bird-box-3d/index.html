@@ -333,6 +333,24 @@
   #stuckBox .t2{display:flex;align-items:center;gap:.4em;font:700 clamp(10px,2cqw,18px) "Inter","Segoe UI",sans-serif;color:var(--cFlap);letter-spacing:.1em}
   #stuckBox .bar{width:100%;height:clamp(6px,1.4cqh,12px);margin-top:.6cqh}
   #stuckFill{height:100%;width:0;background:var(--cFlap);transition:width .08s}
+  /* v4.3: compact ROUND raised buttons (Game Boy A/B style) with a visible pressed state. Frame unchanged from v4.2. */
+  .tpb{cursor:pointer;transition:transform .06s ease,filter .06s ease,box-shadow .06s ease}
+  .tpTop .tpb.small{border-radius:999px;min-width:56px;min-height:40px;box-shadow:0 3px 0 rgba(16,24,40,.18),0 5px 10px rgba(16,24,40,.12)}
+  .tpActions{position:relative;display:block;flex:0 0 196px;width:196px;height:188px;align-self:center}
+  .tpb.act{position:absolute;width:68px;height:68px;min-height:0;border-radius:50%;padding:0;gap:1px;font-size:10px;letter-spacing:.04em;
+     box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -3px 6px rgba(16,24,40,.12),0 4px 0 rgba(16,24,40,.22),0 8px 14px rgba(16,24,40,.18)}
+  .tpb.act .ico{font-size:2.2em}
+  .tpb.flap{right:4px;top:4px;width:72px;height:72px;grid-column:auto;grid-row:auto}
+  .tpb.dash{left:4px;top:52px;grid-column:auto;grid-row:auto}
+  .tpCtx{position:absolute;left:86px;top:118px;width:68px;height:68px;display:block}
+  .tpCtx .tpb{display:none;left:0;top:0;min-height:0}
+  .tpCtx .tpb.on{display:flex}
+  .tpCtx .ph{position:absolute;inset:0;border-radius:50%;font-size:9px;line-height:1.2;padding:0}
+  .tpCtx .ph .ico{font-size:1.5em}
+  .tpb.dir{box-shadow:0 3px 0 rgba(16,24,40,.2),0 6px 10px rgba(16,24,40,.12)}
+  .tpb.down,.tpb:active{transform:translateY(2px) scale(.92);filter:brightness(.9);box-shadow:inset 0 2px 5px rgba(16,24,40,.25),0 1px 0 rgba(16,24,40,.2)}
+  .tpb.head.on.down{animation:none}
+  .tpMain{align-items:center}
 </style>
 </head>
 <body>
@@ -442,7 +460,7 @@
            <div class="tpCtx" id="tpCtx">
              <button class="tpb act head" id="tpHead" data-key="KeyE" data-hold="1"><i data-ic="headbutt"></i><span>HEADBUTT</span></button>
              <button class="tpb act fire" id="tpFire" data-key="KeyF" data-hold="1"><i data-ic="fire"></i><span>FIRE</span></button>
-             <div class="ph"><i data-ic="headbutt"></i>HEADBUTT appears near crows<br>FIRE appears in a mech</div>
+             <div class="ph"><i data-ic="headbutt"></i>HEADBUTT<br>or FIRE</div>
            </div>
          </div>
        </div>
@@ -562,7 +580,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.2 (2026-11-30)';
+const VERSION = 'BirdBox3D v4.3 (2026-11-30)';
 const CFG = {
   // Corridor cross-section (local coords: lx -8..8 left/right, ly 0..12 floor..ceiling)
   CORRIDOR_W: 16, CORRIDOR_H: 12,
