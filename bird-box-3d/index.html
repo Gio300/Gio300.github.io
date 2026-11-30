@@ -496,6 +496,32 @@
   #bossBar.on{display:flex}#bossBar .nm{white-space:nowrap}#bossBar .bb{flex:1;height:clamp(7px,1.3cqh,12px);background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden}
   #bossFill{height:100%;width:100%;background:linear-gradient(90deg,#ff2a3c,#ff8a3a);transition:width .15s}
   body.codemode #tutBanner{right:166px !important}
+  /* ================= v4.9 COMPUTER MODE: key guide + screen layout fixes ================= */
+  #keyGuide{position:absolute;left:50%;top:16cqh;transform:translateX(-50%);z-index:12;display:none;flex-direction:column;gap:1.1cqh;padding:1.4cqh 1.8cqw 1.2cqh;background:rgba(255,255,255,.97);color:#1d2733;border-radius:12px;
+    box-shadow:0 10px 30px rgba(16,24,40,.28);border:1px solid rgba(16,24,40,.12);font-family:"Inter","Segoe UI",sans-serif;max-width:92cqw}
+  #keyGuide.on{display:flex;animation:kgIn .25s ease-out}
+  @keyframes kgIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+  #keyGuide .kgHead{display:flex;justify-content:space-between;align-items:baseline;gap:2cqw;font:900 clamp(10px,1.3cqw,14px) "Inter","Segoe UI",sans-serif;letter-spacing:.14em;color:#2f8f57}
+  #keyGuide .kgSkip{font-weight:700;letter-spacing:.06em;color:#7a8594;font-size:clamp(9px,1cqw,12px)}
+  #keyGuide .kgRow{display:flex;align-items:flex-end;gap:clamp(10px,2.2cqw,30px)}
+  #keyGuide .kgI{display:flex;flex-direction:column;align-items:center;gap:.7cqh}
+  #keyGuide .kgI b{font:800 clamp(9px,1.05cqw,13px) "Inter","Segoe UI",sans-serif;letter-spacing:.08em;color:#4a5563;white-space:nowrap}
+  #keyGuide .kcs{display:flex;gap:5px;align-items:flex-end}
+  #keyGuide .kcs.arrows{display:grid;grid-template-columns:repeat(3,auto);gap:3px}
+  #keyGuide .kc{display:inline-flex;align-items:center;justify-content:center;height:clamp(22px,2.6cqw,34px);min-width:clamp(34px,4cqw,52px);padding:0 6px;box-sizing:border-box;border-radius:6px;
+    background:linear-gradient(#ffffff,#eef1f5);border:1px solid #c5ccd6;box-shadow:0 3px 0 #b3bcc8,0 4px 6px rgba(16,24,40,.12);font:800 clamp(9px,1.05cqw,13px) "Inter","Segoe UI",sans-serif;color:#1d2733;letter-spacing:.06em}
+  #keyGuide .kc.sq{min-width:clamp(22px,2.6cqw,34px);padding:0}#keyGuide .kc.wide{min-width:clamp(110px,13cqw,180px)}#keyGuide .kc.mid{min-width:clamp(56px,6.5cqw,84px)}
+  #keyGuide .kc svg{width:55%;height:55%;fill:#1d2733}
+  #keyGuide .kgBar{height:3px;border-radius:2px;background:rgba(16,24,40,.1);overflow:hidden}#kgFill{height:100%;width:100%;background:#2f8f57}
+  /* bottom stat bar: always fits the window width (was clipped on the right at 1024-1280 px with CHARGE + MECH shown) */
+  body:not(.mobile) #bottomBar{justify-content:space-between;gap:1.4cqw;overflow:hidden}
+  body:not(.mobile) #bottomBar .grp{flex:0 1 auto;min-width:0}
+  body:not(.mobile) #bottomBar .grp:has(.bar){flex:1 1 0;max-width:22cqw}
+  body:not(.mobile) #bottomBar .grp .bar{width:auto !important;flex:1 1 auto;min-width:26px}
+  @container (max-width: 1180px) { body:not(.mobile) #bottomBar:has(#chargeGrp.on) .label, body:not(.mobile) #bottomBar:has(#machineGrp.on) .label{display:none} }
+  @container (max-width: 760px) { body:not(.mobile) #bottomBar .label{display:none} }
+  /* top pills move below the tutorial banner when it wraps to two lines (--hudShift set by hudLayout) */
+  body:not(.mobile) #objective, body:not(.mobile) #mechTag, body:not(.mobile) #swarmTag{translate:0 var(--hudShift, 0px);transition:translate .2s}
 </style>
 </head>
 <body>
@@ -533,7 +559,7 @@
           <button class="ui" id="titleLevels"><i data-ic="grid"></i>LEVEL SELECT & BIRD SHOP</button>
         </div>
         <div class="sub pointsBadge" id="titlePoints"></div>
-        <div class="sub blink" style="margin-top:1.5cqh;font-size:clamp(9px,1.6cqw,15px)">Tap / START / SPACE to play · L = level select</div>
+        <div class="sub blink" id="titleHint" style="margin-top:1.5cqh;font-size:clamp(9px,1.6cqw,15px)">Tap / START / SPACE to play · L = level select</div>
       </div>
       <div id="pauseScreen" class="screen"><div class="big">PAUSED</div><div class="sub" id="pauseHelp"></div>
         <div class="sub">Press START / P / Esc (or tap) to resume</div>
@@ -575,6 +601,13 @@
         <div id="powerFlash">MECH HIJACKED!</div>
         <div id="stuckBox"><div class="t1">GET UP!</div><div class="num" id="stuckNum">10</div><div class="t2"><i data-ic="flap"></i><span class="mashTxt">MASH FLAP</span></div><div class="bar"><div id="stuckFill"></div></div></div>
         <div id="vignette"></div>
+<div id="keyGuide" aria-label="Key guide"><div class="kgHead"><span>KEY GUIDE</span><span class="kgSkip">any key to start</span></div><div class="kgRow">
+          <div class="kgI"><div class="kcs"><span class="kc wide">SPACE</span></div><b>FLAP</b></div>
+          <div class="kgI"><div class="kcs arrows"><span></span><span class="kc sq"><svg viewBox="0 0 16 16" style="transform:rotate(0deg)"><path d="M8 4l5 6H3z"/></svg></span><span></span><span class="kc sq"><svg viewBox="0 0 16 16" style="transform:rotate(-90deg)"><path d="M8 4l5 6H3z"/></svg></span><span class="kc sq"><svg viewBox="0 0 16 16" style="transform:rotate(180deg)"><path d="M8 4l5 6H3z"/></svg></span><span class="kc sq"><svg viewBox="0 0 16 16" style="transform:rotate(90deg)"><path d="M8 4l5 6H3z"/></svg></span></div><b>MOVE / TILT</b></div>
+          <div class="kgI"><div class="kcs"><span class="kc mid">SHIFT</span></div><b>DASH</b></div>
+          <div class="kgI"><div class="kcs"><span class="kc">CTRL</span><span class="kc">ALT</span></div><b>HEADBUTT / FIRE</b></div>
+          <div class="kgI"><div class="kcs"><span class="kc sq">P</span></div><b>PAUSE</b></div>
+        </div><div class="kgBar"><div id="kgFill"></div></div></div>
         <div id="controls">
           <b>SPACE</b> flap · <b>ARROWS / A D</b> steer · <b>W S</b> up/down<br>
           <b>SHIFT/X</b> dash · <b>E</b> headbutt (near crow)<br>
@@ -719,7 +752,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.8.1 (2026-11-30)';
+const VERSION = 'BirdBox3D v4.9 (2026-11-30)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -729,9 +762,10 @@ const VERSION = 'BirdBox3D v4.8.1 (2026-11-30)';
    --------------------------------------------------------------------- */
 const KEYBINDINGS = {
   flap:        ['Space'],                          // only way to gain height — tap repeatedly
-  dash:        ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyL'],
-  headbutt:    ['KeyE', 'KeyJ'],                   // only works when a crow is right in front
-  fire:        ['KeyF', 'KeyK'],                   // only while riding a crow mech (hold to keep firing)
+  dash:        ['ShiftLeft', 'ShiftRight'],
+  // ONE contextual ACTION key (v4.9): CTRL or ALT = HEADBUTT when a crow is right in front, FIRE while riding a machine (hold to keep firing)
+  headbutt:    ['ControlLeft', 'ControlRight', 'AltLeft', 'AltRight'],
+  fire:        ['ControlLeft', 'ControlRight', 'AltLeft', 'AltRight'],
   left:        ['ArrowLeft', 'KeyA'],
   right:       ['ArrowRight', 'KeyD'],
   up:          ['ArrowUp', 'KeyW'],                // tilts the nose up (does NOT lift)
@@ -994,7 +1028,8 @@ const DEBUG = {
   autoplay: params.has('autoplay'),
   speed: clamp(parseFloat(params.get('speed') || '1'), 0.1, 20),
   god: params.has('god'),
-  mode: params.get('mode'),       // 'computer' | 'mobile' skips the mode picker
+  mode: params.get('mode'),
+  zone: parseInt(params.get('zone') || '0', 10) || 0,   // ?zone=N : jump to zone N at start via the code-mode skip (standard way to test each zone)       // 'computer' | 'mobile' skips the mode picker
   resetSave: params.has('resetsave'),
 };
 const W = CFG.CORRIDOR_W, H = CFG.CORRIDOR_H;
@@ -1504,9 +1539,11 @@ function readKeyboard() {
 // MOBILE touch buttons send these fixed codes (independent of KEYBINDINGS)
 const TOUCH_CODES = { flap: 'Space', dash: 'KeyX', headbutt: 'KeyE', fire: 'KeyF', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', pause: 'BtnStart', mute: 'KeyM' };
 /** Is this key code bound to the action (keyboard binding or touch button)? */
-function isAct(code, a) { return (KEYBINDINGS[a] || []).includes(code) || TOUCH_CODES[a] === code; }
+// v4.9: in COMPUTER mode only KEYBINDINGS count (old letter keys X/E/F are no longer bound); MOBILE touch codes unchanged
+const touchOk = () => G.mode === 'mobile' || !G.mode;
+function isAct(code, a) { return (KEYBINDINGS[a] || []).includes(code) || (touchOk() && TOUCH_CODES[a] === code); }
 /** Is any key/button for the action currently held? */
-function held(a) { return (KEYBINDINGS[a] || []).some(c => keys[c]) || !!keys[TOUCH_CODES[a]]; }
+function held(a) { return (KEYBINDINGS[a] || []).some(c => keys[c]) || (touchOk() && !!keys[TOUCH_CODES[a]]); }
 const KEY_LABELS = { Space: 'SPACE', ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT', ControlLeft: 'CTRL', ControlRight: 'CTRL', AltLeft: 'ALT', AltRight: 'ALT', Escape: 'ESC', Enter: 'ENTER', NumpadEnter: 'ENTER',
   Backspace: 'BACKSPACE', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', ArrowUp: 'UP', ArrowDown: 'DOWN', Tab: 'TAB' };
 const keyLabel = c => KEY_LABELS[c] || c.replace(/^Key|^Digit|^Numpad/, '');
@@ -1515,14 +1552,24 @@ function keysFor(a, max = 3) { return [...new Set((KEYBINDINGS[a] || []).map(key
 /** Pairs two actions' keys: left+right -> 'LEFT/RIGHT or A/D'. */
 function pairKeys(a, b) { const A = (KEYBINDINGS[a] || []).map(keyLabel), B = (KEYBINDINGS[b] || []).map(keyLabel); return A.map((k, i) => B[i] ? k + '/' + B[i] : k).slice(0, 2).join(' or '); }
 const fireHeld = () => held('fire');
+// v4.9: no browser side effects from game keys — Space/arrows scroll, ALT opens the menu bar, CTRL/ALT + key shortcuts (e.g. ALT+LEFT = back)
+const NO_DEFAULT = /^(Space|Arrow|Tab|Control|Alt|Shift)/;
+const isGameKey = code => Object.values(KEYBINDINGS).some(v => v.includes(code));
+function guardKey(e) {
+  if (NO_DEFAULT.test(e.code)) { e.preventDefault(); return; }
+  if ((e.altKey || e.ctrlKey) && isGameKey(e.code) && G.state !== 'boot') e.preventDefault();
+}
 window.addEventListener('keydown', e => {
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) || Object.values(KEYBINDINGS).some(v => v.includes(e.code) && /^(Space|Arrow|Tab)/.test(e.code))) e.preventDefault();
+  guardKey(e);
   if (e.repeat) { keys[e.code] = true; return; }
   keys[e.code] = true;
+  if (typeof KeyGuide !== 'undefined' && KeyGuide.on && G.state === 'playing') { KeyGuide.hide(); return; }   // any key dismisses the key guide
   onKey(e.code);
 });
-window.addEventListener('keyup', e => { keys[e.code] = false; });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (G.state === 'playing') setState('paused'); });
+window.addEventListener('keyup', e => { guardKey(e); keys[e.code] = false; });
+function releaseAllKeys() { for (const k in keys) keys[k] = false; input.left = input.right = input.up = input.down = false; }
+window.addEventListener('blur', () => { releaseAllKeys(); if (G.state === 'playing') setState('paused'); });   // ALT+TAB etc: nothing stays held
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllKeys(); });
 // Tap/click on the console screen = skip / start (buttons inside the screen handle themselves)
 document.getElementById('screen').addEventListener('pointerdown', e => { if (e.target.closest('button') || e.target.closest('.scrollable')) return; onClick(); });
 // On-device console buttons: D-pad -> arrows, A -> Space (flap), B -> context (headbutt near a crow / fire in a mech / dash),
@@ -1596,7 +1643,7 @@ document.querySelectorAll('.modeBtn').forEach(b => b.addEventListener('click', e
 
 /** Tutorial text tokens -> the right control names for the chosen mode. */
 const CONTROL_NAMES = {
-  get computer() { return { FLAP: keysFor('flap'), DASH: keysFor('dash', 2), HB: keysFor('headbutt', 1), FIRE: keysFor('fire', 1), STEER: pairKeys('left', 'right'), UP: keysFor('up', 2), DOWN: keysFor('down', 2), FWD: keysFor('up', 2), BACK: keysFor('down', 2) }; },
+  get computer() { return { FLAP: keysFor('flap'), DASH: keysFor('dash', 2), HB: keysFor('headbutt', 2), FIRE: keysFor('fire', 2), STEER: pairKeys('left', 'right'), UP: keysFor('up', 2), DOWN: keysFor('down', 2), FWD: keysFor('up', 2), BACK: keysFor('down', 2) }; },
   mobile:   { FLAP: 'FLAP', DASH: 'DASH', HB: 'HEADBUTT', FIRE: 'FIRE', STEER: 'D-pad LEFT/RIGHT', UP: 'D-pad UP', DOWN: 'D-pad DOWN', FWD: 'D-pad UP', BACK: 'D-pad DOWN' },
 };
 /** Which control names to show: touch buttons (MOBILE) or the keyboard (COMPUTER, from KEYBINDINGS). */
@@ -2725,10 +2772,11 @@ function setState(next) {
   document.body.classList.toggle('cut', next === 'cutscene');
   switch (next) {
     case 'intro':
-      showScreen(null); Intro.start(performance.now()); $('skipHint').style.display = 'block';
+      showScreen(null); Intro.start(performance.now()); $('skipHint').style.display = 'block'; if (G.mode !== 'mobile') $('skipHint').textContent = 'Press any key to skip';
       Audio.playMusic('intro', 1.0); break;
     case 'title':
       showScreen('titleScreen'); Intro.show(true); Intro.setMood(1); $('storyLine').style.opacity = 0; $('skipHint').style.display = 'none';
+      if (G.mode !== 'mobile') $('titleHint').textContent = `${keysFor('flap', 1)} / ENTER to play · ${keysFor('levelSelect', 1)} = level select`;
       $('titlePoints').innerHTML = Save.data.points ? icon('coin') + Save.data.points + ' points banked' : '';
       if (prev !== 'intro') Audio.playMusic('intro', 1.0);
       break;
@@ -2739,7 +2787,10 @@ function setState(next) {
       showScreen(null); Intro.show(false); $('skipHint').style.display = 'none';
       if (prev === 'paused') break;
       if (prev !== 'cutscene') startLevel();
-      beginPlay(); break;
+      beginPlay();
+      if (DEBUG.zone > 0 && typeof CodeMode !== 'undefined') { const n = DEBUG.zone; DEBUG.zone = 0; for (let i = 0; i < n; i++) CodeMode.skip(); }
+      else if (prev !== 'dead' && G.mode !== 'mobile' && !DEBUG.autoplay) KeyGuide.show();   // computer mode: short key guide at the start of the level
+      break;
     case 'paused': showScreen('pauseScreen'); $('pauseHelp').innerHTML = controlsHelp(); break;
     case 'dead': showScreen('deadScreen'); Audio.setMachine(false); Audio.sirenOff(); Audio.alarmBedOff(); Audio.playMusic(null, 1.5); break;
     case 'complete':
@@ -2753,7 +2804,7 @@ function setState(next) {
 /** Key hint built from KEYBINDINGS (COMPUTER mode). */
 function keyHintHTML() {
   return `<b>${keysFor('flap')}</b> flap · <b>${pairKeys('left', 'right')}</b> steer · <b>${pairKeys('up', 'down')}</b> tilt / dive<br>` +
-    `<b>${keysFor('dash', 2)}</b> dash · <b>${keysFor('headbutt', 1)}</b> headbutt · <b>${keysFor('fire', 1)}</b> fire · <b>${keysFor('pause', 1)}</b> pause · <b>${keysFor('mute', 1)}</b> mute`;
+    `<b>${keysFor('dash', 2)}</b> dash · <b>${keysFor('headbutt', 2)}</b> headbutt / fire · <b>${keysFor('pause', 1)}</b> pause · <b>${keysFor('mute', 1)}</b> mute`;
 }
 $('controls').innerHTML = keyHintHTML();
 function controlsHelp() {
@@ -2761,6 +2812,23 @@ function controlsHelp() {
     ? 'D-pad = steer / up / down · FLAP = fly up · DASH = burst<br>HEADBUTT appears next to crows · FIRE appears in a mech'
     : keyHintHTML().replace(/<\/?b>/g, '');
 }
+/* v4.9 KEY GUIDE (computer mode): short panel at the start of the level, ~4.5 s or any key; the game waits underneath */
+const KeyGuide = {
+  on: false, t: 0, LEN: 4.5,
+  show() { this.on = true; this.t = this.LEN; $('keyGuide').classList.add('on'); $('kgFill').style.width = '100%'; },
+  hide() { if (!this.on) return; this.on = false; this.t = 0; $('keyGuide').classList.remove('on'); Audio.play('ui'); },
+  step(dt) { this.t -= dt; $('kgFill').style.width = Math.max(0, this.t / this.LEN * 100).toFixed(1) + '%'; if (this.t <= 0) this.hide(); },
+};
+/* v4.9 computer mode HUD layout: keep the top-left / top-right pills below the tutorial banner when it wraps to 2 lines */
+(function hudLayout() {
+  if (G.mode !== 'mobile' && G.state === 'playing') {
+    const v = $('view'), tb = $('tutBanner'), vr = v.getBoundingClientRect();
+    let shift = 0;
+    if (getComputedStyle(tb).display !== 'none' && +getComputedStyle(tb).opacity > 0.05) { const r = tb.getBoundingClientRect(); shift = Math.max(0, Math.round(r.bottom - vr.top + 6 - vr.height * 0.07)); }
+    if (shift !== hudLayout.s) { hudLayout.s = shift; v.style.setProperty('--hudShift', shift + 'px'); }
+  }
+  requestAnimationFrame(hudLayout);
+})();
 function startFromMenu() { if (DEBUG.skipIntro) setState('playing'); else setState('cutscene'); }
 function onKey(code) {
   if (typeof CodeMode !== 'undefined' && CodeMode.key(code)) return;
@@ -3017,6 +3085,7 @@ function step(dt) {
     if (G.dyingT > 1.3) { if (P.lives > 0) respawn(); else setState('dead'); }
     return;
   }
+  if (KeyGuide.on) { KeyGuide.step(dt); return; }   // v4.9 computer-mode key guide: play starts when it closes
   G.levelTime += dt;
   Audio.zone(zoneTrack());
   if (DEBUG.autoplay) autopilot(dt); else readKeyboard();
@@ -3072,7 +3141,9 @@ function stepCommon(dt) {
   if (input.headbutt || (!DEBUG.autoplay && held('headbutt'))) P.hbBuf = Math.max(P.hbBuf || 0, 0.35);
   P.hbBuf = Math.max(0, (P.hbBuf || 0) - dt); P.hbCd = Math.max(0, (P.hbCd || 0) - dt);
   if (P.hbBuf > 0 && G.hbTarget && P.hbCd <= 0) { if (G.sec === 'sky') Sky.headbutt(G.hbTarget); else if (G.sec === 'field') Hangar.headbutt(G.hbTarget); else doHeadbutt(G.hbTarget); P.hbBuf = 0; P.hbCd = 0.35; }
-  const wantFire = input.fire || fireHeld();
+  let wantFire = input.fire || fireHeld();
+  // v4.9 COMPUTER mode: CTRL/ALT is one contextual key — a crow right in front gets the HEADBUTT, otherwise the machine FIRES
+  if (G.mode !== 'mobile' && !DEBUG.autoplay && G.hbTarget && (input.headbutt || held('headbutt'))) wantFire = false;
   if (P.machineT > 0 && wantFire && P.fireCd <= 0 && G.sec !== 'run') {   // no shooting in the lockdown escape
     if (G.free) Free.fire(); else fireBullet(); P.fireCd = CFG.MACHINE_FIRE_COOLDOWN; }
   input.flap = input.dash = input.fire = input.headbutt = false;
