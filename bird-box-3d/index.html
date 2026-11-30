@@ -436,6 +436,43 @@
      background:rgba(20,24,32,.45);color:#e8ecf2;border:none;box-shadow:none;border-radius:6px;transition:opacity 1.2s}
   #view #controls b{color:#fff}
 </style>
+<style>
+  /* v4.6 sky hunt HUD */
+  #objective{position:absolute;left:1.5cqw;top:7cqh;z-index:6;display:none;align-items:center;gap:.45em;max-width:46cqw;font:800 clamp(9px,1.7cqw,15px)/1.25 "Inter","Segoe UI",sans-serif;color:#1d2733;background:rgba(255,255,255,.88);border:1px solid rgba(47,143,87,.45);border-left:4px solid #2f8f57;border-radius:6px;padding:.45cqh .9cqw;box-shadow:0 3px 10px rgba(16,24,40,.15)}
+  #objective.on{display:inline-flex}#objective i{color:#2f8f57;flex:0 0 auto}
+  #swarmTag{position:absolute;left:1.5cqw;top:calc(7cqh + clamp(22px,4.6cqh,40px));z-index:6;display:none;align-items:center;gap:.4em;font:900 clamp(9px,1.7cqw,15px) "Inter","Segoe UI",sans-serif;color:#fff;background:rgba(192,40,52,.88);border-radius:999px;padding:.35cqh 1cqw;animation:swarmPulse 1s ease-in-out infinite}
+  #swarmTag.on{display:inline-flex}
+  @keyframes swarmPulse{50%{background:rgba(150,20,30,.92)}}
+  #compass{position:absolute;right:1.5cqw;bottom:calc(clamp(22px,8cqh,48px) + 8px);z-index:6;display:none;flex-direction:column;align-items:center;gap:1px;width:clamp(38px,6.5cqw,62px);pointer-events:none}
+  #compass.on{display:flex}
+  #compass svg{width:100%;height:auto;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
+  #compass .ring{fill:rgba(255,255,255,.18);stroke:#fff;stroke-width:2}
+  #compass .tick{stroke:rgba(255,255,255,.8);stroke-width:1.6;stroke-linecap:round}
+  #compass .ndl{fill:#fff;stroke:rgba(0,0,0,.25);stroke-width:.6}
+  #compass .hub{fill:#fff}
+  #compass .stat{stroke:#fff;stroke-width:1.4;opacity:0}
+  #compass.static .stat{animation:cmpStatic .12s steps(2) infinite}
+  #compass.static .ring{stroke-dasharray:3 2}
+  @keyframes cmpStatic{0%{opacity:.85;transform:translateX(-1px)}100%{opacity:.25;transform:translateX(1px)}}
+  #compass .lbl{font:800 clamp(7px,1.1cqw,10px) "Inter","Segoe UI",sans-serif;letter-spacing:.14em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  #bottomBar #chargeGrp{display:none}#bottomBar #chargeGrp.on{display:flex}
+  #chargeBar{width:10cqw}
+  #chargeFill{height:100%;width:0;background:#2f8f57;transition:width .15s}
+  #chargeGrp.active #chargeFill{background:linear-gradient(90deg,#2f8f57,#7dffb0);animation:chgPulse .5s ease-in-out infinite}
+  @keyframes chgPulse{50%{filter:brightness(1.4)}}
+  #bottomBar .hi.ch{color:#2f8f57}
+  @container (min-width: 601px) { #bottomBar:has(#chargeGrp.on) #healthBar{width:11cqw!important}#bottomBar:has(#chargeGrp.on) #staminaBar{width:10cqw!important}#bottomBar:has(#chargeGrp.on) #machineBar{width:8cqw!important} }
+  body.mobile #chargeBar{width:8cqw}
+  @container (min-width: 601px) { #bottomBar:has(#chargeGrp.on):has(#machineGrp.on){gap:1.4cqw} #bottomBar:has(#chargeGrp.on):has(#machineGrp.on) #healthBar{width:8cqw!important}#bottomBar:has(#chargeGrp.on):has(#machineGrp.on) #staminaBar{width:7cqw!important}#bottomBar:has(#chargeGrp.on):has(#machineGrp.on) #machineBar{width:6cqw!important}#bottomBar:has(#chargeGrp.on):has(#machineGrp.on) #chargeBar{width:8cqw!important} }
+  #mist{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,.75),rgba(240,246,255,.95))}
+  #tbc{position:absolute;inset:0;z-index:16;display:flex;align-items:center;justify-content:center;background:#000;opacity:0;pointer-events:none;transition:opacity 1.3s ease}
+  #tbc.on{opacity:1}
+  #tbc div{font:900 clamp(16px,5.2cqw,58px) "Inter","Segoe UI",sans-serif;letter-spacing:.22em;color:#fff;text-shadow:0 0 18px rgba(63,240,255,.5);opacity:0;transform:translateY(8px);transition:opacity 1s ease .9s,transform 1.6s ease .9s}
+  #tbc.on div{opacity:1;transform:none}
+  body.cine #hud{opacity:0;transition:opacity .5s}
+  #tutBanner.hunt{border-left-color:#2f8f57}#tutBanner.hunt .tag{color:#2f8f57}
+  #tutBanner.swarm{border-left-color:#c0474a}#tutBanner.swarm .tag{color:#c0474a}
+</style>
 </head>
 <body>
 <!-- ===== Handheld console (HTML/CSS). The game renders inside #screen. ===== -->
@@ -484,7 +521,7 @@
       </div>
       <div id="completeScreen" class="screen dim">
         <div class="big sm">LEVEL 1 COMPLETE</div>
-        <div class="sub">You escaped! The KILL CODE DRIVE is through the teleporter.</div>
+        <div class="sub">You escaped CrowTech airspace with the KILL CODE DRIVE!</div>
         <div id="tally"></div>
         <div class="row" id="completeBtns"><button class="ui primary" id="toLevels">LEVEL SELECT<i data-ic="next"></i></button><button class="ui" id="replayBtn"><i data-ic="retry"></i>REPLAY LEVEL 1</button></div>
       </div>
@@ -506,6 +543,9 @@
         <div id="sysMsg"></div>
         <div id="hbPrompt"></div>
         <div id="mechTag"><i data-ic="fire"></i>MECH · FIRE READY</div>
+        <div id="objective"><i data-ic="battery"></i><span id="objTxt">Find a charger for your battery unit</span></div>
+        <div id="swarmTag"><i data-ic="headbutt"></i><span>SWARM: 0</span></div>
+        <div id="compass" title="SIGNAL"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="ring"/><path d="M20 4v3M20 33v3M4 20h3M33 20h3" class="tick"/><g id="cmpNeedle"><path d="M20 6.5l4.2 14.5-4.2-2.6-4.2 2.6z" class="ndl"/></g><circle cx="20" cy="20" r="2.2" class="hub"/><g class="stat"><path d="M9 15h5M17 13h8M27 17h4M10 22h7M21 24h9M13 28h6"/></g></svg><span class="lbl">SIGNAL</span></div>
         <div id="powerFlash">MECH HIJACKED!</div>
         <div id="stuckBox"><div class="t1">GET UP!</div><div class="num" id="stuckNum">10</div><div class="t2"><i data-ic="flap"></i><span class="mashTxt">MASH FLAP</span></div><div class="bar"><div id="stuckFill"></div></div></div>
         <div id="vignette"></div>
@@ -520,10 +560,13 @@
           <div class="grp"><i data-ic="lives" class="hi lv"></i><span class="label">LIVES</span><span id="lives"></span></div>
           <div class="grp"><i data-ic="flap" class="hi fl"></i><span class="label">FLAP</span><span id="flapPips"></span></div>
           <div class="grp"><i data-ic="bolt" class="hi st"></i><span class="label">STAMINA</span><div class="bar" id="staminaBar"><div id="staminaFill"></div></div></div>
+          <div class="grp" id="chargeGrp"><i data-ic="battery" class="hi ch"></i><span class="label">CHARGE</span><div class="bar" id="chargeBar"><div id="chargeFill"></div></div></div>
           <div class="grp" id="machineGrp"><i data-ic="mech" class="hi mc"></i><span class="label">MECH</span><div class="bar" id="machineBar"><div id="machineFill"></div></div></div>
         </div>
       </div>
       <div id="whiteFlash"></div>
+      <div id="mist"></div>
+      <div id="tbc"><div>TO BE CONTINUED...</div></div>
      </div>
      <!-- MOBILE mode: big multi-touch buttons directly under the stat bar -->
      <div id="touchPanel">
@@ -617,6 +660,8 @@ const ICON_PATHS = {
   coin:    '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/>',
   bag:     '<path d="M5 8.5h14l-1.2 11.5H6.2z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/>',
   lock:    '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 017 0v3"/>',
+  battery: '<rect x="3" y="7.5" width="16" height="9" rx="1.6"/><path d="M21 10.5v3"/><path d="M10.5 9.2l-2 3.3h3.6l-2 3.3"/>',
+  signal:  '<circle cx="12" cy="12" r="9"/><path d="M12 5l2.6 8-2.6-1.6-2.6 1.6z"/>',
   heart:   '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/>',
   bolt:    '<path d="M13.5 2.5L5.5 13.5h6l-1 8 8-11h-6z"/>',
   regen:   '<path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.5 4v4.5H15"/>',
@@ -647,7 +692,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.5 (2026-11-30)';
+const VERSION = 'BirdBox3D v4.6 (2026-11-30)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -861,12 +906,19 @@ const TUTS = {   // obstacle/event tutorials (lead = distance ahead at which the
   mechOff:   { kind: 'tip', text: 'Mech powered down. Headbutt more crows to get another!' },
   crowDownLocked: { kind: 'tut', text: 'Crow down! Their MECHS stay locked until the end of the facility — keep going.' },
   mechUnlock: { kind: 'tut', text: 'END SECTION: crow mechs are UNLOCKED — headbutted crows now drop them!' },
-  pixel:     { kind: 'story', text: 'DIGITIZED! Tap {FLAP} to fly through the pipes. Reach the EXIT machine!' },
+  pixel:     { kind: 'story', text: 'DIGITIZED! Tap {FLAP} to fly through the gaps in the CODE WALLS. Reach the EXIT machine!' },
   room:      { kind: 'tut', text: 'FREE FLIGHT! {FWD} = fly forward, {STEER} = turn, {BACK} = brake. Keep FLAPPING to stay up.' },
   roomMech:  { kind: 'tut', text: 'A CROW MECH on the pad! Fly over and grab it (its thrusters make flapping free).' },
   roomFire:  { kind: 'tut', text: 'Fly UNDER the cracked SKYLIGHT and press {FIRE} to blast through the roof!' },
   roomBreak: { kind: 'story', text: 'ROOF BREACHED! FLAP straight up through the hole — get outside!' },
-  outdoor:   { kind: 'story', text: 'OUTSIDE! Fly to the green EXTRACTION RING to finish Level 1.' },
+  sky:       { kind: 'story', text: 'OUTSIDE — next to the CROW SKY CITY. Your battery unit is nearly flat… stay out of the crow searchlights!' },
+  skyObjective: { kind: 'hunt', text: 'OBJECTIVE: Find a charger for your battery unit. The SIGNAL compass (bottom right) points roughly the right way — it gets faster when you are close.' },
+  skySpotted: { kind: 'swarm', text: 'SPOTTED! A SWARM is coming. Take them out: HEADBUTT ({HB}), DASH ({DASH}) through them — or hide in a cloud.' },
+  skyCharge: { kind: 'hunt', text: 'CHARGING! Stay on the pad until the CHARGE bar is full — the swarms will get worse!' },
+  skyCharged: { kind: 'story', text: 'BATTERY UNIT 100%! Firing up the bird machine…' },
+  skyCitizen: { kind: 'tip', text: 'CROW CITIZENS (scarves, no armor) are harmless — but if one STARES at you too long it shouts for the soldiers. Fly past fast or hide behind a building or cloud.' },
+  skyHint:   { kind: 'tip', text: 'Lost? Follow the SIGNAL compass. It wobbles, but it blinks faster as you get closer to the charger.' },
+  skyLow:    { kind: 'tip', text: 'Too low! The updraft over the cloud sea throws you back up.' },
   noStam:    { kind: 'tip', text: 'OUT OF STAMINA — you can\'t flap and you\'ll drop! Ease off for a moment to refill.' },
   grounded:  { kind: 'warn', text: 'You hit the floor and you\'re STUCK! MASH {FLAP} to get back up before the countdown ends!' },
   swarmed:   { kind: 'warn', text: 'CONTAINMENT DRONES grabbed you on the floor! Keep flapping to stay off the ground.' },
@@ -938,6 +990,8 @@ const Audio = (() => {
   let intensity = 0;        // 0..1 (crow combat makes the music heavier)
   let machine = false;      // bird-machine mode: heaviest music layer
   let schedTimer = null;
+  let skyTension = false;   // sky hunt: swarm engaged -> busier beat
+  let curTrack = null;
 
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -1086,6 +1140,90 @@ const Audio = (() => {
         if (s16 === 6 || s16 === 14) snare(tr.gain, t, 0.2);
       }
     });
+
+    // ===== v4.6 per-zone tracks (all procedural) =====
+    // LOCKDOWN RUSH (end section of the facility): intense, 160 BPM, E minor
+    const rushProg = [[52, 55, 59], [48, 52, 55], [50, 54, 57], [47, 51, 54]];
+    const rushArp = [0, 1, 2, 1, 0, 2, 1, 2];
+    tracks.rush = makeTrack(160, (st, t, tr) => {
+      const bar = Math.floor(st / 16) % 4, s16 = st % 16, ch = rushProg[bar], root = ch[0], beat = 60 / 160, phrase = Math.floor(st / 64) % 2;
+      if (s16 % 4 === 0) kick(tr.gain, t, 1);
+      if (s16 === 10 || (bar === 3 && s16 === 14)) kick(tr.gain, t, 0.6);
+      if (s16 === 4 || s16 === 12) snare(tr.gain, t, 0.5);
+      if (bar === 3 && s16 >= 12) snare(tr.gain, t, 0.18 + (s16 - 12) * 0.06);
+      hat(tr.gain, t, s16 % 4 === 2 ? 0.11 : 0.05, s16 % 4 === 2);
+      tone(tr.gain, 'sawtooth', mtof(root - 24 + (s16 % 2 ? 12 : 0)), t, beat / 4 * 0.9, 0.15, { filter: { freq: 1400, to: 220, time: 0.1, q: 7 }, release: 0.02 });
+      if ([0, 3, 6, 10, 12].includes(s16)) ch.forEach(n => tone(tr.gain, 'sawtooth', mtof(n + 12), t, beat * 0.22, 0.03, { filter: { freq: 3200 } }));
+      if (phrase === 1 || bar >= 2) tone(tr.gain, 'square', mtof(ch[rushArp[s16 % 8]] + 24), t, beat * 0.2, 0.03, { send: delay, filter: { freq: 4200 } });
+      if (s16 === 0 && bar === 3) noise(tr.gain, t, beat * 4, 0.12, 'bandpass', 400, { to: 7000, q: 2 });   // riser into the next phrase
+      if (machine && s16 % 4 === 2) tone(tr.gain, 'square', mtof(root - 12), t, beat * 0.2, 0.06, { filter: { freq: 1200 } });
+    });
+    // HANGAR / BATTLE (quiet hall + giant room): fun battle groove, 128 BPM, D minor — same family as the facility track
+    const hanProg = [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]];
+    const hanMel = [[74, R, 77, R, 76, 74, R, 72, 74, R, R, 69, R, 72, R, R], [70, R, 74, R, 77, R, 74, R, 72, R, 70, R, 69, R, R, R],
+      [72, R, 76, R, 79, R, 76, 77, R, 76, R, 72, R, 74, R, R], [73, R, 76, R, 79, R, 81, R, 79, R, 76, R, 73, R, 69, R]];
+    tracks.hangar = makeTrack(128, (st, t, tr) => {
+      const bar = Math.floor(st / 16) % 4, s16 = st % 16, ch = hanProg[bar], root = ch[0], beat = 60 / 128, cyc = Math.floor(st / 64) % 2;
+      if (s16 % 4 === 0) kick(tr.gain, t, 0.85);
+      if (s16 === 4 || s16 === 12) { snare(tr.gain, t, 0.3); noise(tr.gain, t + 0.012, 0.09, 0.22, 'bandpass', 1200, { q: 1.5 }); }   // clap
+      if (s16 % 2 === 1) hat(tr.gain, t, 0.06);
+      const bp = [0, 12, 0, 12, 0, 12, 7, 12, 0, 12, 0, 12, 3, 12, 7, 5];
+      tone(tr.gain, 'square', mtof(root - 24 + bp[s16]), t, beat / 4 * 0.8, 0.1, { filter: { freq: 1100, to: 300, time: 0.1, q: 4 } });
+      if (s16 === 0) ch.forEach(n => tone(tr.gain, 'sawtooth', mtof(n), t, beat * 4, 0.02, { attack: 0.2, release: 0.5, detune: 7, filter: { freq: 1300 } }));
+      const n = hanMel[bar][s16];
+      if (cyc === 1 && n > 0) tone(tr.gain, 'square', mtof(n), t, beat * 0.4, 0.05, { send: delay, filter: { freq: 3800 } });
+      if (cyc === 0 && s16 % 2 === 0) tone(tr.gain, 'triangle', mtof(ch[(s16 >> 1) % 3] + 24), t, beat * 0.2, 0.035, { send: delay });
+      if (machine) { if (s16 % 4 === 2) ch.forEach(m => tone(tr.gain, 'sawtooth', mtof(m + 12), t, beat * 0.2, 0.03, { filter: { freq: 3000 } })); if (s16 === 6 || s16 === 14) snare(tr.gain, t, 0.15); }
+    });
+    // DIGITAL ZONE: electronic "whoa" synth — sliding wah leads, four-on-the-floor, sparkly arps. 118 BPM, F# minor
+    const digProg = [[54, 57, 61], [50, 54, 57], [52, 56, 59], [49, 52, 56]];
+    tracks.digital = makeTrack(118, (st, t, tr) => {
+      const bar = Math.floor(st / 16) % 4, s16 = st % 16, ch = digProg[bar], root = ch[0], beat = 60 / 118;
+      if (s16 % 4 === 0) kick(tr.gain, t, 0.8);
+      if (s16 % 4 === 2) hat(tr.gain, t, 0.09, true);
+      if (s16 === 4 || s16 === 12) noise(tr.gain, t, 0.12, 0.2, 'bandpass', 2600, { q: 2 });
+      // offbeat sub bass
+      if (s16 % 4 === 2) tone(tr.gain, 'sawtooth', mtof(root - 24), t, beat * 0.45, 0.13, { filter: { freq: 500, to: 120, time: 0.2, q: 3 } });
+      // "WHOA" lead: each note slides up a fourth into the pitch with a wah filter opening and closing
+      const wh = [[0, 7], [6, 10], [8, 12], [12, 14]];
+      for (const [at, idx] of wh) if (s16 === at) {
+        const n = ch[(idx + bar) % 3] + 12 + (at === 12 ? 12 : 0);
+        tone(tr.gain, 'sawtooth', mtof(n - 5), t, beat * 0.9, 0.06, { slideTo: mtof(n), slideTime: 0.18, filter: { freq: 300, to: 3400, time: beat * 0.5, q: 9 }, send: delay, release: 0.2 });
+        tone(tr.gain, 'sawtooth', mtof(n - 5), t, beat * 0.9, 0.05, { slideTo: mtof(n), slideTime: 0.18, detune: 12, filter: { freq: 300, to: 3000, time: beat * 0.5, q: 9 }, release: 0.2 });
+      }
+      tone(tr.gain, 'square', mtof(ch[s16 % 3] + 36 - (s16 % 8 > 3 ? 12 : 0)), t, beat * 0.12, 0.02, { filter: { freq: 6000 } });
+      if (s16 === 0) ch.forEach(n => tone(tr.gain, 'sine', mtof(n + 12), t, beat * 4, 0.025, { attack: 0.4, release: 1 }));
+    });
+    // SKY HUNT: quiet, subtle electronic beat — a tech-corrupted, rundown Birdtopia. Intensifies while swarms engage.
+    const skyProg = [[57, 60, 64, 67], [53, 57, 60, 64], [55, 58, 62, 65], [52, 55, 59, 62]];
+    tracks.sky = makeTrack(84, (st, t, tr) => {
+      const bar = Math.floor(st / 16) % 4, s16 = st % 16, ch = skyProg[bar], root = ch[0], beat = 60 / 84, T = skyTension;
+      if (s16 === 0 || s16 === 10 || (T && s16 % 4 === 0)) kick(tr.gain, t, T ? 0.55 : 0.35);
+      if (s16 === 8) noise(tr.gain, t, 0.05, T ? 0.16 : 0.09, 'highpass', 3500);   // rim tick
+      if (s16 % 4 === 2 || (T && s16 % 2 === 1)) hat(tr.gain, t, T ? 0.05 : 0.025);
+      if (s16 === 0) tone(tr.gain, 'sine', mtof(root - 24), t, beat * 3.6, 0.16, { attack: 0.05, release: 0.8 });
+      if (T && s16 % 2 === 0) tone(tr.gain, 'sawtooth', mtof(root - 12 + (s16 % 8 === 6 ? 3 : 0)), t, beat * 0.22, 0.05, { filter: { freq: 700, to: 200, time: 0.12, q: 5 } });
+      // worn-out electric piano: slightly detuned, a little out of tune each time (corrupted)
+      if (s16 === 0 || s16 === 6 || s16 === 11) ch.forEach((n, i) => tone(tr.gain, 'triangle', mtof(n), t + i * 0.012, beat * 1.4, 0.022, { detune: (Math.random() - 0.5) * 30, release: 0.6, send: delay }));
+      // data glitches: tiny random blips + a dropout crackle now and then
+      if (Math.random() < 0.08) tone(tr.gain, 'square', 1800 + Math.random() * 2400, t + Math.random() * 0.05, 0.03, 0.012);
+      if (s16 === 14 && bar === 3) noise(tr.gain, t, 0.25, 0.05, 'bandpass', 900, { to: 200, q: 6 });
+      if (T && (s16 === 3 || s16 === 11)) tone(tr.gain, 'square', mtof(ch[3] + 12), t, beat * 0.15, 0.025, { filter: { freq: 2400 } });
+    });
+    // FLY-OFF: cool, triumphant cliffhanger. 100 BPM, C major lift ending on an unresolved sus chord
+    const flyProg = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60], [53, 57, 60], [55, 60, 62]];
+    const flyMel = [72, 74, 76, 79, 81, 79, 84, 86];
+    tracks.flyoff = makeTrack(100, (st, t, tr) => {
+      const bar = Math.min(5, Math.floor(st / 16)), s16 = st % 16, ch = flyProg[bar], beat = 60 / 100;
+      if (st >= 96) return;
+      if (s16 === 0) { ch.forEach(n => { tone(tr.gain, 'sawtooth', mtof(n), t, beat * 4, 0.035, { attack: 0.08, release: 0.9, detune: -9, filter: { freq: 2400 } }); tone(tr.gain, 'sawtooth', mtof(n + 12), t, beat * 4, 0.025, { attack: 0.08, release: 0.9, detune: 9, filter: { freq: 2600 } }); });
+        tone(tr.gain, 'triangle', mtof(ch[0] - 24), t, beat * 4, 0.22, { release: 1 }); kick(tr.gain, t, 0.9); noise(tr.gain, t, beat * 2, 0.08, 'highpass', 6000); }
+      if (s16 === 8 || (bar >= 2 && s16 === 12)) kick(tr.gain, t, 0.6);
+      if (s16 % 4 === 2) tone(tr.gain, 'triangle', mtof(ch[0] - 12), t, beat * 0.3, 0.06);   // tom pulse
+      if (s16 === 0 || s16 === 8) { const n = flyMel[Math.min(7, bar * 2 + (s16 ? 1 : 0))]; tone(tr.gain, 'square', mtof(n), t, beat * 1.9, 0.06, { send: delay, filter: { freq: 4200 }, release: 0.5 }); tone(tr.gain, 'sawtooth', mtof(n), t, beat * 1.9, 0.03, { detune: 10, send: delay, filter: { freq: 3000 }, release: 0.5 }); }
+      if (bar >= 3 && s16 % 2 === 1) tone(tr.gain, 'square', mtof(ch[(s16 >> 1) % 3] + 24), t, beat * 0.12, 0.022, { send: delay });
+      if (bar === 5 && s16 === 0) noise(tr.gain, t, beat * 4, 0.14, 'bandpass', 300, { to: 8000, q: 2 });   // cliffhanger riser
+    });
   }
   function makeTrack(bpm, playStep) {
     const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(musicBus);
@@ -1106,6 +1244,7 @@ const Audio = (() => {
   }
   /** Crossfade to a named track (or null to fade everything out). */
   function playMusic(name, fade = 1.5) {
+    curTrack = name;
     if (!ctx) return;
     const now = ctx.currentTime;
     for (const k in tracks) {
@@ -1202,12 +1341,46 @@ const Audio = (() => {
     coin() { const t = ctx.currentTime; tone(sfxBus, 'square', 988, t, 0.08, 0.08); tone(sfxBus, 'square', 1319, t + 0.08, 0.3, 0.08); },
     buy() { const t = ctx.currentTime; [0, 4, 7, 12].forEach((n, i) => tone(sfxBus, 'square', mtof(76 + n), t + i * 0.06, 0.1, 0.07)); noise(sfxBus, t, 0.2, 0.1, 'highpass', 6000); },
     ui() { const t = ctx.currentTime; tone(sfxBus, 'square', 880, t, 0.08, 0.07); tone(sfxBus, 'square', 1320, t + 0.06, 0.1, 0.07); },
+    // ---- v4.6 creature voices (procedural): crow squawks when crows get hurt, bird squawks/chirps for the player
+    crowSquawk() {   // harsh "CAW-aw"
+      const t = ctx.currentTime; if (t - (lastCaw || -9) < 0.08) return; lastCaw = t;
+      for (const [o, f, d] of [[0, 900, 0.17], [0.15, 760, 0.12]]) {
+        tone(sfxBus, 'sawtooth', f, t + o, d, 0.16, { slideTo: f * 0.55, filter: { type: 'bandpass', freq: 1500, q: 3 } });
+        tone(sfxBus, 'square', f * 1.5, t + o, d * 0.8, 0.05, { slideTo: f * 0.7, filter: { type: 'bandpass', freq: 2400, q: 4 } });
+        noise(sfxBus, t + o, d * 0.7, 0.18, 'bandpass', 2000, { q: 2 });
+      }
+    },
+    crowCaw() {   // lower alert call when a crow spots you
+      const t = ctx.currentTime; if (t - (lastCall || -9) < 0.4) return; lastCall = t;
+      tone(sfxBus, 'sawtooth', 620, t, 0.28, 0.1, { slideTo: 380, filter: { type: 'bandpass', freq: 1100, q: 3 } });
+      noise(sfxBus, t, 0.2, 0.1, 'bandpass', 1500, { q: 2 });
+    },
+    birdSquawk() {   // the player bird gets hit: high indignant SQUAWK
+      const t = ctx.currentTime; if (t - (lastSquawk || -9) < 0.25) return; lastSquawk = t;
+      tone(sfxBus, 'square', 1500, t, 0.16, 0.09, { slideTo: 2300, slideTime: 0.05, filter: { type: 'bandpass', freq: 2200, q: 2 } });
+      tone(sfxBus, 'square', 2300, t + 0.06, 0.14, 0.07, { slideTo: 1100, filter: { type: 'bandpass', freq: 1900, q: 2 } });
+      noise(sfxBus, t, 0.08, 0.08, 'bandpass', 3000, { q: 3 });
+    },
+    citizenCall() {   // crow citizen shouting "THERE HE IS!": three formant-filtered voiced syllables + a squawk tail
+      const t = ctx.currentTime;
+      const syl = (o, f0, f1, d, form, amp) => { tone(sfxBus, 'sawtooth', f0, t + o, d, amp, { slideTo: f1, filter: { type: 'bandpass', freq: form, q: 4 } }); tone(sfxBus, 'square', f0 * 2, t + o, d * 0.9, amp * 0.3, { slideTo: f1 * 2, filter: { type: 'bandpass', freq: form * 2.4, q: 5 } }); };
+      noise(sfxBus, t, 0.06, 0.12, 'highpass', 3500);              // "th"
+      syl(0.04, 330, 300, 0.2, 650, 0.14);                          // "THERE"
+      syl(0.27, 360, 380, 0.1, 500, 0.11);                          // "he"
+      syl(0.39, 400, 560, 0.24, 800, 0.16);                         // "IS" (rising, excited)
+      noise(sfxBus, t + 0.58, 0.16, 0.14, 'highpass', 4500);        // "-sss"
+      tone(sfxBus, 'sawtooth', 820, t + 0.8, 0.2, 0.12, { slideTo: 480, filter: { type: 'bandpass', freq: 1400, q: 3 } });   // caw!
+    },
+    birdChirp() {   // dash / flapping hard: quick double chirp
+      const t = ctx.currentTime; if (t - (lastChirp || -9) < 0.35) return; lastChirp = t;
+      tone(sfxBus, 'sine', 2300, t, 0.06, 0.08, { slideTo: 3300 }); tone(sfxBus, 'sine', 2600, t + 0.08, 0.07, 0.07, { slideTo: 3600 });
+    },
   };
   function play(name) { if (ctx && !muted && sfx[name]) sfx[name](); }
 
 
   // ---- lockdown siren (two-tone wail; LFO-swept saw through a band-pass) ----
-  let siren = null, lastAlarm = -99;
+  let siren = null, lastAlarm = -99, lastCaw = -9, lastCall = -9, lastSquawk = -9, lastChirp = -9;
   // ---- gameplay ALARM BED: a quiet, low-passed rounded "whoop" every 6-10 s over a soft pulsing drone (~-20 dB under the music) ----
   let bg = null;
   function alarmBedOn() {
@@ -1270,6 +1443,10 @@ const Audio = (() => {
     get muted() { return muted; },
     setIntensity(v) { intensity = clamp(v, 0, 1); },
     setMachine(on) { machine = !!on; },
+    setSkyTension(on) { skyTension = !!on; },
+    /** Zone music: crossfade only when the zone's track changes. */
+    zone(name) { if (name !== curTrack) playMusic(name, 2.2); },
+    get track() { return curTrack; },
     get ready() { return !!ctx; },
   };
 })();
@@ -2120,7 +2297,7 @@ function killCrow(cr, how) {
   cr.alive = false; G.crowsDowned++;
   const wp = toWorld(cr.s, cr.x, cr.y);
   burst(wp, 0x222222, 50, 10, 0.9); burst(wp, 0xff8a00, 40, 12, 0.6);
-  Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90);
+  Audio.play('crowSquawk'); Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90);
   G.shake = Math.max(G.shake, 0.5);
   if (how === 'headbutt') {
     if (cr.s >= CFG.MECH_DROP_S) { spawnPickup(cr); Tut.event('crowDown'); }   // mechs only drop in the end section
@@ -2217,7 +2394,7 @@ function updateBullets(dt) {
     let hit = b.life <= 0;
     if (!hit) for (const cr of crows) if (cr.alive && cr.state !== 'hidden' && Math.hypot(cr.x - b.x, cr.y - b.y, cr.s - b.s) < 1.4) {
       hit = true; cr.hp -= CFG.BULLET_DMG; cr.flash = 0.15; G.bulletHits++;
-      if (cr.hp <= 0) killCrow(cr, 'shot'); else Audio.play('shotHit');
+      if (cr.hp <= 0) killCrow(cr, 'shot'); else { Audio.play('shotHit'); Audio.play('crowSquawk'); }
       break;
     }
     if (!hit) for (const o of obstacles) {
@@ -2279,7 +2456,7 @@ function updateParticles(dt) {
 const $ = id => document.getElementById(id);
 const Tut = {   // big tutorial / story banners inside the screen, queued so none get lost
   queue: [], cur: null, t: 0, gap: 0, shown: {},
-  TAGS: { tut: 'TUTORIAL', story: 'MISSION · ESCAPE', warn: 'LOCKDOWN', tip: 'TIP' },
+  TAGS: { tut: 'TUTORIAL', story: 'MISSION · ESCAPE', warn: 'LOCKDOWN', tip: 'TIP', hunt: 'SKY HUNT', swarm: 'SWARM' },
   show(text, kind = 'tut', dur = 3.4) {
     this.queue.push({ text: controlText(text), kind, dur });
     if (this.queue.length > 3) this.queue.splice(0, this.queue.length - 3);   // never fall far behind the action
@@ -2498,7 +2675,7 @@ function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('show',
 function setMenuLayout(on) { document.body.classList.toggle('menu', on); }
 function setState(next) {
   const prev = G.state; G.state = next;
-  if (next !== 'playing' && next !== 'paused' && typeof Pixel !== 'undefined') Pixel.reset();
+  if (next !== 'playing' && next !== 'paused' && typeof Pixel !== 'undefined') { Pixel.reset(); if (typeof Sky !== 'undefined') Sky.hudOff(); }
   releaseAllTouches();
   setMenuLayout(['complete', 'levels', 'shop', 'title', 'dead'].includes(next));
   $('hud').classList.toggle('show', next === 'playing' || next === 'paused');
@@ -2704,7 +2881,7 @@ function damage(amount, sound = 'hurt', setInvuln = true, color = 0xff3050) {
   P.sinceHit = 0;
   G.hits++; G.shake = Math.max(G.shake, 0.5);
   burst(birdW(), color, 28, 7, 0.6);
-  HUD.hurtFlash(); Audio.play(sound);
+  HUD.hurtFlash(); Audio.play(sound); if (amount > 0) Audio.play('birdSquawk');
   if (P.health <= 0 && !P.dead) {
     P.dead = true; bird.group.visible = false;
     P.lives = Math.max(0, P.lives - 1); endMachine(true);
@@ -2774,10 +2951,19 @@ function doHeadbutt(cr) {
   const wp = toWorld(cr.s, cr.x, cr.y); burst(wp, 0xffffff, 25, 9, 0.4);
   G.shake = Math.max(G.shake, 0.45);
   if (cr.hp <= 0) killCrow(cr, 'headbutt');
-  else { Audio.play('headbutt'); cr.s += 5; cr.stun = 0.7; Tut.event('elite'); }
+  else { Audio.play('headbutt'); Audio.play('crowSquawk'); cr.s += 5; cr.stun = 0.7; Tut.event('elite'); }
   if (P.machineT <= 0) damage(CFG.HEADBUTT_SELF_DMG, 'shotHit', false, 0xffc928);   // headbutting hurts a little
 }
 
+/** Which procedural music track belongs to the current zone (crossfades on change). */
+function zoneTrack() {
+  switch (G.sec) {
+    case 'pixel': return 'digital';
+    case 'quiet': case 'room': return 'hangar';
+    case 'sky': return Sky.cine() ? 'flyoff' : 'sky';
+    default: return P.s >= CFG.MECH_DROP_S ? 'rush' : 'game';
+  }
+}
 function step(dt) {
   G.time += dt;
   G.alarm = Math.max(G.alarmBase, G.alarm - dt * 0.6);
@@ -2787,9 +2973,11 @@ function step(dt) {
     return;
   }
   G.levelTime += dt;
+  Audio.zone(zoneTrack());
   if (DEBUG.autoplay) autopilot(dt); else readKeyboard();
   // special sections (modular — see SECTIONS): 2D pixel zone, free-flight open room / outdoors
   if (G.sec === 'pixel') { Pixel.step(dt); return; }
+  if (G.sec === 'sky' && Sky.cine()) { Sky.step(dt); return; }   // ending cutscene: no player control
   stepCommon(dt);
   if (G.free) { Free.step(dt); return; }
 
@@ -2824,19 +3012,20 @@ function stepCommon(dt) {
       P.stamina -= cost; if (cost) P.stamRest = 0;
       P.vy = Math.min(Math.max(P.vy, 0) + CFG.FLAP_IMPULSE, CFG.MAX_RISE); P.flapCd = CFG.FLAP_COOLDOWN; P.wingT = 0.25;
       Audio.play('flap'); burst(birdW(), 0xffffff, 5, 2, 0.3);
+      P.flapStreak = G.time - (P.lastFlapT || -9) < 0.3 ? (P.flapStreak || 0) + 1 : 0; P.lastFlapT = G.time; if (P.flapStreak >= 3) Audio.play('birdChirp');   // flapping hard
     } else deny();
   }
   if (input.dash && P.dashCd <= 0) {
-    if (P.stamina >= CFG.DASH_COST) { P.stamina -= CFG.DASH_COST; P.stamRest = 0; P.dashT = CFG.DASH_TIME; P.dashCd = CFG.DASH_COOLDOWN; Audio.play('dash'); G.dashes = (G.dashes || 0) + 1; }
+    if (P.stamina >= CFG.DASH_COST) { P.stamina -= CFG.DASH_COST; P.stamRest = 0; P.dashT = CFG.DASH_TIME; P.dashCd = CFG.DASH_COOLDOWN; Audio.play('dash'); Audio.play('birdChirp'); G.dashes = (G.dashes || 0) + 1; }
     else deny();
   }
   const prevTarget = G.hbTarget;
-  G.hbTarget = findHeadbuttTarget();
+  G.hbTarget = G.sec === 'sky' ? Sky.hbTarget() : G.free ? null : findHeadbuttTarget();
   if (G.hbTarget && !prevTarget) { Audio.play('ready'); Tut.event('hbReady'); }
   // headbutt input is buffered (0.35 s) and holding the button repeats it, so a slightly early tap still lands
   if (input.headbutt || (!DEBUG.autoplay && held('headbutt'))) P.hbBuf = Math.max(P.hbBuf || 0, 0.35);
   P.hbBuf = Math.max(0, (P.hbBuf || 0) - dt); P.hbCd = Math.max(0, (P.hbCd || 0) - dt);
-  if (P.hbBuf > 0 && G.hbTarget && P.hbCd <= 0) { doHeadbutt(G.hbTarget); P.hbBuf = 0; P.hbCd = 0.35; }
+  if (P.hbBuf > 0 && G.hbTarget && P.hbCd <= 0) { if (G.sec === 'sky') Sky.headbutt(G.hbTarget); else doHeadbutt(G.hbTarget); P.hbBuf = 0; P.hbCd = 0.35; }
   const wantFire = input.fire || fireHeld();
   if (P.machineT > 0 && wantFire && P.fireCd <= 0) { if (G.free) Free.fire(); else fireBullet(); P.fireCd = CFG.MACHINE_FIRE_COOLDOWN; }
   input.flap = input.dash = input.fire = input.headbutt = false;
@@ -3032,7 +3221,7 @@ function updateVisuals(dt) {
   P.wingT = Math.max(0, P.wingT - dt);
   const flapA = P.wingT > 0 ? Math.sin((0.25 - P.wingT) * 40) * 0.9 : Math.sin(G.time * 6) * 0.15 + (P.stamina < CFG.FLAP_COST ? 0.35 : 0);
   bird.wings.forEach(w => { w.pivot.rotation.z = flapA * w.sx; });
-  g.visible = !P.dead && G.state !== 'complete' && !(P.invuln > 0 && G.state === 'playing' && Math.floor(G.time * 15) % 2 === 0);
+  g.visible = !P.dead && G.state !== 'complete' && !Sky.birdHidden() && !(P.invuln > 0 && G.state === 'playing' && Math.floor(G.time * 15) % 2 === 0);
   if (G.free) birdW(playerLight.position).y += 1.5; else toWorld(P.s + 1, P.x, P.y + 1.5, playerLight.position);
 
   // obstacles near the camera animate
@@ -3089,10 +3278,11 @@ const tmpV2 = new THREE.Vector3();
      pixel   : DIGITAL TRANSPORT -> short 2D retro pixel zone (Pixel) -> DIGITAL TRANSPORT EXIT
      quiet   : back in 3D, quiet hall, LEFT turn (corridorMove)
      room    : giant open room, FREE FLIGHT (Free). Placeholder bridge: grab the crow mech, shoot out the skylight
-     outdoor : outside on the facility roof (Free). Placeholder finish: EXTRACTION ring -> Level 1 complete
-   A later part can replace a section by swapping its module (Pixel / Free.room* / Free.outdoor*).
+     sky     : PART 5 (Sky module, p6c-sky.js): open sky + crow sky city, calm beat, lingering pursuers to shake off,
+               then the bird-machine blast-off ending -> TO BE CONTINUED -> Level 1 complete
+   A later part can replace a section by swapping its module (Pixel / Free.room* / Sky).
    ===================================================================== */
-const SECTION_ORDER = ['escape', 'pixel', 'quiet', 'room', 'outdoor'];
+const SECTION_ORDER = ['escape', 'pixel', 'quiet', 'room', 'sky'];
 
 /** LED sign texture: big glowing dot-matrix style text on a dark board. */
 function ledSignTex(lines, w = 1024, h = 192, col = '#3ff0ff') {
@@ -3324,11 +3514,11 @@ const Glitch = {
   },
 };
 
-/* ---------------- 2D PIXEL ZONE (retro side-scroller, a nod to the original flappy bird) ---------------- */
+/* ---------------- 2D DIGITAL ZONE / DATA STREAM (retro side-scroller through walls of streaming code; no enemies) ---------------- */
 const Pixel = (() => {
   const cv = $('pixelCv'), ctx = cv.getContext('2d');
   const VH = 144, GROUND = 126, PW = 26, BX = 44;
-  const Z = { phase: 'off', t: 0, x: 0, by: 70, vy: 0, pipes: [], passed: 0, vw: 256, machineX: 0, wing: 0, total: 0, deaths: 0 };
+  const Z = { phase: 'off', t: 0, x: 0, by: 70, vy: 0, walls: [], passed: 0, vw: 256, machineX: 0, wing: 0, total: 0, deaths: 0 };
   // 3x5 pixel font
   const FONT = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
     0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001110', '!': '010010010000010', '-': '000000111000000', '.': '000000000000010', '/': '001001010100100', ' ': '000000000000000' };
@@ -3339,87 +3529,111 @@ const Pixel = (() => {
     if (outline) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) draw(ox, oy, outline);
     draw(0, 0, col);
   }
-  // bird sprite (k outline, y yellow, w white, b pupil, r beak, n satchel)
-  const BIRD = [
-    '....kkkkkk......', '..kkyyyykwwk....', '.kyyyyykwwwwk...', 'kyyyyyykwwbwk...', 'kyyyyyykwwbwk...', 'kyyyyyyykwwwk...',
-    'kyyyyyyyykkkkkk.', 'kyyyyyyykrrrrrrk', '.kyynnyykrkkkkk.', '.kyynnyyykrrrrk.', '..kkyyyyyykkkk..', '....kkkkkk......'];
-  const PAL = { k: '#3a2a35', y: '#f8d030', w: '#ffffff', b: '#1a1a1a', r: '#f06030', n: '#7a4a22' };
-  const WINGS = [['kkkk.', 'kwwwk', '.kkk.'], ['.....', 'kkkkk', 'kwwwk'], ['kwwwk', 'kkkkk', '.....']];
-  const sprites = WINGS.map(wg => {
-    const c = document.createElement('canvas'); c.width = 16; c.height = 12; const x = c.getContext('2d');
-    BIRD.forEach((row, j) => [...row].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i, j, 1, 1); } }));
-    wg.forEach((row, j) => [...row].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i, 4 + j, 1, 1); } }));
+  // DERPY CUBE BIRD sprite (matches the 3D bird: cube body, big lips, satchel with the kill-code drive) — 3 wing frames
+  const PAL = { k: '#2a1e26', y: '#ffc928', l: '#fff1c0', w: '#ffffff', b: '#111111', p: '#ff5d8f', q: '#d8336a', n: '#7a4a22', m: '#5e3616', g: '#3dff9a', o: '#e0a010', a: '#f0b018', u: '#d4af37' };
+  function px(x, c, i, j, ch) { x.fillStyle = PAL[ch]; x.fillRect(i, j, 1, 1); }
+  function rect(x, x0, y0, x1, y1, ch) { x.fillStyle = PAL[ch]; x.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1); }
+  const sprites = [0, 1, 2].map(f => {
+    const c = document.createElement('canvas'); c.width = 19; c.height = 15; const x = c.getContext('2d');
+    rect(x, 0, 3, 2, 6, 'k'); rect(x, 0, 4, 1, 5, 'o');                       // stubby tail
+    rect(x, 1, 1, 13, 13, 'k'); rect(x, 2, 2, 12, 12, 'y');                   // the CUBE
+    rect(x, 7, 9, 12, 12, 'l');                                               // belly
+    rect(x, 7, 0, 12, 6, 'k'); rect(x, 8, 1, 11, 5, 'w'); rect(x, 10, 3, 11, 4, 'b');   // big derpy goggle eye, pupil sagging forward
+    rect(x, 12, 6, 17, 11, 'k'); rect(x, 13, 7, 17, 8, 'p'); rect(x, 13, 9, 16, 10, 'q'); px(x, 0, 17, 7, 'k'); px(x, 0, 16, 10, 'k'); rect(x, 14, 8, 16, 8, 'k');   // BIG LIPS
+    for (let i = 0; i < 7; i++) px(x, 0, 2 + i, 2 + i, 'm');                  // satchel strap
+    rect(x, 1, 9, 6, 13, 'k'); rect(x, 2, 10, 5, 12, 'n'); rect(x, 2, 10, 5, 10, 'm'); px(x, 0, 4, 11, 'u'); px(x, 0, 3, 9, 'g');   // satchel + flap + buckle + kill-code drive
+    const wy = [3, 5, 7][f];                                                   // wing (3 flap frames)
+    rect(x, 3, wy, 7, wy + 1, 'a'); rect(x, 3, wy + 2, 7, wy + 2, 'o'); px(x, 0, 8, wy + 1, 'o'); if (f === 0) rect(x, 4, wy - 1, 6, wy - 1, 'a'); if (f === 2) rect(x, 4, wy + 3, 6, wy + 3, 'o');
     return c;
   });
+  // CODE WALL textures: vertical streams of red / green code glyphs, pre-rendered once and scrolled
+  const GLYPHS = '0123456789ABCDEFHKMNPRSTXZ/-';
+  function codeTex(hue, w, h, dim) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+    let sd = hue === 'r' ? 11 : hue === 'g' ? 23 : 5; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const cols = hue === 'r' ? ['#ff2a3c', '#ff6070', '#b0101e', '#ffc0c8'] : ['#3dff6a', '#8dffa8', '#109a30', '#d8ffe0'];
+    for (let cx = 1; cx + 3 <= w; cx += 4) for (let cy = 0; cy < h; cy += 6) {
+      if (r() < (dim ? 0.55 : 0.12)) continue;
+      const ch = GLYPHS[Math.floor(r() * GLYPHS.length)], gl = FONT[ch] || FONT['0'];
+      x.fillStyle = cols[Math.floor(r() * (r() < 0.08 ? 4 : 3))]; x.globalAlpha = dim ? 0.05 + r() * 0.12 : 0.45 + r() * 0.55;
+      for (let p = 0; p < 15; p++) if (gl[p] === '1') x.fillRect(cx + p % 3, cy + Math.floor(p / 3), 1, 1);
+    }
+    return c;
+  }
+  const WALL_TEX = { r: codeTex('r', PW, VH * 2, false), g: codeTex('g', PW, VH * 2, false) };
+  const BG_TEX = codeTex('g', 128, VH * 2, true);
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   function resize() {
     const w = cv.clientWidth || 640, h = cv.clientHeight || 400;
     Z.vw = clamp(Math.round(VH * w / h), 96, 340); cv.width = Z.vw; cv.height = VH; ctx.imageSmoothingEnabled = false;
   }
-  function layout() {
-    resize(); seed = 7; Z.pipes = []; Z.x = 0; Z.passed = 0;
+  function layout() {   // gap layout / spacing / difficulty unchanged from v4.5
+    resize(); seed = 7; Z.walls = []; Z.x = 0; Z.passed = 0;
     let gy = 72; const n = 11, x0 = Z.vw + 40;
     for (let i = 0; i < n; i++) {
       gy = clamp(gy + (rnd() - 0.5) * 70, 40, 92);
-      Z.pipes.push({ x: x0 + i * 80, gy, gap: i < 3 ? 62 : i < 7 ? 56 : 52, done: false });
+      Z.walls.push({ x: x0 + i * 80, gy, gap: i < 3 ? 62 : i < 7 ? 56 : 52, done: false, hue: i % 2 ? 'g' : 'r' });
     }
     Z.machineX = x0 + n * 80 + 60;
     Z.total = Z.machineX - BX;
     Z.by = 70; Z.vy = 0;
   }
   function draw() {
-    const W2 = Z.vw, sc = Z.x;
-    ctx.fillStyle = '#4ec0ca'; ctx.fillRect(0, 0, W2, VH);
-    // clouds band
-    ctx.fillStyle = '#e8f7f0';
-    for (let i = -1; i < W2 / 24 + 2; i++) { const cx = Math.floor(i * 24 - (sc * 0.1) % 24); ctx.fillRect(cx, 84, 20, 30); ctx.fillRect(cx + 4, 80, 12, 4); ctx.fillRect(cx - 4, 90, 28, 24); }
-    // city skyline
-    for (let i = -1; i < W2 / 16 + 2; i++) {
-      const k = (i + Math.floor(sc * 0.25 / 16)) | 0, cx = Math.floor(i * 16 - (sc * 0.25) % 16), hh = 10 + ((k * 37) % 17);
-      ctx.fillStyle = '#a7dbb1'; ctx.fillRect(cx, 104 - hh, 14, hh + 4);
-      ctx.fillStyle = '#d2eed6'; for (let wy = 104 - hh + 3; wy < 102; wy += 4) for (let wx = 2; wx < 12; wx += 4) ctx.fillRect(cx + wx, wy, 2, 2);
-    }
-    // bushes
-    ctx.fillStyle = '#5ee270';
-    for (let i = -1; i < W2 / 12 + 2; i++) { const cx = Math.floor(i * 12 - (sc * 0.5) % 12); ctx.fillRect(cx, 112, 12, 16); ctx.fillRect(cx + 2, 108, 8, 4); }
-    ctx.fillStyle = '#4fc860'; ctx.fillRect(0, 118, W2, 8);
+    const W2 = Z.vw, sc = Z.x, t = G.time;
+    ctx.globalAlpha = 1; ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W2, VH);
+    // faint falling-code tech backdrop (slow parallax)
+    const by = Math.floor((t * 14) % VH);
+    for (let bx = -Math.floor((sc * 0.15) % 128); bx < W2; bx += 128) { ctx.drawImage(BG_TEX, 0, VH - by, 128, VH, bx, 0, 128, VH); }
+    ctx.fillStyle = 'rgba(0,255,120,0.05)'; for (let gx = -Math.floor((sc * 0.3) % 16); gx < W2; gx += 16) ctx.fillRect(gx, 0, 1, GROUND);
     // entry machine (left) + exit machine
     drawMachine(8 - sc, ['DIGITAL', 'TRANSPORT'], false);
     drawMachine(Z.machineX - sc, ['DIGITAL', 'TRANSPORT', 'EXIT'], true);
-    // pipes
-    for (const p of Z.pipes) {
+    // CODE WALLS
+    for (const p of Z.walls) {
       const x = Math.floor(p.x - sc); if (x > W2 + 4 || x < -PW - 8) continue;
-      pipe(x, 0, p.gy - p.gap / 2, true); pipe(x, p.gy + p.gap / 2, GROUND, false);
+      codeWall(x, 0, p.gy - p.gap / 2, true, p); codeWall(x, p.gy + p.gap / 2, GROUND, false, p);
     }
-    // ground
-    ctx.fillStyle = '#3a2a35'; ctx.fillRect(0, GROUND, W2, 1);
-    ctx.fillStyle = '#73bf2e'; ctx.fillRect(0, GROUND + 1, W2, 5);
-    ctx.fillStyle = '#558022'; for (let i = -1; i < W2 / 8 + 2; i++) { const gx = Math.floor(i * 8 - sc % 8); ctx.fillRect(gx, GROUND + 1, 3, 5); }
-    ctx.fillStyle = '#ded895'; ctx.fillRect(0, GROUND + 6, W2, VH - GROUND - 6);
-    ctx.fillStyle = '#cfc884'; for (let i = 0; i < W2; i += 6) ctx.fillRect(i, GROUND + 9 + (i % 12 ? 0 : 3), 3, 1);
+    // data floor
+    ctx.globalAlpha = 1; ctx.fillStyle = '#04110a'; ctx.fillRect(0, GROUND, W2, VH - GROUND);
+    ctx.fillStyle = '#3ff0ff'; ctx.fillRect(0, GROUND, W2, 1);
+    ctx.fillStyle = 'rgba(63,240,255,0.35)'; for (let i = -1; i < W2 / 10 + 2; i++) { const gx = Math.floor(i * 10 - sc % 10); ctx.fillRect(gx, GROUND + 1, 1, VH - GROUND); }
+    for (const yy of [GROUND + 5, GROUND + 11]) ctx.fillRect(0, yy, W2, 1);
     // bird
     if (!P.dead && !(P.invuln > 0 && Math.floor(G.time * 15) % 2 === 0) && Z.phase !== 'gone') {
       const spr = sprites[Math.floor(Z.wing) % 3];
-      ctx.save(); ctx.translate(BX, Math.round(Z.by)); ctx.rotate(clamp(Z.vy / 260, -0.45, 1.2)); ctx.drawImage(spr, -8, -6); ctx.restore();
+      ctx.save(); ctx.translate(BX, Math.round(Z.by)); ctx.rotate(clamp(Z.vy / 260, -0.45, 1.2)); ctx.drawImage(spr, -9, -7); ctx.restore();
     }
     // score + hints
-    if (Z.phase === 'play' || Z.phase === 'out') text(Z.passed, W2 / 2, 8, 3, '#ffffff');
+    if (Z.phase === 'play' || Z.phase === 'out') text(Z.passed, W2 / 2, 8, 3, '#ffffff', '#003318');
     if (Z.phase === 'ready') {
-      text('GET READY!', W2 / 2, 26, 3, '#f8d030');
-      text(G.mode === 'mobile' ? 'TAP FLAP' : 'PRESS ' + keysFor('flap', 1), W2 / 2, 50, 1, '#ffffff');
+      text('DATA STREAM', W2 / 2, 18, 2, '#3dff6a', '#002a10');
+      text('GET READY!', W2 / 2, 34, 3, '#ffffff', '#5a0010');
+      text(G.mode === 'mobile' ? 'TAP FLAP' : 'PRESS ' + keysFor('flap', 1), W2 / 2, 58, 1, '#ffffff', '#002a10');
     }
   }
-  function pipe(x, y0, y1, top) {
+  function codeWall(x, y0, y1, top, p) {
     if (y1 - y0 < 1) return;
-    ctx.fillStyle = '#3a2a35'; ctx.fillRect(x, y0, PW, y1 - y0);
-    ctx.fillStyle = '#73bf2e'; ctx.fillRect(x + 1, y0, PW - 2, y1 - y0);
-    ctx.fillStyle = '#9ce659'; ctx.fillRect(x + 3, y0, 3, y1 - y0); ctx.fillRect(x + 8, y0, 1, y1 - y0);
-    ctx.fillStyle = '#558022'; ctx.fillRect(x + PW - 6, y0, 4, y1 - y0);
-    const cy = top ? y1 - 10 : y0;
-    ctx.fillStyle = '#3a2a35'; ctx.fillRect(x - 3, cy, PW + 6, 10);
-    ctx.fillStyle = '#73bf2e'; ctx.fillRect(x - 2, cy + 1, PW + 4, 8);
-    ctx.fillStyle = '#9ce659'; ctx.fillRect(x, cy + 1, 3, 8);
-    ctx.fillStyle = '#558022'; ctx.fillRect(x + PW - 4, cy + 1, 5, 8);
+    const h = y1 - y0, tex = WALL_TEX[p.hue], t = G.time;
+    ctx.globalAlpha = 1; ctx.fillStyle = p.hue === 'r' ? '#1a0004' : '#00170a'; ctx.fillRect(x, y0, PW, h);
+    // streams fall downward: blit the pre-rendered glyph columns with a scrolling offset
+    const off = Math.floor((t * 38 + p.x) % VH);
+    ctx.drawImage(tex, 0, (VH - off + y0) % VH, PW, h, x, y0, PW, h);
+    // bright stream heads
+    ctx.fillStyle = p.hue === 'r' ? '#ffd0d6' : '#e0ffe8';
+    for (let c = 0; c < 6; c++) { const hy = y0 + ((t * (40 + c * 9) + c * 37 + p.x) % (h + 12)) - 6; if (hy > y0 && hy < y1 - 4) ctx.fillRect(x + 1 + c * 4, Math.floor(hy), 3, 4); }
+    // neon edges (flicker) + electric cap at the gap edge with sparks
+    const neon = p.hue === 'r' ? '#ff3048' : '#40ff70', fl = 0.65 + 0.35 * Math.sin(t * 23 + p.x) * Math.sin(t * 7.3 + p.x * 0.3);
+    ctx.globalAlpha = fl; ctx.fillStyle = neon; ctx.fillRect(x - 1, y0, 1, h); ctx.fillRect(x + PW, y0, 1, h);
+    ctx.globalAlpha = fl * 0.35; ctx.fillRect(x - 2, y0, 1, h); ctx.fillRect(x + PW + 1, y0, 1, h);
+    const cy = top ? y1 - 3 : y0;
+    ctx.globalAlpha = 1; ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 3, cy + 1, PW + 6, 1);
+    ctx.fillStyle = Math.sin(t * 31 + p.x) > 0 ? '#3ff0ff' : neon; ctx.fillRect(x - 3, cy, PW + 6, 1); ctx.fillRect(x - 3, cy + 2, PW + 6, 1);
+    for (let k = 0; k < 4; k++) {   // electric sparks crackling along the cap
+      const sx = x - 3 + Math.floor(Math.random() * (PW + 6)), sy = cy + (top ? 3 + Math.floor(Math.random() * 3) : -1 - Math.floor(Math.random() * 3));
+      if (Math.random() < 0.55) { ctx.fillStyle = Math.random() < 0.5 ? '#ffffff' : '#9ff6ff'; ctx.fillRect(sx, sy, 1, 1); }
+    }
+    if (Math.random() < 0.04) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y0 + Math.random() * h, PW, 1); }   // glitch scanline
+    ctx.globalAlpha = 1;
   }
   function drawMachine(x, lines, exit) {
     x = Math.floor(x); if (x > Z.vw + 60 || x < -60) return;
@@ -3467,15 +3681,15 @@ const Pixel = (() => {
         return;
       }
       if (Z.phase === 'play') {
-        if (flap && P.flapCd <= 0) { Z.vy = -128; P.flapCd = 0.08; Z.wing = 0; Audio.play('flap'); }
+        if (flap && P.flapCd <= 0) { Z.vy = -128; P.flapCd = 0.08; Z.wing = 0; Audio.play('flap'); P.flapStreak = G.time - (P.lastFlapT || -9) < 0.25 ? (P.flapStreak || 0) + 1 : 0; P.lastFlapT = G.time; if (P.flapStreak >= 3) Audio.play('birdChirp'); }
         Z.vy = Math.min(Z.vy + 430 * dt, 240); Z.by += Z.vy * dt; Z.wing += dt * (Z.vy < 0 ? 14 : 4);
         Z.x += 52 * dt;
         if (Z.by < 6) { Z.by = 6; Z.vy = 0; }
         if (Z.by > GROUND - 6) { Z.by = GROUND - 6; Z.vy = -150; if (P.invuln <= 0) damage(8, 'hurt', true, 0xffee88); }
-        for (const p of Z.pipes) {
+        for (const p of Z.walls) {
           const x = p.x - Z.x;
           if (!p.done && x + PW < BX - 6) { p.done = true; Z.passed++; Audio.play('ui'); }
-          if (BX + 5 > x - 2 && BX - 5 < x + PW + 2 && (Z.by - 4 < p.gy - p.gap / 2 || Z.by + 4 > p.gy + p.gap / 2) && P.invuln <= 0) damage(15, 'hurt', true, 0x73bf2e);
+          if (BX + 5 > x - 2 && BX - 5 < x + PW + 2 && (Z.by - 4 < p.gy - p.gap / 2 || Z.by + 4 > p.gy + p.gap / 2) && P.invuln <= 0) damage(15, 'hurt', true, 0xff3048);
         }
         if (Z.machineX - Z.x + 20 <= BX) { Z.phase = 'out'; Z.t = 0; Audio.play('teleport'); HUD.sys('DIGITAL TRANSPORT EXIT · RE-MATERIALISING'); }
         return;
@@ -3511,24 +3725,24 @@ const Pixel = (() => {
       input.left = input.right = input.up = input.down = false;
       if (Z.phase === 'ready') { input.flap = Z.t > 0.5; return; }
       if (Z.phase !== 'play') return;
-      const nx = Z.pipes.find(p => p.x - Z.x + PW + 4 > BX - 6);
+      const nx = Z.walls.find(p => p.x - Z.x + PW + 4 > BX - 6);
       const target = nx && nx.x - Z.x < 120 ? nx.gy + 5 : 74;
       if ((Z.by > target && Z.vy > -20) || Z.by > GROUND - 22) input.flap = true;
     },
-    Z,
+    Z, sprites,
   };
   new ResizeObserver(() => { if (Z.phase !== 'off') resize(); }).observe(cv);
   return P2;
 })();
 
-/* ---------------- FREE FLIGHT: giant open room (+ roof breach placeholder) and outdoor finish ---------------- */
+/* ---------------- FREE FLIGHT: giant open room (+ roof breach) -> hands over to the Sky module (part 5) ---------------- */
 const Free = (() => {
   const RW = 150, RH = 44, RD = 190, SKY = { x: 0, z: 128, half: 9 }, OUT_Y = 500;
   const fr = makeFrame(); frameAt(PATH_END, fr, true);
   const O = fr.p.clone(), R = fr.R.clone(), U = fr.U.clone(), Fw = fr.F.clone(), Q = fr.q.clone();
   const F = { bullets: [], pad: null, padT: 0, skyHp: 10, broken: false, ring: null };
   const ROOM_S = PATH_END - 1;
-  const world = (fx, fy, fz, out = new THREE.Vector3()) => out.copy(O).addScaledVector(R, fx).addScaledVector(U, fy + (G.sec === 'outdoor' ? OUT_Y : 0)).addScaledVector(Fw, fz);
+  const world = (fx, fy, fz, out = new THREE.Vector3()) => out.copy(O).addScaledVector(R, fx).addScaledVector(U, fy + (G.sec === 'sky' ? OUT_Y : 0)).addScaledVector(Fw, fz);
   function plane(w, h, mat, uS = 4, vS = 4) {
     const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / uS, uv.getY(i) * h / vS);
@@ -3590,36 +3804,6 @@ const Free = (() => {
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 0.6, 24), MAT.darkSteel); pad.position.set(-30, 0.3, -70); g.add(pad);
     const padRing = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.12, 6, 32), pickupRingMat); padRing.rotation.x = Math.PI / 2; padRing.position.set(-30, 0.65, -70); g.add(padRing);
     for (const z of [50, 140]) { const lt = new THREE.PointLight(0xffffff, 140, 160, 1.2); lt.position.set(0, RH - 4, -z); g.add(lt); }
-    buildOutdoor();
-  }
-  function buildOutdoor() {
-    const g = F.out = new THREE.Group(); g.position.copy(O).addScaledVector(U, OUT_Y); g.quaternion.copy(Q); scene.add(g); g.visible = false;
-    const roofTex = canvasTex(256, 256, (c, w, h) => { brushed(c, w, h, '#a9b0b8', 400); c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); });
-    const roof = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.8, side: THREE.DoubleSide });
-    const bx0 = -95, bx1 = 95, bz0 = -30, bz1 = 250, S0 = SKY.z - SKY.half, S1 = SKY.z + SKY.half;
-    hRect(g, bx0, bx1, bz0, S0, 0, roof, false, 10); hRect(g, bx0, bx1, S1, bz1, 0, roof, false, 10);
-    hRect(g, bx0, -SKY.half, S0, S1, 0, roof, false, 10); hRect(g, SKY.half, bx1, S0, S1, 0, roof, false, 10);
-    const hole = hRect(g, -SKY.half, SKY.half, S0, S1, -0.4, new THREE.MeshBasicMaterial({ color: 0x1c232b }), false, 14);
-    const facade = new THREE.MeshStandardMaterial({ color: 0x8e979f, roughness: 0.7, side: THREE.DoubleSide });
-    vRectX(g, bx0, bz0, bz1, -40, 0, facade, 10); vRectX(g, bx1, bz0, bz1, -40, 0, facade, 10); vRectZ(g, bx0, bx1, -40, 0, bz0, facade, 10); vRectZ(g, bx0, bx1, -40, 0, bz1, facade, 10);
-    for (const [x0, x1, z0, z1] of [[bx0, bx1, bz0, bz0 + 0.6], [bx0, bx1, bz1 - 0.6, bz1], [bx0, bx0 + 0.6, bz0, bz1], [bx1 - 0.6, bx1, bz0, bz1]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 1.2, z1 - z0), MAT.hazard); p.position.set((x0 + x1) / 2, 0.6, -(z0 + z1) / 2); g.add(p); }
-    const grass = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0x6dbb5a, roughness: 1 })); grass.rotation.x = -Math.PI / 2; grass.position.y = -40; g.add(grass);
-    // rooftop props
-    for (const [x, z] of [[-60, 30], [-35, 170], [50, 60], [65, 190], [-70, 230], [25, 10], [40, 100]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(6, 3.5, 5), MAT.steel); b.position.set(x, 1.75, -z); g.add(b); const f = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.4, 16), MAT.darkSteel); f.position.set(x, 3.7, -z); g.add(f); }
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 30, 8), MAT.darkSteel); mast.position.set(70, 15, -90); g.add(mast);
-    F.mastLamp = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), MAT.redLamp); F.mastLamp.position.set(70, 30.5, -90); g.add(F.mastLamp);
-    const bb = plane(30, 10, new THREE.MeshBasicMaterial({ map: canvasTex(512, 170, (c, w, h) => { c.fillStyle = '#f2f4f6'; c.fillRect(0, 0, w, h); crowLogo(c, 90, 85, 60, '#d81e32', '#f2f4f6'); c.fillStyle = '#1c232b'; c.font = '900 58px sans-serif'; c.fillText('CROWTECH', 170, 105); }, false), side: THREE.DoubleSide }), 30, 10);
-    bb.position.set(-40, 12, -80); bb.rotation.y = Math.PI / 5; g.add(bb);
-    // far scenery: mountains + trees + clouds
-    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = 700 + (i * 97 % 300); const m = new THREE.Mesh(new THREE.ConeGeometry(120 + (i * 53 % 90), 160 + (i * 71 % 120), 6), new THREE.MeshStandardMaterial({ color: i % 2 ? 0x7c97b4 : 0x8aa6c0, flatShading: true })); m.position.set(Math.cos(a) * r, 20, Math.sin(a) * r); g.add(m); }
-    for (let i = 0; i < 60; i++) { const a = i * 2.39, r = 120 + (i * 37 % 200); const t = new THREE.Mesh(new THREE.ConeGeometry(4, 14, 6), new THREE.MeshStandardMaterial({ color: 0x3f8f45, flatShading: true })); t.position.set(Math.cos(a) * r, -33, Math.sin(a) * r - 60); g.add(t); }
-    const cloudM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x666666 });
-    for (let i = 0; i < 18; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(30 + (i * 13 % 30), 6, 16), cloudM); const a = i * 1.7; c.position.set(Math.cos(a) * (150 + i * 20), 70 + (i * 7 % 40), Math.sin(a) * (150 + i * 20) - 80); g.add(c); }
-    // goal: EXTRACTION ring (placeholder finish for Level 1)
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(4.5, 0.5, 12, 40), new THREE.MeshBasicMaterial({ color: 0x3dff9a })); ring.position.set(0, 14, -(SKY.z + 90)); g.add(ring);
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(5.4, 0.12, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring2.position.copy(ring.position); g.add(ring2);
-    const sign = plane(12, 2.6, new THREE.MeshBasicMaterial({ map: ledSignTex(['EXTRACTION'], 1024, 220, '#3dff9a'), side: THREE.DoubleSide }), 12, 2.6); sign.position.set(0, 21, -(SKY.z + 90)); g.add(sign);
-    F.ring = ring; F.ring2 = ring2; F.goal = { x: 0, y: 14, z: SKY.z + 90 };
   }
   function spawnPadMech() {
     const { drone, rotors } = makeDrone();
@@ -3631,17 +3815,17 @@ const Free = (() => {
   function clearBullets() { for (const b of F.bullets) scene.remove(b.mesh); F.bullets.length = 0; }
   const env = { bg: new THREE.Color(CFG.FOG_COLOR) };
   function skyOn(on) {
-    const c = on ? 0x9fd6ff : CFG.FOG_COLOR;
-    scene.background.set(c); scene.fog.color.set(c); scene.fog.near = on ? 120 : CFG.FOG_NEAR; scene.fog.far = on ? 900 : CFG.FOG_FAR;
-    camera.far = on ? 1500 : 400; camera.updateProjectionMatrix();
-    F.out.visible = on; F.room.visible = !on;
+    const c = on ? 0xa9dcff : CFG.FOG_COLOR;
+    scene.background.set(c); scene.fog.color.set(c); scene.fog.near = on ? 260 : CFG.FOG_NEAR; scene.fog.far = on ? 1700 : CFG.FOG_FAR;
+    camera.far = on ? 2600 : 400; camera.updateProjectionMatrix();
+    Sky.show(on); F.room.visible = !on;
   }
   const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _l = new THREE.Vector3(), _d = new THREE.Vector3();
   const api = {
-    ROOM_S, RW, RH, RD, SKY, F, world,
+    ROOM_S, RW, RH, RD, SKY, F, world, O, Q, U, OUT_Y, plane, hRect, vRectX, vRectZ, clearBullets, skyOn,
     build,
     reset() {
-      G.free = false; clearBullets(); F.skyHp = 10; F.broken = false; drawGlass(); F.glass.visible = true; F.beam.visible = false; F.done = false;
+      G.free = false; clearBullets(); F.skyHp = 10; F.broken = false; drawGlass(); F.glass.visible = true; F.beam.visible = false; F.done = false; Sky.reset();
       if (F.pad) scene.remove(F.pad.drone); spawnPadMech(); F.padT = 0; skyOn(false);
     },
     enterRoom() {
@@ -3649,20 +3833,13 @@ const Free = (() => {
       Object.assign(P, { fx: clamp(P.x, -6, 6), fy: P.y, fz: 0.6, hd: 0, fv: ST.speed * 0.9 });
       Tut.event('room'); HUD.sys('HANGAR 7 · NO SECURITY · FREE FLIGHT ZONE'); Audio.play('ready');
     },
-    enterOutdoor() {
-      G.sec = 'outdoor'; skyOn(true); clearBullets(); Tut.flush();
+    enterSky() {
+      G.sec = 'sky'; skyOn(true); clearBullets(); Tut.flush();
       P.fy = 1.5; P.vy = Math.max(P.vy, 7); P.grace = 1;
       const w = birdW(); burst(w, 0xffffff, 120, 12, 1); $('whiteFlash').style.transition = 'opacity .9s'; $('whiteFlash').style.opacity = 0.85; setTimeout(() => { $('whiteFlash').style.opacity = 0; }, 120);
-      api.snapCam(); Tut.event('outdoor'); HUD.sys('FUGITIVE HAS LEFT THE BUILDING'); Audio.play('checkpoint');
+      Sky.enter(); api.snapCam();
     },
-    finish() {
-      if (F.done) return; F.done = true;
-      burst(world(F.goal.x, F.goal.y, F.goal.z), 0x3dff9a, 220, 14, 1.5); Audio.play('teleport'); bird.group.visible = false;
-      $('whiteFlash').style.transition = 'opacity 1.2s'; $('whiteFlash').style.opacity = 0.9; setTimeout(() => { $('whiteFlash').style.opacity = 0; }, 250);
-      G.completeT = 0; setState('complete');
-    },
-    step(dt) {
-      const hs = CFG.BIRD_HALF;
+    move(dt) {   // shared free-flight movement: turn / forward / brake, gravity (flap lift comes from stepCommon)
       const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       P.hd += turn * 2.1 * dt; P.vx = turn * 6;
       const tgt = input.up ? ST.speed * 0.9 : input.down ? -3 : 0;
@@ -3674,18 +3851,20 @@ const Free = (() => {
       let fwd = P.fv + (P.dashT > 0 ? ST.dash : 0);
       if (P.grounded) { fwd = 0; P.fv = 0; P.vy = 0; }
       P.fx += Math.sin(P.hd) * fwd * dt; P.fz += Math.cos(P.hd) * fwd * dt; P.fy += P.vy * dt;
-      const room = G.sec === 'room';
+    },
+    step(dt) {
+      if (G.sec === 'sky') return Sky.step(dt);
+      const hs = CFG.BIRD_HALF;
+      api.move(dt);
+      const room = true;
       const inHole = Math.abs(P.fx - SKY.x) < SKY.half - 1 && Math.abs(P.fz - SKY.z) < SKY.half - 1;
       if (room) {
         P.fx = clamp(P.fx, -RW / 2 + 1, RW / 2 - 1); P.fz = clamp(P.fz, 0.6, RD - 1);
         const top = F.broken && inHole ? RH + 8 : RH - hs - 0.1;
         if (P.fy > top) { P.fy = top; P.vy = Math.min(P.vy, 0); }
-        if (F.broken && inHole && P.fy > RH + 2.5) { api.enterOutdoor(); return; }
-      } else {
-        P.fx = clamp(P.fx, -200, 200); P.fz = clamp(P.fz, -150, 330); if (P.fy > 90) { P.fy = 90; P.vy = Math.min(P.vy, 0); }
+        if (F.broken && inHole && P.fy > RH + 2.5) { api.enterSky(); return; }
       }
-      const onRoof = !room && P.fx > -95 && P.fx < 95 && P.fz > -30 && P.fz < 250;
-      const floor = room || onRoof ? 0 : -40;
+      const floor = 0;
       if (P.fy < floor + hs) {
         P.fy = floor + hs; P.vy = Math.max(P.vy, 0);
         if (!P.grounded) {
@@ -3707,8 +3886,6 @@ const Free = (() => {
           if (!P.dead && Math.hypot(P.fx - F.pad.x, P.fy - (F.pad.y - 0.7), P.fz - F.pad.z) < 3.2) { const d = F.pad.drone; F.pad = null; F.padT = 0; startMachine(d); }
         }
         if (P.machineT > 0 && !F.broken) Tut.event('roomFire');
-      } else {
-        const g = F.goal; if (Math.hypot(P.fx - g.x, P.fy - g.y, P.fz - g.z) < 5) api.finish();
       }
       api.stepBullets(dt);
     },
@@ -3717,7 +3894,7 @@ const Free = (() => {
       let dir;
       const under = G.sec === 'room' && !F.broken && Math.hypot(P.fx - SKY.x, P.fz - SKY.z) < 26;
       if (under) dir = new THREE.Vector3(SKY.x - P.fx + rand(-2, 2), RH - P.fy, SKY.z - P.fz + rand(-2, 2)).normalize();   // auto-aim at the skylight
-      else dir = new THREE.Vector3(Math.sin(P.hd), 0.12, Math.cos(P.hd)).normalize();
+      else { const t = G.sec === 'sky' && Sky.aimTarget(); dir = t ? new THREE.Vector3(t.x - P.fx, t.y - (P.fy - 0.5), t.z - P.fz).normalize() : new THREE.Vector3(Math.sin(P.hd), 0.12, Math.cos(P.hd)).normalize(); }
       const side = new THREE.Vector3(Math.cos(P.hd), 0, -Math.sin(P.hd));
       for (const o of [-0.6, 0.6]) {
         const m = new THREE.Mesh(bulletGeo, bulletMat); m.add(new THREE.Mesh(bulletGlowGeo, bulletGlowMat)); scene.add(m);
@@ -3730,6 +3907,7 @@ const Free = (() => {
         const b = F.bullets[i]; b.p.addScaledVector(b.v, dt); b.life -= dt;
         world(b.p.x, b.p.y, b.p.z, b.mesh.position); world(b.p.x + b.v.x, b.p.y + b.v.y, b.p.z + b.v.z, _a); b.mesh.lookAt(_a);
         let hit = b.life <= 0;
+        if (G.sec === 'sky' && !hit) hit = Sky.bulletHit(b.p);
         if (G.sec === 'room' && !hit) {
           if (b.p.y >= RH - 0.3) {
             hit = true;
@@ -3750,6 +3928,7 @@ const Free = (() => {
       Tut.flush(); Tut.event('roomBreak');
     },
     respawn() {
+      if (G.sec === 'sky') return Sky.respawn();
       const room = G.sec === 'room';
       Object.assign(P, { dead: false, health: ST.maxHealth, stamina: ST.stamina, invuln: CFG.RESPAWN_INVULN, sinceHit: 0, grounded: false, getUp: 0, grace: CFG.START_GRACE, vy: 0, fv: 0, dashT: 0,
         fx: room ? 0 : SKY.x, fy: room ? 6 : 4, fz: room ? 4 : SKY.z + 3, hd: 0 });
@@ -3768,6 +3947,7 @@ const Free = (() => {
     },
     snapCam() { api.camTargets(camPos, camLook); camUp.copy(U); },
     camera(dt) {
+      if (G.sec === 'sky' && Sky.camera(dt)) return;
       api.camTargets(_c, _l);
       camPos.lerp(_c, 1 - Math.exp(-6 * dt)); camLook.lerp(_l, 1 - Math.exp(-8 * dt)); camUp.lerp(U, 1 - Math.exp(-5 * dt)).normalize();
       camera.position.copy(camPos); camera.up.copy(camUp);
@@ -3778,18 +3958,18 @@ const Free = (() => {
     },
     update(dt) {
       if (F.pad) { const p = F.pad; p.t += dt; world(p.x, p.y + Math.sin(p.t * 3) * 0.2, p.z, p.drone.position); p.drone.quaternion.copy(Q); _q.setFromAxisAngle(_d.set(0, 1, 0), p.t * 0.8); p.drone.quaternion.multiply(_q); p.rotors.forEach(r => r.rotation.y += dt * 20); p.drone.userData.ring && p.drone.userData.ring.scale.setScalar(1 + Math.sin(p.t * 8) * 0.15); }
-      if (F.ring) { F.ring.rotation.z += dt; F.ring2.rotation.y += dt * 1.5; }
-      if (F.mastLamp) F.mastLamp.visible = Math.sin(G.time * 3) > 0;
+      Sky.update(dt);
       if (F.beam && F.beam.visible) F.beam.material.opacity = 0.13 + Math.sin(G.time * 2) * 0.03;
     },
-    auto() {   // autopilot for free flight: mech -> under the skylight + fire -> up through the hole -> extraction ring
+    auto() {   // autopilot for free flight: mech -> under the skylight + fire -> up through the hole (sky: Sky.auto)
+      if (G.sec === 'sky') return Sky.auto();
       let tx, ty, tz, fire = false, climb = false;
       if (G.sec === 'room') {
         if (P.machineT <= 0 && F.pad) { tx = F.pad.x; ty = F.pad.y - 0.7; tz = F.pad.z; }
         else if (P.machineT <= 0) { tx = 0; ty = 8; tz = 30; }
         else if (!F.broken) { tx = SKY.x; ty = RH - 12; tz = SKY.z; fire = Math.hypot(P.fx - SKY.x, P.fz - SKY.z) < 14; }
         else { tx = SKY.x; ty = RH + 6; tz = SKY.z; climb = Math.hypot(P.fx - SKY.x, P.fz - SKY.z) < 3; if (!climb) ty = RH - 6; }
-      } else { tx = F.goal.x; ty = F.goal.y; tz = F.goal.z; }
+      }
       const dx = tx - P.fx, dz = tz - P.fz, dist = Math.hypot(dx, dz);
       const diff = Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd));
       input.left = dist > 1.2 && diff < -0.06; input.right = dist > 1.2 && diff > 0.06;
@@ -3805,7 +3985,7 @@ const Free = (() => {
 })();
 
 const Sections = {
-  build() { Transport.build(); Free.build(); },
+  build() { Transport.build(); Free.build(); Sky.build(); },
   reset() { G.sec = 'escape'; G.free = false; Transport.reset(); Pixel.reset(); Free.reset(); },
   progress() {
     switch (G.sec) {
@@ -3813,11 +3993,696 @@ const Sections = {
       case 'pixel': return 0.6 + Pixel.progress() * 0.12;
       case 'quiet': return 0.72 + clamp((P.s - CFG.EXIT_S) / (Free.ROOM_S - CFG.EXIT_S), 0, 1) * 0.08;
       case 'room': return Free.F.broken ? 0.9 : P.machineT > 0 ? 0.86 : 0.82;
-      case 'outdoor': return 0.92 + 0.08 * clamp(1 - Math.hypot(P.fx - Free.F.goal.x, P.fz - Free.F.goal.z) / 95, 0, 1);
+      case 'sky': return Sky.progress();
     }
     return 0;
   },
 };
+
+/* =====================================================================
+   PART 5 — SKY HUNT (section 'sky'): open sky above the facility roof, next to the CROW SKY CITY.
+   Crows patrol the map in search patterns (sweeping searchlights). Get spotted -> alert -> a SWARM comes for you:
+   take them out (HEADBUTT, DASH into them, mech beam) or break line of sight in clouds.
+   OBJECTIVE: find a CHARGER (random spot each run) for the bird's battery unit — only a noisy, blinking SIGNAL
+   compass helps. Charging takes a few seconds while swarms intensify; at 100% -> bird-machine blast-off ending
+   (away from the city) -> TO BE CONTINUED... -> Level 1 tally.
+   Self-contained module: build/reset/show/enter/step/update/camera/auto/progress + hooks used by Free and the sim.
+   ===================================================================== */
+const Sky = (() => {
+  const SKY_CFG = { PATROLS: 14, PATROL_SPEED: 7, SPOT_RANGE: 40, SPOT_ANGLE: 0.36, SPOT_NEAR: 9, ALERT_T: 0.7, JOIN_R: 80,
+    CHASE_SPEED: 11.5, ARRIVE_SPEED: 19, SEARCH_SPEED: 9, SEARCH_T: 5, MAX_ATTACKERS: 9, SHOT_SPEED: 20, SHOT_DMG: 5, HB_REACH: 4.8, DASH_HIT: 2.6,
+    CHARGE_T: 7, CHARGE_R: 7, WAVE_T: 3, FLOOR: -58, CEIL: 150, RADIUS: 720,
+    CITIZENS: 12, CIT_SPEED: 5, CIT_RANGE: 45, CIT_ANGLE: 0.6, CIT_STARE: [1.5, 2.5], CIT_DECAY: 1.2, CIT_CD: 14, REPORT_R: 200, REPORT_SWARM: 3 };
+  const CITY = { x: 150, y: 0, z: 640 };
+  const HOLE = { x: 0, z: 128 };
+  const ROOF = { x0: -60, x1: 60, z0: 70, z1: 190 };
+  // line-of-sight blockers (free coords): cloud banks + floating rocks
+  const CLOUDS = [[-30, 12, 200, 18], [45, 5, 240, 22], [-70, 20, 300, 26], [60, 25, 340, 20], [0, -5, 380, 28], [-120, 10, 230, 24], [130, 15, 280, 25],
+    [-40, 35, 450, 22], [100, -10, 430, 26], [-160, 0, 380, 24], [180, 30, 200, 20], [20, 50, 300, 18], [-60, 10, 40, 22], [70, 15, 60, 20], [-10, 28, 120, 14],
+    [210, 5, 470, 30], [-220, 25, 160, 26]].map(([x, y, z, r]) => ({ x, y, z, r }));
+  const ROCKS = [[-90, 0, 170, 12], [95, -5, 190, 10], [-20, 10, 330, 14], [150, 20, 360, 12], [-150, 25, 280, 11], [60, 30, 480, 13], [-260, 15, 420, 12], [240, 10, 120, 11], [-200, 35, 560, 13], [-100, 5, 650, 12]].map(([x, y, z, r]) => ({ x, y, z, r }));
+  const BLOCKS = [];   // collision spheres (rocks + city islands)
+  const TOWERS = [];   // line-of-sight blockers: vertical tower columns {x, z, y0, y1, r}
+  // predefined CHARGER spots spread over the map (one is picked at random every time the zone starts)
+  const CHARGER_SPOTS = [[0, 'WEST REEF'], [1, 'EAST REEF'], [4, 'WEST SPUR'], [3, 'EAST SPUR'], [5, 'NORTH ROCK'], [6, 'FAR WEST ROCK'], [8, 'NORTHWEST ROCK'], [7, 'FAR EAST ROCK']]
+    .map(([rock, name]) => { const r = ROCKS[rock]; return { rock, name, x: r.x - r.r * 0.4, y: r.y + 1.3, z: r.z + r.r * 0.15 }; });
+  const S = { group: null, dome: null, crows: [], cits: [], shots: [], charger: null, lamps: null, rings: [], traffic: [], flame: null, mist: 0 };
+  let E = { phase: 'off', t: 0 };
+  const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q2 = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0);
+  const W3 = (x, y, z, out = new THREE.Vector3()) => out.copy(Free.O).addScaledVector(Free.U, y + Free.OUT_Y).add(_w.set(0, 0, 0)).addScaledVector(Free_R(), x).addScaledVector(Free_F(), z);
+  let _R = null, _F = null;
+  function Free_R() { if (!_R) { _R = new THREE.Vector3(1, 0, 0).applyQuaternion(Free.Q); } return _R; }
+  function Free_F() { if (!_F) { _F = new THREE.Vector3(0, 0, -1).applyQuaternion(Free.Q); } return _F; }
+
+  // ---- geometry baking (one mesh per material keeps draw calls low on phones)
+  const buckets = new Map();
+  const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _qq = new THREE.Quaternion(), _e = new THREE.Euler();
+  function put(mat, geo, x, y, fz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+    _m.compose(_p.set(x, y, -fz), _qq.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz));
+    const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(_m);
+    if (!buckets.has(mat)) buckets.set(mat, []); buckets.get(mat).push(g);
+  }
+  function bake(group) {
+    for (const [mat, list] of buckets) {
+      let n = 0; for (const g of list) n += g.attributes.position.count;
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+      for (const g of list) { const c = g.attributes.position.count; pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2); o += c; g.dispose(); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.computeBoundingSphere(); const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; group.add(mesh);
+      if (mat === M.lamp) S.lamps = mesh;
+    }
+    buckets.clear();
+  }
+  const M = {
+    rock: new THREE.MeshStandardMaterial({ color: 0x6b6470, roughness: 0.95, flatShading: true }),
+    grass: new THREE.MeshStandardMaterial({ color: 0x5f9a5a, roughness: 1, flatShading: true }),
+    metalTop: new THREE.MeshStandardMaterial({ color: 0x2f3442, roughness: 0.5, metalness: 0.6 }),
+    tower: new THREE.MeshStandardMaterial({ color: 0x1d2130, roughness: 0.45, metalness: 0.7 }),
+    tower2: new THREE.MeshStandardMaterial({ color: 0x2b2f44, roughness: 0.4, metalness: 0.7 }),
+    cyan: new THREE.MeshBasicMaterial({ color: 0x3ff0ff }), magenta: new THREE.MeshBasicMaterial({ color: 0xff3fd0 }), red: new THREE.MeshBasicMaterial({ color: 0xff2a3c }),
+    lamp: new THREE.MeshBasicMaterial({ color: 0xff2030 }),
+    cloud: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x8d97a6, flatShading: true }),
+    sea: new THREE.MeshStandardMaterial({ color: 0xf2f6fc, roughness: 1, emissive: 0x9aa6b8, flatShading: true }),
+    roof: new THREE.MeshStandardMaterial({ color: 0xa9b0b8, roughness: 0.8 }),
+    facade: new THREE.MeshStandardMaterial({ color: 0x8e979f, roughness: 0.7 }),
+  };
+  const G_BOX = new THREE.BoxGeometry(1, 1, 1), G_CONE = new THREE.ConeGeometry(1, 1, 7), G_CYL = new THREE.CylinderGeometry(1, 1, 1, 14), G_ICO = new THREE.IcosahedronGeometry(1, 1), G_SPH = new THREE.SphereGeometry(1, 8, 6);
+  const NEON = [M.cyan, M.magenta, M.red];
+
+  function island(x, y, z, r, metal) {
+    put(M.rock, G_CONE, x, y - r * 0.85, z, Math.PI, 0, 0, r, r * 1.7, r);
+    put(metal ? M.metalTop : M.grass, G_CYL, x, y + 0.6, z, 0, 0, 0, r * 1.02, 1.4, r * 1.02);
+    BLOCKS.push({ x, y: y - r * 0.35, z, r: r * 0.95 });
+  }
+  function tower(x, y, z, w, h, d, k) {
+    TOWERS.push({ x, z, y0: y, y1: y + h * 1.16, r: Math.max(w, d) * 0.62 });
+    put(k % 2 ? M.tower2 : M.tower, G_BOX, x, y + h / 2, z, 0, 0, 0, w, h, d);
+    const neon = NEON[k % 3];
+    for (let b = 8 + (k % 3) * 2; b < h - 3; b += 9 + (k % 4)) put(neon, G_BOX, x, y + b, z, 0, 0, 0, w + 0.4, 0.5, d + 0.4);
+    for (const sx of [-1, 1]) put(neon, G_BOX, x + sx * (w / 2 + 0.1), y + h / 2, z - d / 2 - 0.1, 0, 0, 0, 0.3, h * 0.9, 0.3);   // neon edges facing the player
+    put(M.tower, G_CONE, x, y + h + h * 0.08, z, 0, 0, 0, Math.min(w, d) * 0.45, h * 0.16, Math.min(w, d) * 0.45);
+    put(M.lamp, G_SPH, x, y + h + h * 0.16 + 0.8, z, 0, 0, 0, 0.9, 0.9, 0.9);
+  }
+  function cloudBank(c, n = 8, mat = M.cloud) {
+    let s = (c.x * 31 + c.z * 17) | 0; const r = () => { s = (s * 16807 + 11) % 2147483647; return (s & 0xffff) / 0xffff; };
+    put(mat, G_ICO, c.x, c.y, c.z, 0, r() * 3, 0, c.r * 0.75, c.r * 0.5, c.r * 0.7);
+    for (let i = 0; i < n; i++) { const a = r() * 6.28, d = c.r * (0.3 + r() * 0.45); const k = c.r * (0.3 + r() * 0.3); put(mat, G_ICO, c.x + Math.cos(a) * d, c.y + (r() - 0.4) * c.r * 0.35, c.z + Math.sin(a) * d * 0.8, 0, r() * 3, 0, k * 1.2, k * 0.8, k); }
+  }
+  function build() {
+    const g = S.group = new THREE.Group(); g.position.copy(Free.O).addScaledVector(Free.U, Free.OUT_Y); g.quaternion.copy(Free.Q); scene.add(g); g.visible = false;
+    // sky dome (vertical gradient, follows the camera)
+    const domeTex = canvasTex(8, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2f6fd0'); gr.addColorStop(0.42, '#7fbef5'); gr.addColorStop(0.5, '#cfe9ff'); gr.addColorStop(0.56, '#e9f4ff'); gr.addColorStop(1, '#e9f4ff'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, false);
+    S.dome = new THREE.Mesh(new THREE.SphereGeometry(2300, 24, 16), new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide, fog: false, depthWrite: false }));
+    S.dome.quaternion.copy(Free.Q); S.dome.renderOrder = -10; S.dome.visible = false; scene.add(S.dome);
+    const sun = new THREE.Mesh(new THREE.CircleGeometry(60, 32), new THREE.MeshBasicMaterial({ color: 0xfff6d8, fog: false })); sun.position.set(-700, 520, 900); sun.lookAt(0, 0, 0); g.add(sun);
+    // the facility roof we just blasted out of (pokes up through the cloud sea)
+    const { x0, x1, z0, z1 } = ROOF, H0 = HOLE.z - 9, H1 = HOLE.z + 9;
+    for (const [a, b, c, d] of [[x0, x1, z0, H0], [x0, x1, H1, z1], [x0, -9, H0, H1], [9, x1, H0, H1]]) put(M.roof, G_BOX, (a + b) / 2, -0.5, (c + d) / 2, 0, 0, 0, b - a, 1, d - c);
+    put(MAT.black, G_BOX, 0, -1.2, HOLE.z, 0, 0, 0, 18, 1, 18);
+    put(M.facade, G_BOX, 0, -40, (z0 + z1) / 2, 0, 0, 0, x1 - x0, 78, z1 - z0);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; put(MAT.lightWhite, G_BOX, Math.cos(a) * 10, 0.3, HOLE.z + Math.sin(a) * 10, 0.5 * Math.sin(i), a, 0.4, 2.2, 0.15, 1.1); }   // glass shards around the hole
+    for (const [x, z] of [[-40, 90], [38, 100], [-30, 170], [42, 175]]) { put(MAT.steel, G_BOX, x, 1.75, z, 0, 0, 0, 6, 3.5, 5); put(MAT.darkSteel, G_CYL, x, 3.7, z, 0, 0, 0, 1.6, 0.4, 1.6); }
+    for (const [a, b, c, d] of [[x0, x1, z0, z0 + 0.6], [x0, x1, z1 - 0.6, z1], [x0, x0 + 0.6, z0, z1], [x1 - 0.6, x1, z0, z1]]) put(MAT.hazard, G_BOX, (a + b) / 2, 0.6, (c + d) / 2, 0, 0, 0, b - a, 1.2, d - c);
+    // cloud sea far below + LOS cloud banks + floating rocks with antenna towers
+    let k = 0;
+    for (let i = 0; i < 70; i++) { const a = i * 2.39996, r = 90 + (i * 53 % 1300); cloudBank({ x: Math.cos(a) * r, y: -66, z: 300 + Math.sin(a) * r, r: 30 + (i * 37 % 40) }, 3, M.sea); }
+    for (const c of CLOUDS) cloudBank(c);
+    for (const r of ROCKS) { island(r.x, r.y, r.z, r.r, false); tower(r.x + r.r * 0.2, r.y + 1, r.z, 3, r.r * 1.3, 3, k++); }
+    // CROW SKY CITY: central mega-spire on a big island, ring of floating islands with neon towers, bridges
+    island(CITY.x, CITY.y - 10, CITY.z, 60, true);
+    put(M.tower, G_CYL, CITY.x, CITY.y + 110, CITY.z, 0, 0, 0, 9, 240, 9); TOWERS.push({ x: CITY.x, z: CITY.z, y0: CITY.y - 10, y1: CITY.y + 270, r: 9.5 });
+    put(M.tower2, G_CONE, CITY.x, CITY.y + 250, CITY.z, 0, 0, 0, 9, 40, 9);
+    put(M.lamp, G_SPH, CITY.x, CITY.y + 272, CITY.z, 0, 0, 0, 2.5, 2.5, 2.5);
+    for (let h = 20; h < 230; h += 14) put(h % 28 ? M.cyan : M.red, G_CYL, CITY.x, CITY.y + h, CITY.z, 0, 0, 0, 9.6, 0.8, 9.6);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; tower(CITY.x + Math.cos(a) * 34, CITY.y - 10, CITY.z + Math.sin(a) * 34, 8, 50 + (i * 23 % 60), 8, i + 1); }
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * 6.28 + 0.3, rr = 120 + (i * 41 % 60), ix = CITY.x + Math.cos(a) * rr, iz = CITY.z + Math.sin(a) * rr * 0.8, iy = CITY.y + 10 + (i * 29 % 70), ir = 24 + (i * 13 % 14);
+      island(ix, iy, iz, ir, i % 2 === 0);
+      for (let t = 0; t < 3; t++) { const b = t * 2.1 + i; tower(ix + Math.cos(b) * ir * 0.45, iy + 1, iz + Math.sin(b) * ir * 0.45, 6 + t * 2, 40 + ((i + t) * 37 % 90), 6 + t, i + t); }
+      const dx = ix - CITY.x, dz = iz - CITY.z, dl = Math.hypot(dx, dz);   // bridge to the core island
+      put(M.metalTop, G_BOX, (ix + CITY.x) / 2, (iy + CITY.y - 9) / 2, (iz + CITY.z) / 2, 0, Math.atan2(dx, -dz) * -1, 0, 2, 1, dl);
+    }
+    for (let i = 0; i < 12; i++) { const a = i * 1.7; cloudBank({ x: CITY.x + Math.cos(a) * 230, y: CITY.y - 40 + (i * 19 % 50), z: CITY.z + Math.sin(a) * 200, r: 30 }, 4); }
+    bake(g);
+    // signs + animated neon rings + traffic lights (separate meshes)
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(90, 16), new THREE.MeshBasicMaterial({ map: ledSignTex(['CROWTECH SKY CITY'], 1024, 182, '#ff3fd0'), side: THREE.DoubleSide, fog: false }));
+    sign.position.set(CITY.x, CITY.y + 140, -(CITY.z - 16)); g.add(sign);
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); crowLogo(c, 128, 128, 120, '#d81e32', '#0b0d14'); }, false), transparent: true, side: THREE.DoubleSide, fog: false }));
+    logo.position.set(CITY.x, CITY.y + 205, -(CITY.z - 12)); g.add(logo);
+    for (const [r, h, c] of [[24, 120, 0x3ff0ff], [30, 165, 0xff3fd0], [36, 200, 0x3ff0ff]]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.9, 6, 48), new THREE.MeshBasicMaterial({ color: c })); ring.position.set(CITY.x, CITY.y + h, -CITY.z); ring.rotation.x = Math.PI / 2; g.add(ring); S.rings.push(ring); }
+    const tm = [new THREE.MeshBasicMaterial({ color: 0xffe28a }), new THREE.MeshBasicMaterial({ color: 0xff3fd0 }), new THREE.MeshBasicMaterial({ color: 0x3ff0ff })];
+    for (let i = 0; i < 18; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1.4, 6, 4), tm[i % 3]); g.add(m); S.traffic.push({ m, r: 70 + (i * 37 % 160), h: 30 + (i * 23 % 150), sp: (0.08 + (i % 5) * 0.03) * (i % 2 ? 1 : -1), a: i }); }
+    // battery CHARGER (moved to a random rock each run): small pad + pylon + faint glow (no big beacon)
+    const ch = S.charger = new THREE.Group(); g.add(ch);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3, 0.5, 20), MAT.darkSteel); pad.position.y = 0.25; ch.add(pad);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.12, 6, 28), new THREE.MeshBasicMaterial({ color: 0x3dff9a })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.55; ch.add(ring);
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.4, 0.7), MAT.steel); pylon.position.set(-2.2, 1.9, 0); ch.add(pylon);
+    const cell = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.4, 0.9), new THREE.MeshBasicMaterial({ color: 0x3dff9a })); cell.position.set(-2.2, 3.9, 0); ch.add(cell);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(4.5, 16, 10), new THREE.MeshBasicMaterial({ color: 0x3dff9a, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.y = 1.5; ch.add(glow);
+    const chSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: ledSignTex(['CHARGER'], 512, 128, '#3dff9a') })); chSign.position.set(-2.2, 7.2, 0); ch.add(chSign);
+    const chBack = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ color: 0x1a2228 })); chBack.rotation.y = Math.PI; chBack.position.set(-2.2, 7.2, -0.01); ch.add(chBack);
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.2, 0.18), MAT.steel); pole.position.set(-2.2, 5.6, -0.12); ch.add(pole);
+    S.chRing = ring; S.chGlow = glow; S.chCell = cell;
+  }
+
+  // ---- line of sight helpers
+  function crowPos(c, out) { return W3(c.x, c.y, c.z, out); }
+  function birdInCloud() { for (const c of CLOUDS) if (Math.hypot(P.fx - c.x, (P.fy - c.y) * 1.4, P.fz - c.z) < c.r * 0.8) return true; return false; }
+  function segBlocked(ax, ay, az, bx, by, bz, list, k) {
+    const dx = bx - ax, dy = by - ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz || 1;
+    for (const o of list) { const t = clamp(((o.x - ax) * dx + (o.y - ay) * dy + (o.z - az) * dz) / L2, 0, 1); if (Math.hypot(ax + dx * t - o.x, ay + dy * t - o.y, az + dz * t - o.z) < o.r * k) return true; }
+    return false;
+  }
+  function towerBlocked(ax, ay, az, bx, by, bz) {   // segment vs vertical tower columns (buildings hide you)
+    const dx = bx - ax, dy = by - ay, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    for (const o of TOWERS) {
+      const t = clamp(((o.x - ax) * dx + (o.z - az) * dz) / L2, 0, 1);
+      if (Math.hypot(ax + dx * t - o.x, az + dz * t - o.z) < o.r) { const y = ay + dy * t; if (y > o.y0 && y < o.y1) return true; }
+    }
+    return false;
+  }
+  function losClear(ax, ay, az) {
+    return !segBlocked(ax, ay, az, P.fx, P.fy, P.fz, CLOUDS, 0.72) && !segBlocked(ax, ay, az, P.fx, P.fy, P.fz, BLOCKS, 0.95) && !towerBlocked(ax, ay, az, P.fx, P.fy, P.fz);
+  }
+  function sees(c, range = 140) {
+    const d = Math.hypot(P.fx - c.x, P.fy - c.y, P.fz - c.z);
+    if (d > range || birdInCloud()) return false;
+    return losClear(c.x, c.y, c.z);
+  }
+  // ---- crows: patrol (searchlight) -> alert (!) -> attack (swarm) -> search (?) -> patrol / leave
+  const hostile = c => c.st === 'alert' || c.st === 'attack' || c.st === 'search';
+  const alive = c => c.st !== 'fall' && c.st !== 'gone' && c.st !== 'leave';
+  const coneGeo = (() => { const g = new THREE.ConeGeometry(12, 36, 20, 1, true); g.translate(0, -18, 0); return g; })();
+  function markTex(ch, col) { return canvasTex(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = col; c.beginPath(); c.arc(32, 32, 28, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = '900 44px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, 32, 35); }, false); }
+  const MARK = { alert: new THREE.SpriteMaterial({ map: markTex('!', '#e0283c'), depthTest: false }), search: new THREE.SpriteMaterial({ map: markTex('?', '#e0a020'), depthTest: false }) };
+  function makeCrow(x, y, z, patrol) {
+    const mesh = makeCrowMesh(false); mesh.group.scale.setScalar(1.25); scene.add(mesh.group);
+    const light = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    light.visible = !!patrol; scene.add(light);
+    const mark = new THREE.Sprite(MARK.alert); mark.scale.setScalar(2.2); mark.visible = false; scene.add(mark);
+    const c = { mesh, light, mark, x, y, z, vx: 0, vy: 0, vz: 0, st: patrol ? 'patrol' : 'attack', pc: patrol, t: 0, hp: 2, fireCd: rand(2.5, 4), swoopT: 0, swoopCd: rand(3, 6), noSight: 0, lx: P.fx, ly: P.fy, lz: P.fz, flash: 0, i: S.crows.length, yaw: 0, sweep: rand(0, 6) };
+    S.crows.push(c); return c;
+  }
+  function spawnPatrols() {
+    let s = 41; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < SKY_CFG.PATROLS; i++) {
+      const a = i * 2.39996 + 0.5, d = 70 + (i * 61 % 330);
+      const pc = { x: Math.cos(a) * d * 0.9, y: 14 + r() * 28, z: 300 + Math.sin(a) * d, r: 18 + r() * 18, sp: (0.6 + r() * 0.5) * (i % 2 ? 1 : -1), a: r() * 6.28 };
+      if (Math.hypot(pc.x - HOLE.x, pc.z - HOLE.z) < 60) pc.z += 80;   // not right on top of the roof exit
+      makeCrow(pc.x + Math.cos(pc.a) * pc.r, pc.y, pc.z + Math.sin(pc.a) * pc.r, pc);
+    }
+  }
+  function attackers() { return S.crows.filter(c => c.st === 'alert' || c.st === 'attack' || (c.st === 'search' && c.rush)).length; }
+  function reinforce(n) {
+    for (let k = 0; k < n && attackers() < SKY_CFG.MAX_ATTACKERS; k++) {
+      const ax = CITY.x - P.fx, az = CITY.z - P.fz, al = Math.hypot(ax, az) || 1, sp = rand(-0.6, 0.6);
+      const ux = ax / al * Math.cos(sp) - az / al * Math.sin(sp), uz = az / al * Math.cos(sp) + ax / al * Math.sin(sp);
+      const c = makeCrow(P.fx + ux * 85, P.fy + rand(8, 22), P.fz + uz * 85, null); c.st = 'attack'; c.arriving = true; c.reinf = true;
+    }
+  }
+  function spotted(c, quiet) {
+    if (c.st !== 'patrol' && c.st !== 'search') return;
+    c.st = 'alert'; c.t = 0; Audio.play('crowCaw');
+    if (quiet) return;
+    E.spots++; E.swarmT = 0;
+    HUD.sys(E.charging ? 'CHARGER TAMPERING DETECTED — ALL UNITS SWARM' : 'FUGITIVE SPOTTED — SWARM INBOUND'); Tut.event('skySpotted');
+    for (const o of S.crows) if (o !== c && (o.st === 'patrol' || o.st === 'search') && Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z) < SKY_CFG.JOIN_R) { spotted(o, true); o.t = -rand(0.1, 0.7); }
+    reinforce(2 + Math.min(3, E.spots - 1));
+    if (Audio.setSkyTension) Audio.setSkyTension(true);
+  }
+  function kill(c, how) {
+    c.st = 'fall'; c.t = 0; c.vy = 4; G.crowsDowned++; E.kills++;
+    const w = crowPos(c, new THREE.Vector3()); burst(w, 0x222222, 50, 10, 0.9); burst(w, 0xff8a00, 40, 12, 0.6);
+    Audio.play('crowSquawk'); Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90); G.shake = Math.max(G.shake, 0.5);
+    const n = attackers(); HUD.sys(`CROW DOWN${how === 'shot' ? ' (MECH BEAM)' : how === 'dash' ? ' (DASH)' : ''}${n ? ' — ' + n + ' STILL ON YOU' : ' — SWARM BROKEN'}`);
+  }
+  function coneAxis(c, out) { const y = c.yaw + Math.sin(G.time * 0.8 + c.sweep) * 0.6, k = Math.SQRT1_2; return out.set(Math.sin(y) * k, -k, Math.cos(y) * k); }
+  const _ax = new THREE.Vector3();
+  function stepCrows(dt) {
+    const n = S.crows.length;
+    for (const c of S.crows) {
+      c.t += dt; c.flash = Math.max(0, c.flash - dt);
+      if (c.st === 'gone') continue;
+      if (c.st === 'fall') { c.vy -= 20 * dt; c.y += c.vy * dt; c.x += c.vx * dt * 0.5; c.z += c.vz * dt * 0.5; if (c.t > 2.6) c.st = 'gone'; continue; }
+      const dB = Math.hypot(P.fx - c.x, P.fy - c.y, P.fz - c.z);
+      let tx, ty, tz, sp;
+      if (c.st === 'leave') { tx = CITY.x; ty = CITY.y + 90; tz = CITY.z; sp = 20; if (c.t > 8) c.st = 'gone'; }
+      else if (c.st === 'patrol') {
+        const pc = c.pc; pc.a += pc.sp * SKY_CFG.PATROL_SPEED / pc.r * dt;
+        tx = pc.x + Math.cos(pc.a) * pc.r; ty = pc.y + Math.sin(pc.a * 0.7) * 3; tz = pc.z + Math.sin(pc.a) * pc.r; sp = SKY_CFG.PATROL_SPEED;
+        // searchlight / proximity detection
+        if (E.phase === 'hunt' && dB < SKY_CFG.SPOT_RANGE) {
+          coneAxis(c, _ax); const ang = Math.acos(clamp(((P.fx - c.x) * _ax.x + (P.fy - c.y) * _ax.y + (P.fz - c.z) * _ax.z) / (dB || 1), -1, 1));
+          if ((ang < SKY_CFG.SPOT_ANGLE || dB < SKY_CFG.SPOT_NEAR) && sees(c, SKY_CFG.SPOT_RANGE)) spotted(c);
+        }
+      } else {
+        const see = sees(c);
+        if (see) { c.lx = P.fx; c.ly = P.fy; c.lz = P.fz; }
+        if (c.st === 'alert') { tx = c.x; ty = c.y; tz = c.z; sp = 2; if (c.t > SKY_CFG.ALERT_T) { c.st = 'attack'; c.t = 0; c.arriving = true; } }
+        else if (c.st === 'attack') {
+          if (c.arriving && dB < 25) c.arriving = false;
+          c.noSight = see ? Math.max(0, c.noSight - dt * 2) : c.noSight + dt;
+          if (c.noSight > 1.0 && !E.charging) { c.st = 'search'; c.t = 0; }
+        } else if (c.st === 'search') {
+          if (see && dB < 80 && (!c.rush || dB < 45)) { c.st = 'attack'; c.noSight = 0; c.rush = false; c.arriving = dB > 25; Audio.play('crowCaw'); }
+          else if (c.rush) { c.t = 0; if (Math.hypot(c.lx - c.x, c.ly - c.y, c.lz - c.z) < 12) c.rush = false; }
+          else if (c.t > SKY_CFG.SEARCH_T) { if (c.pc) { c.st = 'patrol'; c.t = 0; } else { c.st = 'leave'; c.t = 0; } }
+        }
+        if (c.st === 'search' && c.rush) { tx = c.lx; ty = c.ly + 3; tz = c.lz; sp = SKY_CFG.ARRIVE_SPEED; }
+        else if (c.st === 'search') { tx = c.lx + Math.sin(c.t * 1.3 + c.i) * 7; ty = c.ly; tz = c.lz + Math.cos(c.t * 1.1 + c.i) * 7; sp = SKY_CFG.SEARCH_SPEED; }
+        else if (c.st === 'attack') {
+          c.swoopCd -= dt; if (c.swoopCd <= 0) { c.swoopT = 1.2; c.swoopCd = rand(4, 7); }
+          c.swoopT = Math.max(0, c.swoopT - dt);
+          const a = G.time * 0.6 + c.i * 2.4, rad = c.swoopT > 0 ? 2.2 : 6.5 + 2.5 * Math.sin(G.time * 0.9 + c.i);
+          tx = P.fx + Math.cos(a) * rad; ty = P.fy + 1.5 + Math.sin(G.time * 1.3 + c.i) * 1.5; tz = P.fz + Math.sin(a) * rad;
+          sp = c.arriving ? SKY_CFG.ARRIVE_SPEED : c.swoopT > 0 ? 15 : SKY_CFG.CHASE_SPEED * (E.charging ? 1.15 : 1);
+          c.fireCd -= dt;
+          if (see && dB < 42 && dB > 4 && c.fireCd <= 0) { c.fireCd = rand(3.2, 5.2) * (E.charging ? 0.75 : 1); fireAt(c); }
+        }
+      }
+      if (tx === undefined) continue;
+      const dx = tx - c.x, dy = ty - c.y, dz = tz - c.z, dl = Math.hypot(dx, dy, dz) || 1, v = Math.min(sp, dl * 2.2);
+      const k = 1 - Math.exp(-2.6 * dt);
+      c.vx = lerp(c.vx, dx / dl * v, k); c.vy = lerp(c.vy, dy / dl * v, k); c.vz = lerp(c.vz, dz / dl * v, k);
+      c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+      if (c.st === 'patrol' || c.st === 'leave') c.yaw = Math.atan2(c.vx, c.vz);
+      // DASH straight through a crow = takedown
+      if (P.dashT > 0 && alive(c) && dB < SKY_CFG.DASH_HIT) { c.vx = Math.sin(P.hd) * 10; c.vz = Math.cos(P.hd) * 10; G.dashHits = (G.dashHits || 0) + 1; kill(c, 'dash'); }
+    }
+    if (attackers() === 0 && S.crows.every(c => c.st !== 'search') && Audio.setSkyTension && !E.charging) Audio.setSkyTension(false);
+  }
+  function fireAt(c) {
+    const m = new THREE.Mesh(shotGeo, shotMat); m.add(new THREE.Mesh(shotGlowGeo, shotGlowMat)); scene.add(m);
+    const dx = P.fx - c.x, dy = P.fy - c.y, dz = P.fz - c.z, l = Math.hypot(dx, dy, dz) || 1, s = SKY_CFG.SHOT_SPEED;
+    S.shots.push({ x: c.x, y: c.y - 0.4, z: c.z, vx: dx / l * s, vy: dy / l * s, vz: dz / l * s, life: 3.2, m });
+    Audio.play('pew');
+  }
+  function clearShots() { for (const s of S.shots) scene.remove(s.m); S.shots.length = 0; }
+  function stepShots(dt) {
+    for (let i = S.shots.length - 1; i >= 0; i--) {
+      const s = S.shots[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.life -= dt;
+      let gone = s.life <= 0;
+      if (!gone && Math.hypot(s.x - P.fx, s.y - P.fy, s.z - P.fz) < 1.1) { gone = true; if (P.invuln <= 0) damage(SKY_CFG.SHOT_DMG, 'hurt'); }
+      if (gone) { scene.remove(s.m); S.shots.splice(i, 1); }
+    }
+  }
+  // ---- CROW CITIZENS: harmless civilian crows on idle flight paths. Each has a sight cone; stay in it ~1.5-2.5 s and the
+  //      citizen stops, stares (meter builds over its head) and shouts "THERE HE IS!" -> soldiers swarm that location.
+  //      The stare meter decays when you leave its view; clouds, rocks and buildings block its line of sight.
+  const CIT_COLORS = [0xffc93c, 0x3fd6c0, 0xff7fb0, 0x8ee05a, 0x9b8cff, 0xff9f43];
+  const citMat = {
+    body: new THREE.MeshStandardMaterial({ color: 0x4a4f6a, roughness: 0.85, flatShading: true }),
+    belly: new THREE.MeshStandardMaterial({ color: 0x9aa0b8, roughness: 0.9 }),
+    beak: new THREE.MeshStandardMaterial({ color: 0xff9a2e, roughness: 0.6 }),
+    eye: new THREE.MeshBasicMaterial({ color: 0xffffff }), pupil: new THREE.MeshBasicMaterial({ color: 0x111111 }),
+    wing: new THREE.MeshStandardMaterial({ color: 0x393d55, roughness: 0.85, flatShading: true }),
+  };
+  const citGeo = { body: new THREE.BoxGeometry(0.95, 0.8, 1.05), head: new THREE.BoxGeometry(0.62, 0.58, 0.58), belly: new THREE.BoxGeometry(0.7, 0.5, 0.06),
+    beak: new THREE.ConeGeometry(0.13, 0.4, 6), eye: new THREE.SphereGeometry(0.1, 8, 6), pupil: new THREE.SphereGeometry(0.05, 6, 4),
+    wing: (() => { const g = new THREE.BoxGeometry(1.1, 0.07, 0.6); g.translate(0.55, 0, 0); return g; })(), scarf: new THREE.TorusGeometry(0.34, 0.09, 6, 14),
+    cap: new THREE.CylinderGeometry(0.3, 0.32, 0.2, 12), brim: new THREE.BoxGeometry(0.5, 0.05, 0.3) };
+  const citConeGeo = (() => { const L = SKY_CFG.CIT_RANGE, g = new THREE.ConeGeometry(Math.tan(SKY_CFG.CIT_ANGLE) * L, L, 18, 1, true); g.translate(0, -L / 2, 0); return g; })();
+  function makeCitizenMesh(i) {
+    const g = new THREE.Group(), col = CIT_COLORS[i % CIT_COLORS.length];
+    const body = new THREE.Mesh(citGeo.body, citMat.body); g.add(body);
+    const belly = new THREE.Mesh(citGeo.belly, citMat.belly); belly.position.set(0, -0.1, 0.53); g.add(belly);
+    const head = new THREE.Mesh(citGeo.head, citMat.body); head.position.set(0, 0.52, 0.32); g.add(head);
+    const beak = new THREE.Mesh(citGeo.beak, citMat.beak); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.46, 0.8); g.add(beak);
+    for (const sx of [-1, 1]) {   // friendly round white eyes (soldiers have red eyes + visor)
+      const e = new THREE.Mesh(citGeo.eye, citMat.eye); e.position.set(0.17 * sx, 0.6, 0.6); g.add(e);
+      const p = new THREE.Mesh(citGeo.pupil, citMat.pupil); p.position.set(0.17 * sx, 0.6, 0.69); g.add(p);
+    }
+    const scarfMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 });
+    const scarf = new THREE.Mesh(citGeo.scarf, scarfMat); scarf.rotation.x = Math.PI / 2; scarf.position.set(0, 0.3, 0.3); g.add(scarf);
+    if (i % 2 === 0) { const cap = new THREE.Mesh(citGeo.cap, scarfMat); cap.position.set(0, 0.9, 0.3); g.add(cap); const brim = new THREE.Mesh(citGeo.brim, scarfMat); brim.position.set(0, 0.82, 0.55); g.add(brim); }
+    const wings = [];
+    for (const sx of [-1, 1]) { const w = new THREE.Mesh(citGeo.wing, citMat.wing); w.position.set(0.45 * sx, 0.15, 0); w.scale.x = sx; g.add(w); wings.push(w); }
+    return { group: g, wings };
+  }
+  // stare meter textures: eye + filling ring (yellow -> red), last frame = red "!"
+  const STARE_TEX = Array.from({ length: 9 }, (_, k) => canvasTex(64, 64, (c, w, h) => {
+    c.clearRect(0, 0, w, h); const f = k / 8;
+    c.fillStyle = 'rgba(10,14,22,0.75)'; c.beginPath(); c.arc(32, 32, 27, 0, 7); c.fill();
+    c.lineWidth = 6; c.strokeStyle = 'rgba(255,255,255,0.25)'; c.beginPath(); c.arc(32, 32, 24, 0, 7); c.stroke();
+    c.strokeStyle = `rgb(255,${Math.round(210 - 170 * f)},${Math.round(60 - 20 * f)})`; c.beginPath(); c.arc(32, 32, 24, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); c.stroke();
+    if (k === 8) { c.fillStyle = '#ff3048'; c.font = '900 38px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', 32, 35); }
+    else { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(32, 32, 13, 8, 0, 0, 7); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(32, 32, 4.5, 0, 7); c.fill(); }
+  }, false));
+  const STARE_MAT = STARE_TEX.map(t => new THREE.SpriteMaterial({ map: t, depthTest: false }));
+  const SHOUT_MAT = new THREE.SpriteMaterial({ depthTest: false, map: canvasTex(256, 80, (c, w, h) => {
+    c.clearRect(0, 0, w, h); c.fillStyle = '#fff'; c.strokeStyle = '#e0283c'; c.lineWidth = 5;
+    c.beginPath(); c.roundRect ? c.roundRect(6, 6, w - 12, h - 26, 14) : c.rect(6, 6, w - 12, h - 26); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(w / 2 - 12, h - 21); c.lineTo(w / 2, h - 4); c.lineTo(w / 2 + 12, h - 21); c.fill();
+    c.fillStyle = '#e0283c'; c.font = '900 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('THERE HE IS!', w / 2, (h - 20) / 2 + 3);
+  }, false) });
+  function spawnCitizens() {
+    let s = 977; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < SKY_CFG.CITIZENS; i++) {
+      // idle loops spread over the map: some commuting near the city, the rest drifting between rocks
+      const near = i < 5, a = i * 2.1 + 0.7, d = near ? 150 + r() * 70 : 90 + r() * 260;
+      const cx = near ? CITY.x + Math.cos(a) * d : Math.cos(a) * d * 0.9, cz = near ? CITY.z + Math.sin(a) * d * 0.7 : 330 + Math.sin(a) * d;
+      const pc = { x: cx, y: 8 + r() * 30, z: Math.hypot(cx - HOLE.x, cz - HOLE.z) < 70 ? cz + 90 : cz, rx: 25 + r() * 30, rz: 18 + r() * 22, sp: (0.5 + r() * 0.4) * (i % 2 ? 1 : -1), a: r() * 6.28 };
+      const mesh = makeCitizenMesh(i); mesh.group.scale.setScalar(1.15); scene.add(mesh.group);
+      const cone = new THREE.Mesh(citConeGeo, new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.045, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); scene.add(cone);
+      const mark = new THREE.Sprite(STARE_MAT[0]); mark.scale.setScalar(2); mark.visible = false; scene.add(mark);
+      const shout = new THREE.Sprite(SHOUT_MAT); shout.scale.set(8, 2.5, 1); shout.visible = false; scene.add(shout);
+      const c = { mesh, cone, mark, shout, pc, i, x: pc.x + Math.sin(pc.a) * pc.rx, y: pc.y, z: pc.z + Math.sin(2 * pc.a) * pc.rz * 0.5, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0,
+        st: 'idle', t: 0, stare: 0, need: rand(SKY_CFG.CIT_STARE[0], SKY_CFG.CIT_STARE[1]), cd: 0, inView: false, calls: 0 };
+      S.cits.push(c);
+    }
+  }
+  function citSees(c) {   // player inside this citizen's sight cone + clear line of sight
+    const dx = P.fx - c.x, dy = P.fy - c.y, dz = P.fz - c.z, d = Math.hypot(dx, dy, dz);
+    if (d > SKY_CFG.CIT_RANGE || d < 0.5 || birdInCloud()) return false;
+    const fx = Math.sin(c.yaw) * Math.cos(c.pitch), fy = Math.sin(c.pitch), fz = Math.cos(c.yaw) * Math.cos(c.pitch);
+    if (Math.acos(clamp((dx * fx + dy * fy + dz * fz) / d, -1, 1)) > SKY_CFG.CIT_ANGLE) return false;
+    return losClear(c.x, c.y, c.z);
+  }
+  function report(c) {   // "THERE HE IS!" -> soldiers converge on the player's current location
+    c.st = 'call'; c.t = 0; c.calls++; E.reports = (E.reports || 0) + 1; E.spots++; E.swarmT = 0;
+    const lx = P.fx, ly = P.fy, lz = P.fz;
+    Audio.play('citizenCall'); Tut.flush(); Tut.show('"THERE HE IS!" — a crow citizen spotted you. Soldiers are swarming your position — MOVE!', 'swarm', 3.2);
+    HUD.sys('CITIZEN REPORT — "THERE HE IS!" — UNITS CONVERGING');
+    for (const o of S.crows) if ((o.st === 'patrol' || o.st === 'search') && Math.hypot(o.x - lx, o.z - lz) < SKY_CFG.REPORT_R) { o.st = 'search'; o.rush = true; o.t = 0; o.lx = lx; o.ly = ly; o.lz = lz; }
+    for (let k = 0; k < SKY_CFG.REPORT_SWARM && attackers() < SKY_CFG.MAX_ATTACKERS; k++) {
+      const ax = CITY.x - lx, az = CITY.z - lz, al = Math.hypot(ax, az) || 1, sp = rand(-0.7, 0.7);
+      const ux = ax / al * Math.cos(sp) - az / al * Math.sin(sp), uz = az / al * Math.cos(sp) + ax / al * Math.sin(sp);
+      const n = makeCrow(lx + ux * 90, ly + rand(8, 22), lz + uz * 90, null); n.st = 'search'; n.rush = true; n.reinf = true; n.lx = lx; n.ly = ly; n.lz = lz;
+    }
+    if (Audio.setSkyTension) Audio.setSkyTension(true);
+    BB.lastReport = { t: G.levelTime, x: lx, y: ly, z: lz, cit: c.i };
+  }
+  function stepCitizens(dt) {
+    for (const c of S.cits) {
+      c.t += dt; c.cd = Math.max(0, c.cd - dt);
+      const hunting = E.phase === 'hunt';
+      c.inView = hunting && c.st !== 'call' && c.cd <= 0 && citSees(c);
+      if (c.inView) { c.stare += dt; if (c.stare > 0.4) Tut.event('skyCitizen'); }
+      else c.stare = Math.max(0, c.stare - dt * SKY_CFG.CIT_DECAY);
+      if (c.st === 'idle' && c.stare >= c.need) report(c);
+      if (c.st === 'call' && c.t > 2.6) { c.st = 'idle'; c.t = 0; c.stare = 0; c.cd = SKY_CFG.CIT_CD; c.need = rand(SKY_CFG.CIT_STARE[0], SKY_CFG.CIT_STARE[1]); }
+      const staring = c.st === 'call' || c.stare > 0.35;
+      let tx, ty, tz, sp;
+      if (staring) {   // stop and stare at the bird
+        tx = c.x; ty = c.y; tz = c.z; sp = 0;
+        const want = Math.atan2(P.fx - c.x, P.fz - c.z); c.yaw += Math.atan2(Math.sin(want - c.yaw), Math.cos(want - c.yaw)) * (1 - Math.exp(-5 * dt));
+        c.pitch = lerp(c.pitch, clamp(Math.atan2(P.fy - c.y, Math.hypot(P.fx - c.x, P.fz - c.z)), -0.6, 0.6), 1 - Math.exp(-4 * dt));
+      } else {
+        const pc = c.pc; pc.a += pc.sp * SKY_CFG.CIT_SPEED / Math.max(pc.rx, pc.rz) * dt;
+        tx = pc.x + Math.sin(pc.a) * pc.rx; ty = pc.y + Math.sin(pc.a * 1.3) * 2.5; tz = pc.z + Math.sin(2 * pc.a) * pc.rz * 0.5; sp = SKY_CFG.CIT_SPEED;
+        c.pitch = lerp(c.pitch, 0, 1 - Math.exp(-3 * dt));
+      }
+      const dx = tx - c.x, dy = ty - c.y, dz = tz - c.z, dl = Math.hypot(dx, dy, dz) || 1, v = Math.min(sp, dl * 2);
+      const k = 1 - Math.exp(-2.2 * dt);
+      c.vx = lerp(c.vx, dx / dl * v, k); c.vy = lerp(c.vy, dy / dl * v, k); c.vz = lerp(c.vz, dz / dl * v, k);
+      c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+      if (!staring && Math.hypot(c.vx, c.vz) > 0.5) { const want = Math.atan2(c.vx, c.vz); c.yaw += Math.atan2(Math.sin(want - c.yaw), Math.cos(want - c.yaw)) * (1 - Math.exp(-4 * dt)); }
+    }
+  }
+  function updateCitizens(dt, cp) {
+    for (const c of S.cits) {
+      const g = c.mesh.group, far = cp.distanceToSquared(W3(c.x, c.y, c.z, g.position)) > 320 * 320;
+      g.visible = !far;
+      c.cone.visible = !far && E.phase === 'hunt' && c.st !== 'call' && c.cd <= 0;
+      c.mark.visible = !far && (c.st === 'call' || c.stare > 0.12);
+      c.shout.visible = !far && c.st === 'call';
+      if (far) continue;
+      g.quaternion.copy(Free.Q); _q2.setFromAxisAngle(_y, -c.yaw + Math.PI); g.quaternion.multiply(_q2);
+      _q2.setFromAxisAngle(_v.set(1, 0, 0), c.pitch); g.quaternion.multiply(_q2);
+      const flap = c.st === 'call' || c.stare > 0.35 ? Math.sin(G.time * 9 + c.i) * 0.5 : Math.sin(G.time * 6 + c.i) * 0.7;
+      c.mesh.wings[0].rotation.z = -flap; c.mesh.wings[1].rotation.z = flap;
+      if (c.cone.visible) {
+        c.cone.position.copy(g.position);
+        _w.set(Math.sin(c.yaw) * Math.cos(c.pitch), Math.sin(c.pitch), Math.cos(c.yaw) * Math.cos(c.pitch)); _v.set(_w.x, _w.y, -_w.z);
+        c.cone.quaternion.copy(Free.Q); _q2.setFromUnitVectors(_w.set(0, -1, 0), _v); c.cone.quaternion.multiply(_q2);
+        c.cone.material.opacity = c.inView ? 0.09 + 0.05 * Math.sin(G.time * 14) : 0.045;
+        c.cone.material.color.setHex(c.inView ? 0xffd27a : 0xbfe8ff);
+      }
+      if (c.mark.visible) { c.mark.material = STARE_MAT[c.st === 'call' ? 8 : Math.min(7, Math.floor(c.stare / c.need * 8))]; W3(c.x, c.y + 2.2, c.z, c.mark.position); }
+      if (c.shout.visible) { W3(c.x, c.y + 4.4, c.z, c.shout.position); c.shout.material.opacity = 1; }
+    }
+  }
+  // ---- battery charger: random rock each run
+  function placeCharger() {
+    const i = Math.floor(Math.random() * CHARGER_SPOTS.length), sp = CHARGER_SPOTS[i];
+    E.charger = { x: sp.x, y: sp.y, z: sp.z, rock: sp.rock, spot: i, name: sp.name };
+    S.charger.position.set(E.charger.x, E.charger.y, -E.charger.z);
+  }
+  function stepCharger(dt) {
+    const ch = E.charger, d = Math.hypot(P.fx - ch.x, (P.fy - ch.y - 1.2) * 0.8, P.fz - ch.z);
+    if (d < SKY_CFG.CHARGE_R) {
+      if (!E.charging) { E.charging = true; E.waveT = 0; Tut.flush(); Tut.event('skyCharge'); HUD.sys('UNAUTHORISED POWER DRAW AT CHARGER — SWARMS DISPATCHED'); Audio.play('machineOn'); if (Audio.setSkyTension) Audio.setSkyTension(true); reinforce(3); for (const c of S.crows) if (c.st === 'patrol' && Math.hypot(c.x - ch.x, c.z - ch.z) < 120) spotted(c, true); }
+      E.charge = Math.min(1, E.charge + dt / SKY_CFG.CHARGE_T);
+      E.waveT += dt; if (E.waveT > SKY_CFG.WAVE_T) { E.waveT = 0; reinforce(2); }   // swarms intensify while charging
+      if (Math.random() < 0.3) burst(birdW(), 0x3dff9a, 2, 2, 0.4);
+    } else if (E.charging) { E.charging = false; E.charge = Math.max(0, E.charge - dt * 0.02); Tut.show('Charging paused — get back on the CHARGER pad!', 'tip', 2); }
+    if (E.charge >= 1 && E.phase === 'hunt') {
+      E.phase = 'charged'; E.t = 0; E.charging = false; clearShots(); Tut.flush(); Tut.event('skyCharged'); Audio.play('checkpoint'); HUD.sys('BATTERY UNIT 100% — BIRD MACHINE READY');
+      for (const c of S.crows) if (alive(c)) { c.st = 'leave'; c.t = 0; }
+    }
+  }
+  // ---- ending cutscene: bird machine blast-off away from the city
+  function startEnding() {
+    E.phase = 'end'; E.t = 0; clearShots(); Tut.flush(); document.body.classList.add('cine'); input.left = input.right = input.up = input.down = false;
+    const ax = P.fx - CITY.x, az = P.fz - CITY.z, al = Math.hypot(ax, az) || 1;
+    E.A = { x: ax / al, z: az / al }; E.hd0 = P.hd; E.hd1 = Math.atan2(E.A.x, E.A.z); E.y0 = Math.max(P.fy, E.charger.y + 3) + 8;
+    const sx = E.A.z, sz = -E.A.x;
+    E.cam = W3(P.fx - E.A.x * 10 + sx * 3, E.y0 + 3, P.fz - E.A.z * 10 + sz * 3);
+    E.look = W3(P.fx + E.A.x * 300, E.y0 + 1 + 300 * 0.18, P.fz + E.A.z * 300);
+    E.lookNow = birdW(new THREE.Vector3()); E.v = 0; E.hidden = false; E.flame = false;
+    Audio.playMusic('flyoff', 1.2);
+    BB.skyEnd = { started: G.levelTime };
+  }
+  function stepEnding(dt) {
+    E.t += dt; const t = E.t;
+    if (t < 1.8) {   // hover, turn away from the city, power up
+      const d = Math.atan2(Math.sin(E.hd1 - E.hd0), Math.cos(E.hd1 - E.hd0)); P.hd = E.hd0 + d * smooth(clamp(t / 1.2, 0, 1));
+      P.fy = lerp(P.fy, E.y0 + 1, 1 - Math.exp(-4 * dt)); P.vy = 0; P.fv = 0; P.wingT = 0.25;
+      if (t > 0.6 && !E.flame) {
+        E.flame = true;
+        if (P.machineT <= 0) { const { drone } = makeDrone(); startMachine(drone); }
+        Tut.flush(); HUD.powerFlash(); HUD.sys('BIRD MACHINE ONLINE — THRUSTERS AT MAXIMUM');
+        const fl = S.flame = new THREE.Mesh(new THREE.ConeGeometry(0.5, 3.2, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb03a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+        fl.rotation.x = Math.PI / 2; fl.position.set(0, -0.3, 2.0); fl.scale.setScalar(0.2); bird.group.add(fl);
+        burst(birdW(), 0xffd400, 80, 9, 0.8); Audio.play('machineOn'); Audio.play('birdChirp');
+      }
+      if (S.flame) S.flame.scale.setScalar(Math.min(1, (t - 0.6) * 1.5) * (0.9 + Math.random() * 0.2));
+    } else if (!E.hidden) {   // BLAST OFF
+      if (!E.launched) { E.launched = true; Audio.play('dash'); Audio.play('birdSquawk'); setTimeout(() => Audio.play('teleport'), 200); G.shake = 0.5; }
+      E.v = Math.min(240, 6 + Math.pow(t - 1.8, 2) * 34);
+      P.fx += E.A.x * E.v * dt; P.fz += E.A.z * E.v * dt; P.fy += E.v * 0.18 * dt; P.wingT = 0.25;
+      if (S.flame) S.flame.scale.set(1.3 + Math.random() * 0.3, 1.6 + Math.random() * 0.6, 1.3);
+      const w = birdW(); burst(w, 0xffc14a, 4, 1.5, 0.9); burst(w, 0xffffff, 2, 1, 1.2);
+      if (E.cam.distanceTo(w) > 430) { E.hidden = true; E.ht = t; burst(w, 0xffffff, 30, 30, 0.6); }
+    } else if (!E.tbc && t - E.ht > 0.9) {   // fade to TO BE CONTINUED...
+      E.tbc = t; $('tbc').classList.add('on');
+    } else if (E.tbc && !E.done && t - E.tbc > 3.6) {
+      E.done = true; document.body.classList.remove('cine'); hud(false);
+      if (S.flame) { bird.group.remove(S.flame); S.flame = null; }
+      G.completeT = 0; setState('complete');
+      setTimeout(() => $('tbc').classList.remove('on'), 350);
+    }
+  }
+
+  // ---- HUD: objective line, SWARM count, CHARGE meter (stat bar), SIGNAL compass (noisy, blinking)
+  let hudKey = '';
+  function hud(on, obj, swarm) {
+    const key = on ? obj + '|' + swarm : 'off'; if (key === hudKey) return; hudKey = key;
+    $('objective').classList.toggle('on', !!on); $('compass').classList.toggle('on', !!on); $('chargeGrp').classList.toggle('on', !!on);
+    $('swarmTag').classList.toggle('on', !!on && swarm > 0);
+    if (!on) return;
+    $('objTxt').textContent = obj; $('swarmTag').lastChild.textContent = 'SWARM: ' + swarm;
+  }
+  const CMP = { ang: 0, kick: 0, kickT: 2, dropT: 7, drop: 0, blink: 0 };
+  function compass(dt) {
+    const ch = E.charger, dx = ch.x - P.fx, dz = ch.z - P.fz, dist = Math.hypot(dx, dz, ch.y - P.fy);
+    const close = clamp(1 - dist / 450, 0, 1);
+    const rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd));
+    const amp = lerp(0.75, 0.5, close), tt = G.time;   // ~43 deg jitter far away, ~29 deg close
+    CMP.kickT -= dt; if (CMP.kickT <= 0) { CMP.kickT = rand(0.8, 2.2); CMP.kick = rand(-1, 1) * amp; }
+    const noise = clamp(amp * (0.6 * Math.sin(tt * 1.7) + 0.35 * Math.sin(tt * 4.1 + 1.3)) + CMP.kick * 0.7, -amp * 1.1, amp * 1.1);
+    const target = rel + noise, d = Math.atan2(Math.sin(target - CMP.ang), Math.cos(target - CMP.ang));
+    CMP.ang += d * (1 - Math.exp(-5 * dt));
+    CMP.dropT -= dt; if (CMP.dropT <= 0) { if (CMP.drop > 0) { CMP.drop = 0; CMP.dropT = rand(6, 11); } else { CMP.drop = rand(0.5, 1.4); CMP.dropT = CMP.drop; } }
+    const period = lerp(1.4, 0.22, close); CMP.blink = (CMP.blink + dt / period) % 1;
+    const el = $('compass'), nd = $('cmpNeedle');
+    el.classList.toggle('static', CMP.drop > 0);
+    nd.setAttribute('transform', `rotate(${(CMP.ang * 180 / Math.PI).toFixed(1)} 20 20)`);
+    nd.style.opacity = CMP.drop > 0 ? 0 : (CMP.blink < 0.5 ? 1 : 0.25).toString();
+    BB.compass = { rel, shown: CMP.ang, drop: CMP.drop > 0, period, dist };
+  }
+
+  const api = {
+    CFG: SKY_CFG, CITY, CLOUDS, ROCKS, TOWERS, CHARGER_SPOTS, S, losClear, citSees,
+    get E() { return E; },
+    build,
+    show(on) { S.group.visible = on; S.dome.visible = on; },
+    reset() {
+      for (const c of S.crows) { scene.remove(c.mesh.group); scene.remove(c.light); scene.remove(c.mark); } S.crows.length = 0; clearShots();
+      for (const c of S.cits) { scene.remove(c.mesh.group); scene.remove(c.cone); scene.remove(c.mark); scene.remove(c.shout); } S.cits.length = 0; BB.lastReport = null;
+      if (S.flame) { bird.group.remove(S.flame); S.flame = null; }
+      E = { phase: 'off', t: 0, charge: 0, kills: 0, spots: 0 }; document.body.classList.remove('cine'); $('tbc') && $('tbc').classList.remove('on'); hud(false);
+      if (Audio.setSkyTension) Audio.setSkyTension(false);
+    },
+    hudOff() { hud(false); },
+    enter() {
+      E = { phase: 'hunt', t: 0, charge: 0, charging: false, kills: 0, spots: 0, waveT: 0 };
+      placeCharger(); spawnPatrols(); spawnCitizens();
+      G.alarm = G.alarmBase = 0; Audio.sirenOff(); Audio.alarmBedOff(); Audio.setIntensity(0); Audio.playMusic('sky', 3);
+      Tut.event('sky'); HUD.sys('FUGITIVE HAS LEFT THE BUILDING — SKY PATROLS SEARCHING');
+      setTimeout(() => { if (G.sec === 'sky' && E.phase === 'hunt') Tut.event('skyObjective'); }, 200);
+    },
+    cine() { return E.phase === 'end'; },
+    birdHidden() { return G.sec === 'sky' && E.phase === 'end' && E.hidden; },
+    step(dt) {
+      if (E.phase === 'end') { stepEnding(dt); stepCrows(dt); stepCitizens(dt); return; }
+      E.t += dt;
+      const hs = CFG.BIRD_HALF;
+      Free.move(dt);
+      // world limits: roof perch, cloud sea updraft, ceiling, horizon radius, solid islands
+      if (P.fx > ROOF.x0 && P.fx < ROOF.x1 && P.fz > ROOF.z0 && P.fz < ROOF.z1 && P.fy < hs && P.fy > -6) { P.fy = hs; P.vy = Math.max(P.vy, 0); P.fv *= Math.exp(-3 * dt); }
+      if (P.fy < SKY_CFG.FLOOR) { P.fy = SKY_CFG.FLOOR; P.vy = 13; if (P.invuln <= 0) damage(8, 'hurt', true, 0xffffff); burst(birdW(), 0xffffff, 40, 8, 0.8); Tut.event('skyLow'); }
+      if (P.fy > SKY_CFG.CEIL) { P.fy = SKY_CFG.CEIL; P.vy = Math.min(P.vy, 0); }
+      const rx = P.fx - HOLE.x, rz = P.fz - (HOLE.z + 200), rl = Math.hypot(rx, rz);
+      if (rl > SKY_CFG.RADIUS) { P.fx = HOLE.x + rx / rl * SKY_CFG.RADIUS; P.fz = HOLE.z + 200 + rz / rl * SKY_CFG.RADIUS; Tut.show('Too far out — turn back!', 'tip', 2); }
+      for (const b of BLOCKS) { const dx = P.fx - b.x, dy = P.fy - b.y, dz = P.fz - b.z, d = Math.hypot(dx, dy, dz); if (d < b.r + hs) { const k = (b.r + hs) / (d || 1); P.fx = b.x + dx * k; P.fy = b.y + dy * k; P.fz = b.z + dz * k; if (dy > 0) P.vy = Math.max(P.vy, 0); } }
+      // charger pads are perches too
+      const ch = E.charger; if (Math.hypot(P.fx - ch.x, P.fz - ch.z) < 3 && P.fy < ch.y + 0.5 + hs && P.fy > ch.y - 2) { P.fy = ch.y + 0.5 + hs; P.vy = Math.max(P.vy, 0); }
+      if (E.phase === 'hunt') { stepCharger(dt); if (E.t > 25 && attackers() === 0) Tut.event('skyHint'); }
+      if (E.phase === 'charged' && E.t > 1.2) startEnding();
+      stepCrows(dt); stepCitizens(dt); stepShots(dt);
+      Free.stepBullets(dt);
+    },
+    hbTarget() {
+      if (E.phase === 'end') return null;
+      let best = null, bd = 1e9; const fx = Math.sin(P.hd), fz = Math.cos(P.hd);
+      for (const c of S.crows) {
+        if (!alive(c)) continue;
+        const dx = c.x - P.fx, dy = c.y - P.fy, dz = c.z - P.fz, d = Math.hypot(dx, dy, dz);
+        if (d > SKY_CFG.HB_REACH) continue;
+        if ((dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1) < 0.1 && d > 2.6) continue;
+        if (d < bd) { bd = d; best = c; }
+      }
+      return best;
+    },
+    headbutt(c) {
+      G.headbutts++; P.lungeT = 0.22; P.invuln = Math.max(P.invuln, 0.4);
+      c.hp -= 2 * ST.headbutt; c.flash = 0.2; burst(crowPos(c, new THREE.Vector3()), 0xffffff, 25, 9, 0.4); G.shake = Math.max(G.shake, 0.45);
+      if (c.st === 'patrol') spotted(c);
+      if (c.hp <= 0) { c.vx = Math.sin(P.hd) * 8; c.vz = Math.cos(P.hd) * 8; kill(c, 'headbutt'); }
+      else { Audio.play('headbutt'); Audio.play('crowSquawk'); }
+      if (P.machineT <= 0) damage(CFG.HEADBUTT_SELF_DMG, 'shotHit', false, 0xffc928);
+    },
+    aimTarget() {
+      let best = null, bd = 1e9; const h = P.hd;
+      for (const c of S.crows) {
+        if (!alive(c)) continue;
+        const dx = c.x - P.fx, dz = c.z - P.fz, d = Math.hypot(dx, c.y - P.fy, dz);
+        if (d > 75) continue;
+        const da = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - h), Math.cos(Math.atan2(dx, dz) - h)));
+        if (da > 0.5) continue;
+        if (d < bd) { bd = d; best = c; }
+      }
+      if (!best) return null;
+      const tt = bd / (CFG.BULLET_SPEED * 0.8);
+      return { x: best.x + best.vx * tt, y: best.y + best.vy * tt, z: best.z + best.vz * tt };
+    },
+    bulletHit(p) {
+      for (const c of S.crows) if (alive(c) && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z) < 1.7) {
+        c.hp -= CFG.BULLET_DMG; c.flash = 0.15; G.bulletHits++;
+        if (c.st === 'patrol') spotted(c);
+        if (c.hp <= 0) kill(c, 'shot'); else { Audio.play('shotHit'); Audio.play('crowSquawk'); }
+        return true;
+      }
+      for (const b of BLOCKS) if (Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z) < b.r) return true;
+      return false;
+    },
+    respawn() {
+      Object.assign(P, { dead: false, health: ST.maxHealth, stamina: ST.stamina, invuln: CFG.RESPAWN_INVULN, sinceHit: 0, grounded: false, getUp: 0, grace: CFG.START_GRACE, vy: 0, fv: 0, dashT: 0, fy: Math.max(P.fy + 8, 6) });
+      G.dyingT = 0; clearSwarm(); HUD.stuck(false); bird.group.visible = true; clearMachineStuff(); Free.clearBullets(); clearShots();
+      for (const c of S.crows) if (c.st === 'attack' || c.st === 'alert') { const dx = c.x - P.fx, dz = c.z - P.fz, l = Math.hypot(dx, dz) || 1; c.x = P.fx + dx / l * 35; c.z = P.fz + dz / l * 35; c.fireCd = 4; }
+      Free.snapCam();
+      Tut.show(`LIFE LOST — ${P.lives} left. Back on your wings!`, 'warn', 3); Audio.play('lifeLost');
+    },
+    camera(dt) {
+      if (E.phase !== 'end') return false;
+      const t = E.t, bw = birdW(_v);
+      camPos.copy(E.cam);   // the camera stays put
+      if (t < 1.8) E.lookNow.lerp(bw, 1 - Math.exp(-6 * dt)); else E.lookNow.lerp(E.look, 1 - Math.exp(-1.2 * dt));
+      camLook.copy(E.lookNow); camUp.copy(Free.U);
+      camera.position.copy(camPos); camera.up.copy(camUp); camera.lookAt(camLook);
+      if (Math.abs(camera.fov - 62) > 0.1) { camera.fov = lerp(camera.fov, 62, 0.08); camera.updateProjectionMatrix(); }
+      return true;
+    },
+    update(dt) {
+      if (!S.group || !S.group.visible) return;
+      S.dome.position.copy(camera.position);
+      for (const r of S.rings) r.rotation.z += dt * 0.4;
+      for (const tr of S.traffic) { tr.a += tr.sp * dt; tr.m.position.set(CITY.x + Math.cos(tr.a) * tr.r, CITY.y + tr.h, -(CITY.z + Math.sin(tr.a) * tr.r * 0.8)); }
+      if (S.lamps) S.lamps.visible = Math.sin(G.time * 3) > -0.2;
+      if (S.chRing) { S.chRing.rotation.z += dt * 2; S.chGlow.material.opacity = (E.charging ? 0.2 : 0.06) + Math.sin(G.time * 3) * 0.03; S.chCell.material.color.setHex(E.charging && Math.sin(G.time * 12) > 0 ? 0xffffff : 0x3dff9a); }
+      const cp = camera.position;
+      for (const c of S.crows) {
+        const g = c.mesh.group, far = c.st === 'gone' || cp.distanceToSquared(crowPos(c, g.position)) > 300 * 300;
+        g.visible = !far && !(c.flash > 0 && Math.floor(G.time * 30) % 2);
+        c.light.visible = !far && c.st === 'patrol' && E.phase === 'hunt';
+        c.mark.visible = !far && (c.st === 'alert' || c.st === 'search' || (c.st === 'attack' && c.t < 1.5));
+        if (far) continue;
+        const face = c.st === 'attack' || c.st === 'alert' ? Math.atan2(P.fx - c.x, P.fz - c.z) : c.yaw;
+        g.quaternion.copy(Free.Q); _q2.setFromAxisAngle(_y, -face + Math.PI); g.quaternion.multiply(_q2);
+        if (c.st === 'fall') { _q2.setFromAxisAngle(_v.set(0, 0, 1), c.t * 6); g.quaternion.multiply(_q2); }
+        c.mesh.rotors.forEach(r => r.rotation.y += dt * 25);
+        if (c.light.visible) { coneAxis(c, _ax); c.light.position.copy(g.position); _v.set(_ax.x, _ax.y, -_ax.z); c.light.quaternion.copy(Free.Q); _q2.setFromUnitVectors(_w.set(0, -1, 0), _v); c.light.quaternion.multiply(_q2); }
+        if (c.mark.visible) { c.mark.material = c.st === 'search' ? MARK.search : MARK.alert; W3(c.x, c.y + 2.4, c.z, c.mark.position); }
+      }
+      updateCitizens(dt, cp);
+      for (const s of S.shots) W3(s.x, s.y, s.z, s.m.position);
+      // cloud mist when the camera is inside a cloud bank
+      let mist = 0;
+      for (const c of CLOUDS) { W3(c.x, c.y, c.z, _v); const d = cp.distanceTo(_v) / (c.r * 0.85); if (d < 1) mist = Math.max(mist, 1 - d); }
+      S.mist = lerp(S.mist, Math.min(0.85, mist * 1.6), 0.15); $('mist').style.opacity = S.mist.toFixed(3);
+      // HUD
+      if (G.state === 'playing' && (E.phase === 'hunt' || E.phase === 'charged')) {
+        const sw = attackers();
+        const obj = E.phase === 'charged' ? 'BATTERY CHARGED — get ready to fly!' : E.charging ? 'CHARGING… stay on the pad!' : E.charge > 0 ? 'Get back to the CHARGER to finish charging' : 'Find a charger for your battery unit';
+        hud(true, obj, sw);
+        $('chargeFill').style.width = (E.charge * 100).toFixed(1) + '%'; $('chargeGrp').classList.toggle('active', !!E.charging);
+        if (E.phase === 'hunt') compass(dt);
+      } else hud(false);
+    },
+    auto() {   // autopilot: reads the charger's true position; fights crows that get close; holds position while charging
+      input.left = input.right = input.up = input.down = input.flap = input.dash = input.fire = input.headbutt = false;
+      if (E.phase === 'end' || !E.charger) return;
+      const ch = E.charger;
+      let tx = ch.x, ty = ch.y + 1.6, tz = ch.z, tgt = null, bd = 1e9;
+      for (const c of S.crows) if (c.st === 'attack' || c.st === 'alert') { const d = Math.hypot(c.x - P.fx, c.y - P.fy, c.z - P.fz); if (d < bd) { bd = d; tgt = c; } }
+      const onPad = Math.hypot(P.fx - ch.x, P.fz - ch.z) < SKY_CFG.CHARGE_R - 2;
+      const fight = tgt && bd < 14 && !(E.charging && onPad);
+      if (fight) { tx = tgt.x; ty = tgt.y; tz = tgt.z; }
+      const dx = tx - P.fx, dz = tz - P.fz, dist = Math.hypot(dx, dz);
+      const diff = Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd));
+      if (E.charging && onPad && tgt) {   // on the pad: turn to face the nearest attacker, don't drift
+        const dd = Math.atan2(Math.sin(Math.atan2(tgt.x - P.fx, tgt.z - P.fz) - P.hd), Math.cos(Math.atan2(tgt.x - P.fx, tgt.z - P.fz) - P.hd));
+        input.left = dd < -0.08; input.right = dd > 0.08; input.down = P.fv > 0.5;
+      } else {
+        input.left = dist > 1 && diff < -0.06; input.right = dist > 1 && diff > 0.06;
+        input.up = Math.abs(diff) < 0.6 && dist > (fight ? 2 : Math.max(1.2, P.fv * 0.3));
+        input.down = !input.up && P.fv > 1.5;
+      }
+      if (tgt && P.machineT > 0 && api.aimTarget()) input.fire = true;
+      if (G.hbTarget) input.headbutt = true;
+      const cost = P.machineT > 0 ? 0 : CFG.FLAP_COST;
+      if (P.flapCd <= 0 && P.stamina >= cost && P.fy < ty - 0.4 && P.vy < 0.5) input.flap = true;
+      if (P.fy < SKY_CFG.FLOOR + 12 && P.flapCd <= 0) input.flap = true;
+    },
+    progress() {
+      if (E.phase === 'off') return 0.92;
+      if (E.phase === 'hunt') return 0.92 + 0.07 * E.charge;
+      return E.phase === 'charged' ? 0.99 : 1;
+    },
+  };
+  return api;
+})();
 
 /* =====================================================================
    12. AUTOPILOT (testing only, ?autoplay=1) — proves the level is completable.
@@ -3911,7 +4776,7 @@ function frame(now) {
 }
 window.addEventListener('error', e => BB.errors.push(String(e.message)));
 // Test/porting hooks (harmless unless called): jump the bird to a distance, end mech mode.
-BB.Pixel = Pixel; BB.Free = Free; BB.Sections = Sections; BB.Transport = Transport;
+BB.Pixel = Pixel; BB.Free = Free; BB.Sections = Sections; BB.Transport = Transport; BB.Sky = Sky; BB.Audio = Audio;
 BB.jump = (s, x = 0, y = 5) => { Object.assign(P, { s, x, y, vx: 0, vy: 0, knock: 0, grounded: false, getUp: 0, grace: 1.0 }); HUD.stuck(false); snapCamera(); };
 BB.endMachine = () => endMachine(true);
 refreshModePicker();
