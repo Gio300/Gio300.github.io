@@ -719,7 +719,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.8 (2026-11-30)';
+const VERSION = 'BirdBox3D v4.8.1 (2026-11-30)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -945,7 +945,7 @@ const TUTS = {   // obstacle/event tutorials (lead = distance ahead at which the
   mechOn:    { kind: 'tut', text: 'MECH HIJACKED! Press {FIRE} to shoot. Half damage while riding. The MECH bar shows its power.' },
   mechOff:   { kind: 'tip', text: 'Mech powered down. Headbutt more crows to get another!' },
   crowDownLocked: { kind: 'tut', text: 'Crow down! HEADBUTT ({HB}) or DASH ({DASH}) into crow guards to knock them out of the sky.' },
-  pixel:     { kind: 'story', text: 'DIGITIZED! Tap {FLAP} to fly through the gaps in the CODE WALLS. Reach the EXIT machine!' },
+  pixel:     { kind: 'story', text: 'DIGITIZED! Tap {FLAP} to fly through the gaps in the CODE WALLS. Bumping a wall just knocks you back. Reach the EXIT machine!' },
   room:      { kind: 'tut', text: 'FREE FLIGHT! {FWD} = fly forward, {STEER} = turn, {BACK} = brake. Keep FLAPPING to stay up.' },
   roomMech:  { kind: 'tut', text: 'A CROW MECH on the pad! Fly over and grab it (its thrusters make flapping free).' },
   roomFire:  { kind: 'tut', text: 'Fly UNDER the cracked SKYLIGHT and press {FIRE} to blast through the roof!' },
@@ -3574,7 +3574,8 @@ const Glitch = {
 const Pixel = (() => {
   const cv = $('pixelCv'), ctx = cv.getContext('2d');
   const VH = 144, GROUND = 126, PW = 26, BX = 44;
-  const Z = { phase: 'off', t: 0, x: 0, by: 70, vy: 0, walls: [], passed: 0, vw: 256, machineX: 0, wing: 0, total: 0, deaths: 0 };
+  const Z = { phase: 'off', t: 0, x: 0, by: 70, vy: 0, walls: [], vw: 256, machineX: 0, wing: 0, total: 0, deaths: 0, kb: 0, kbCd: 0, bumps: 0, flash: 0 };
+  const SCROLL = 80, KB_T = 0.32, KB_SPEED = 95;   // v4.8.1: faster zone, knockback instead of damage
   // 3x5 pixel font
   const FONT = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
     0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001110', '!': '010010010000010', '-': '000000111000000', '.': '000000000000010', '/': '001001010100100', ' ': '000000000000000' };
@@ -3585,21 +3586,26 @@ const Pixel = (() => {
     if (outline) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) draw(ox, oy, outline);
     draw(0, 0, col);
   }
-  // DERPY CUBE BIRD sprite (matches the 3D bird: cube body, big lips, satchel with the kill-code drive) — 3 wing frames
-  const PAL = { k: '#2a1e26', y: '#ffc928', l: '#fff1c0', w: '#ffffff', b: '#111111', p: '#ff5d8f', q: '#d8336a', n: '#7a4a22', m: '#5e3616', g: '#3dff9a', o: '#e0a010', a: '#f0b018', u: '#d4af37' };
-  function px(x, c, i, j, ch) { x.fillStyle = PAL[ch]; x.fillRect(i, j, 1, 1); }
-  function rect(x, x0, y0, x1, y1, ch) { x.fillStyle = PAL[ch]; x.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1); }
+  // v4.8.1 PIXEL BIRD: clean 16x11 retro sprite (original design) — cube body matching the 3D bird, simple eye, small pink beak/lips, satchel with the kill-code drive, 3 flap frames
+  const PAL = { k: '#24161e', y: '#ffc928', l: '#fff1c0', w: '#ffffff', b: '#111111', p: '#ff6b98', q: '#d8336a', n: '#8a5428', m: '#5e3616', g: '#3dff9a', o: '#e09a10', a: '#ffe27a' };
+  const BIRD_ROWS = [
+    '..kkkkkkkkkkk...',
+    '..kyyyyyyyyyk...',
+    '..kyyyyyywwyk...',
+    'kkkyyyyyywbyk...',
+    'kokyyyyyyyyykk..',
+    'kkkyyyyyyyyykppk',
+    '..kyyyyyymyykqqk',
+    '..kyyyyymlllk...',
+    '..knnnnmllllk...',
+    '..kngnnkkkkkk...',
+    '..kkkkk.........'];
+  const WING = [[[2, 5, 7, 'a'], [3, 4, 8, 'a'], [4, 4, 8, 'o']], [[5, 3, 8, 'a'], [6, 4, 8, 'o']], [[6, 4, 8, 'a'], [7, 4, 8, 'o'], [8, 5, 7, 'o']]];
   const sprites = [0, 1, 2].map(f => {
-    const c = document.createElement('canvas'); c.width = 19; c.height = 15; const x = c.getContext('2d');
-    rect(x, 0, 3, 2, 6, 'k'); rect(x, 0, 4, 1, 5, 'o');                       // stubby tail
-    rect(x, 1, 1, 13, 13, 'k'); rect(x, 2, 2, 12, 12, 'y');                   // the CUBE
-    rect(x, 7, 9, 12, 12, 'l');                                               // belly
-    rect(x, 7, 0, 12, 6, 'k'); rect(x, 8, 1, 11, 5, 'w'); rect(x, 10, 3, 11, 4, 'b');   // big derpy goggle eye, pupil sagging forward
-    rect(x, 12, 6, 17, 11, 'k'); rect(x, 13, 7, 17, 8, 'p'); rect(x, 13, 9, 16, 10, 'q'); px(x, 0, 17, 7, 'k'); px(x, 0, 16, 10, 'k'); rect(x, 14, 8, 16, 8, 'k');   // BIG LIPS
-    for (let i = 0; i < 7; i++) px(x, 0, 2 + i, 2 + i, 'm');                  // satchel strap
-    rect(x, 1, 9, 6, 13, 'k'); rect(x, 2, 10, 5, 12, 'n'); rect(x, 2, 10, 5, 10, 'm'); px(x, 0, 4, 11, 'u'); px(x, 0, 3, 9, 'g');   // satchel + flap + buckle + kill-code drive
-    const wy = [3, 5, 7][f];                                                   // wing (3 flap frames)
-    rect(x, 3, wy, 7, wy + 1, 'a'); rect(x, 3, wy + 2, 7, wy + 2, 'o'); px(x, 0, 8, wy + 1, 'o'); if (f === 0) rect(x, 4, wy - 1, 6, wy - 1, 'a'); if (f === 2) rect(x, 4, wy + 3, 6, wy + 3, 'o');
+    const c = document.createElement('canvas'); c.width = 16; c.height = 11; const x = c.getContext('2d');
+    BIRD_ROWS.forEach((row, j) => { for (let i = 0; i < 16; i++) if (PAL[row[i]]) { x.fillStyle = PAL[row[i]]; x.fillRect(i, j, 1, 1); } });
+    for (const [j, i0, i1, ch] of WING[f]) { x.fillStyle = PAL[ch]; x.fillRect(i0, j, i1 - i0 + 1, 1); }
+    x.fillStyle = PAL.k; const tip = WING[f][WING[f].length - 1]; x.fillRect(tip[2] + 1, tip[0] - (f === 2 ? 1 : 0), 1, 1);   // crisp wing tip outline
     return c;
   });
   // CODE WALL textures: vertical streams of red / green code glyphs, pre-rendered once and scrolled
@@ -3623,14 +3629,14 @@ const Pixel = (() => {
     const w = cv.clientWidth || 640, h = cv.clientHeight || 400;
     Z.vw = clamp(Math.round(VH * w / h), 96, 340); cv.width = Z.vw; cv.height = VH; ctx.imageSmoothingEnabled = false;
   }
-  function layout() {   // gap layout / spacing / difficulty unchanged from v4.5
-    resize(); seed = 7; Z.walls = []; Z.x = 0; Z.passed = 0;
-    let gy = 72; const n = 11, x0 = Z.vw + 40;
+  function layout() {   // v4.8.1: 8 walls (was 11), faster scroll, no pass counting
+    resize(); seed = 7; Z.walls = []; Z.x = 0; Z.kb = 0; Z.kbCd = 0; Z.flash = 0;
+    let gy = 72; const n = 8, x0 = Z.vw + 20;
     for (let i = 0; i < n; i++) {
       gy = clamp(gy + (rnd() - 0.5) * 70, 40, 92);
-      Z.walls.push({ x: x0 + i * 80, gy, gap: i < 3 ? 62 : i < 7 ? 56 : 52, done: false, hue: i % 2 ? 'g' : 'r' });
+      Z.walls.push({ x: x0 + i * 80, gy, gap: i < 3 ? 64 : i < 6 ? 58 : 54, hue: i % 2 ? 'g' : 'r' });
     }
-    Z.machineX = x0 + n * 80 + 60;
+    Z.machineX = x0 + n * 80 + 50;
     Z.total = Z.machineX - BX;
     Z.by = 70; Z.vy = 0;
   }
@@ -3657,10 +3663,16 @@ const Pixel = (() => {
     // bird
     if (!P.dead && !(P.invuln > 0 && Math.floor(G.time * 15) % 2 === 0) && Z.phase !== 'gone') {
       const spr = sprites[Math.floor(Z.wing) % 3];
-      ctx.save(); ctx.translate(BX, Math.round(Z.by)); ctx.rotate(clamp(Z.vy / 260, -0.45, 1.2)); ctx.drawImage(spr, -9, -7); ctx.restore();
+      ctx.save(); ctx.translate(BX, Math.round(Z.by)); ctx.rotate(Z.kb > 0 ? -0.35 : clamp(Z.vy / 300, -0.4, 0.9)); ctx.drawImage(spr, -8, -6); ctx.restore();
     }
     // score + hints
-    if (Z.phase === 'play' || Z.phase === 'out') text(Z.passed, W2 / 2, 8, 3, '#ffffff', '#003318');
+    // knockback glitch flash (no damage): RGB-split scanlines + a few displaced slices
+    if (Z.flash > 0) {
+      const a = Z.flash / 0.35; ctx.globalAlpha = 0.28 * a; ctx.fillStyle = '#ff2a6a'; ctx.fillRect(0, 0, W2, VH);
+      ctx.globalAlpha = 0.6 * a; for (let k = 0; k < 6; k++) { const yy = Math.floor(Math.random() * VH); ctx.drawImage(cv, 0, yy, W2, 3, Math.round((Math.random() - 0.5) * 10), yy, W2, 3); }
+      ctx.globalAlpha = a; ctx.fillStyle = '#3ff0ff'; for (let k = 0; k < 10; k++) ctx.fillRect(BX - 10 + Math.floor(Math.random() * 20), Math.round(Z.by) - 9 + Math.floor(Math.random() * 18), 2, 1);
+      ctx.globalAlpha = 1; if (Z.flash > 0.15) text('GLITCH!', BX + 4, Math.round(Z.by) - 18, 1, '#ffffff', '#5a0010');
+    }
     if (Z.phase === 'ready') {
       text('DATA STREAM', W2 / 2, 18, 2, '#3dff6a', '#002a10');
       text('GET READY!', W2 / 2, 34, 3, '#ffffff', '#5a0010');
@@ -3739,13 +3751,22 @@ const Pixel = (() => {
       if (Z.phase === 'play') {
         if (flap && P.flapCd <= 0) { Z.vy = -128; P.flapCd = 0.08; Z.wing = 0; Audio.play('flap'); P.flapStreak = G.time - (P.lastFlapT || -9) < 0.25 ? (P.flapStreak || 0) + 1 : 0; P.lastFlapT = G.time; if (P.flapStreak >= 3) Audio.play('birdChirp'); }
         Z.vy = Math.min(Z.vy + 430 * dt, 240); Z.by += Z.vy * dt; Z.wing += dt * (Z.vy < 0 ? 14 : 4);
-        Z.x += 52 * dt;
-        if (Z.by < 6) { Z.by = 6; Z.vy = 0; }
-        if (Z.by > GROUND - 6) { Z.by = GROUND - 6; Z.vy = -150; if (P.invuln <= 0) damage(8, 'hurt', true, 0xffee88); }
+        Z.kbCd = Math.max(0, Z.kbCd - dt); Z.flash = Math.max(0, Z.flash - dt);
+        if (Z.kb > 0) { Z.kb -= dt; Z.x = Math.max(0, Z.x - KB_SPEED * (Z.kb / KB_T) * dt); }   // bounced back: the stream rewinds a little, then resumes
+        else Z.x += SCROLL * dt;
+        if (Z.by < 6) { Z.by = 6; Z.vy = 40; }                                  // ceiling: soft bounce
+        if (Z.by > GROUND - 6) { Z.by = GROUND - 6; Z.vy = -150; Audio.play('flap'); }   // floor: bounce up, never fall through
         for (const p of Z.walls) {
-          const x = p.x - Z.x;
-          if (!p.done && x + PW < BX - 6) { p.done = true; Z.passed++; Audio.play('ui'); }
-          if (BX + 5 > x - 2 && BX - 5 < x + PW + 2 && (Z.by - 4 < p.gy - p.gap / 2 || Z.by + 4 > p.gy + p.gap / 2) && P.invuln <= 0) damage(15, 'hurt', true, 0xff3048);
+          const x = p.x - Z.x, top = p.gy - p.gap / 2, bot = p.gy + p.gap / 2;
+          if (BX + 5 > x - 2 && BX - 5 < x + PW + 2 && (Z.by - 4 < top || Z.by + 4 > bot) && Z.kbCd <= 0) {
+            // CODE WALL: knock / stagger back, no damage — retry the gap
+            Z.kb = KB_T; Z.kbCd = KB_T + 0.12; Z.flash = 0.35; Z.bumps++;
+            Z.vy = Z.by < p.gy ? 70 : -150;                                     // nudge toward the gap
+            if (BX - 5 > x - 2) Z.by = clamp(Z.by, top + 5, bot - 5);           // already inside the wall column: snap into the gap
+            Glitch.set(0.55); setTimeout(() => { if (Z.phase === 'play') Glitch.set(0); }, 140);
+            Audio.play('grate'); G.shake = 0.25;
+            break;
+          }
         }
         if (Z.machineX - Z.x + 20 <= BX) { Z.phase = 'out'; Z.t = 0; Audio.play('teleport'); HUD.sys('DIGITAL TRANSPORT EXIT · RE-MATERIALISING'); }
         return;
@@ -4926,6 +4947,7 @@ const Hangar = (() => {
   // ---------------- HUD: subtitles, boss bar, soldier counter, red tint ----------------
   function sub(who, text, dur, col) { E.subT = dur; $('subtitle').innerHTML = (who ? `<b style="color:${col || '#ffd21a'}">${who}</b> ` : '') + text; $('subtitle').classList.add('on'); }
   function say(who, line, dur, opts, col) { sub(who, line, dur, col); if (opts !== false) Voice.speak(line, null, opts || {}); }
+  const _tr = new THREE.Vector3();
   function hud() {
     const on = G.state === 'playing' && G.sec === 'field';
     const boss = on && E.phase === 'boss', sold = on && E.phase === 'soldiers';
@@ -5041,7 +5063,8 @@ const Hangar = (() => {
     if (E.trT > (E.boost ? 0.02 : 0.05)) {
       E.trT = 0;
       const back = W3(P.fx - fx * 2.2, P.fy - 0.4, P.fz - fz * 2.2, _v);
-      if (back.distanceTo(camera.position) > 7) burst(back, E.boost ? 0xffb020 : 0xffd870, E.boost ? 2 : 1, 0.8, E.boost ? 0.32 : 0.2);
+      const dCam = back.distanceTo(camera.position), dBird = W3(P.fx, P.fy, P.fz, _tr).distanceTo(camera.position);
+      if (dCam > 7 && !(dCam < dBird - 0.5 && dCam < 11)) burst(back, E.boost ? 0xffb020 : 0xffd870, E.boost ? 2 : 1, 0.8, E.boost ? 0.32 : 0.2);
     }
   }
   function clampArena() {
@@ -5239,11 +5262,11 @@ const Hangar = (() => {
       else if (t < 6.4) { cp = { x: -70, y: 46, z: 30 }; lk = { x: 0, y: 14, z: 150 }; }
       else if (t < 11) { cp = { x: P.fx - 3.5, y: P.fy + 2.4, z: P.fz - 7 }; lk = { x: gn.x, y: gn.y + 1, z: gn.z }; }
       else if (t < 14.5) { cp = { x: -12, y: 15, z: 112 }; lk = { x: lerp(22, fl.dx, 0.5), y: Math.max(4, lerp(fl.cy, fl.dy, 0.5)), z: 136 }; }
-      else if (t < 18.4) { cp = { x: -6, y: 4.5, z: 112 }; lk = { x: P.fx, y: P.fy, z: P.fz }; }
+      else if (t < 18.4) { cp = { x: P.fx - 4.5, y: P.fy + 1.8, z: P.fz - 6.5 }; lk = { x: P.fx, y: P.fy + 0.3, z: P.fz }; }
       else { cp = { x: -60, y: 50, z: 40 }; lk = { x: 0, y: 16, z: 160 }; }
       W3(cp.x, cp.y, cp.z, _w); W3(lk.x, lk.y, lk.z, _v);
       if (E.shot !== Math.floor(t < 3.6 ? 0 : t < 6.4 ? 1 : t < 11 ? 2 : t < 14.5 ? 3 : t < 18.4 ? 4 : 5)) { E.shot = Math.floor(t < 3.6 ? 0 : t < 6.4 ? 1 : t < 11 ? 2 : t < 14.5 ? 3 : t < 18.4 ? 4 : 5); camPos.copy(_w); camLook.copy(_v); }
-      camPos.lerp(_w, 1 - Math.exp(-3 * dt)); camLook.lerp(_v, 1 - Math.exp(-4 * dt)); camUp.copy(Free.U);
+      const sh4 = t >= 14.5 && t < 18.4; camPos.lerp(_w, 1 - Math.exp(-(sh4 ? 6 : 3) * dt)); camLook.lerp(_v, 1 - Math.exp(-(sh4 ? 14 : 4) * dt)); camUp.copy(Free.U);
       camera.position.copy(camPos); camera.up.copy(camUp);
       if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 1.5); camera.position.x += rand(-1, 1) * G.shake * 0.4; camera.position.y += rand(-1, 1) * G.shake * 0.4; }
       camera.lookAt(camLook); setFov(dt, 60); return true;
