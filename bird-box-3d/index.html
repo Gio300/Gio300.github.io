@@ -1044,7 +1044,7 @@ const TUTS = {   // obstacle/event tutorials (lead = distance ahead at which the
   roomFire:  { kind: 'tut', text: 'Fly UNDER the cracked SKYLIGHT and press {FIRE} to blast through the roof!' },
   roomBreak: { kind: 'story', text: 'ROOF BREACHED! FLAP straight up through the hole — get outside!' },
   sky:       { kind: 'story', text: 'OUTSIDE — next to the CROW SKY CITY. Your battery unit is nearly flat… stay out of the crow searchlights!' },
-  skyObjective: { kind: 'hunt', text: 'OBJECTIVE: Find a charger for your battery unit. The SIGNAL compass (bottom right) points roughly the right way; the bars show how close you are. Smash CrowTech JAMMERS to sharpen it.' },
+  skyObjective: { kind: 'hunt', text: 'OBJECTIVE: Find a charger for your battery unit. The SIGNAL compass (bottom right) points roughly the right way; the bars show how close you are. Smash CrowTech JAMMERS to sharpen it. MACHINE: hold {FLAP} = thrust, {STEER} = steer, {UP}/{DOWN} = climb / dive, let go = hover.' },
   skySpotted: { kind: 'swarm', text: 'SPOTTED! A SWARM is coming. Take them out: HEADBUTT ({HB}), DASH ({DASH}) through them — or hide in a cloud.' },
   skyCharge: { kind: 'hunt', text: 'DEFEND THE CHARGER! Beat 3 crow waves to charge the battery. Fire ({FIRE}), DASH, and use your ULTIMATES!' },
   skyCharged: { kind: 'story', text: 'BATTERY UNIT 100%! Firing up the bird machine…' },
@@ -1711,6 +1711,60 @@ function controlText(t) {
   const names = CONTROL_NAMES[controlSet()] || CONTROL_NAMES.computer;
   return t.replace(/\{(\w+)\}/g, (m, k) => names[k] || m);
 }
+
+/* v4.10 MOBILE CAMERA: one-finger DRAG on the game view orbits the camera (yaw around the bird + pitch, clamped);
+   two-finger PINCH zooms (0.6x .. 1.8x distance). Only touches that START on the game view count (never the buttons),
+   each finger is tracked by its touch id, so a thumb on the D-pad and a finger dragging the view work together.
+   After release the orbit eases back to the normal chase angle (keeps steering intuitive); the zoom level is kept.
+   Applied in the render step (p7) as a temporary offset, so the zone camera code never accumulates it. */
+const CamTouch = { yaw: 0, pitch: 0, zoom: 1, ids: new Map(), pinch0: 0, zoom0: 1, relT: 0, drags: 0, pinches: 0 };
+(() => {
+  const view = document.getElementById('view');
+  const ok = () => G.state === 'playing' && G.sec !== 'pixel' && !document.body.classList.contains('cut');
+  const dist = () => { const a = [...CamTouch.ids.values()]; return a.length >= 2 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0; };
+  view.addEventListener('touchstart', e => {
+    if (!ok()) return;
+    for (const t of e.changedTouches) {
+      const el = document.elementFromPoint(t.clientX, t.clientY);
+      if (el && el.closest && el.closest('button, .tpb, #touchPanel, #pad, .scrollable, a, input')) continue;
+      CamTouch.ids.set(t.identifier, { x: t.clientX, y: t.clientY });
+    }
+    if (CamTouch.ids.size >= 2) { CamTouch.pinch0 = dist(); CamTouch.zoom0 = CamTouch.zoom; }
+    if (CamTouch.ids.size) e.preventDefault();
+  }, { passive: false });
+  view.addEventListener('touchmove', e => {
+    if (!CamTouch.ids.size) return;
+    const w = view.clientWidth || 400, h = view.clientHeight || 400;
+    if (CamTouch.ids.size >= 2) {
+      for (const t of e.changedTouches) if (CamTouch.ids.has(t.identifier)) CamTouch.ids.set(t.identifier, { x: t.clientX, y: t.clientY });
+      const d = dist(); if (CamTouch.pinch0 > 10 && d > 0) { CamTouch.zoom = clamp(CamTouch.zoom0 * CamTouch.pinch0 / d, 0.6, 1.8); CamTouch.pinches++; }
+    } else for (const t of e.changedTouches) {
+      const p = CamTouch.ids.get(t.identifier); if (!p) continue;
+      CamTouch.yaw = clamp(CamTouch.yaw - (t.clientX - p.x) / w * 3.2, -2.4, 2.4);
+      CamTouch.pitch = clamp(CamTouch.pitch + (t.clientY - p.y) / h * 2.2, -0.55, 0.75);
+      CamTouch.ids.set(t.identifier, { x: t.clientX, y: t.clientY }); CamTouch.drags++; CamTouch.relT = 0;
+    }
+    e.preventDefault();
+  }, { passive: false });
+  const end = e => { for (const t of e.changedTouches) CamTouch.ids.delete(t.identifier); if (CamTouch.ids.size < 2) CamTouch.pinch0 = 0; };
+  view.addEventListener('touchend', end); view.addEventListener('touchcancel', end);
+})();
+const _ctB = new THREE.Vector3(), _ctV = new THREE.Vector3(), _ctQ = new THREE.Quaternion(), _ctQ2 = new THREE.Quaternion(), _ctR = new THREE.Vector3(), _ctSaveP = new THREE.Vector3(), _ctSaveQ = new THREE.Quaternion();
+function camTouchApply(dt) {   // returns true if the camera was offset (restore with camTouchRestore after drawing)
+  const C = CamTouch;
+  if (!C.ids.size) { C.relT += dt; if (C.relT > 0.9) { const k = 1 - Math.exp(-2.5 * dt); C.yaw -= C.yaw * k; C.pitch -= C.pitch * k; } }
+  const active = G.state === 'playing' && G.sec !== 'pixel' && !document.body.classList.contains('cut') && !document.body.classList.contains('cine');
+  if (!active || (Math.abs(C.yaw) < 1e-3 && Math.abs(C.pitch) < 1e-3 && Math.abs(C.zoom - 1) < 1e-3)) return false;
+  _ctSaveP.copy(camera.position); _ctSaveQ.copy(camera.quaternion);
+  birdW(_ctB); _ctV.subVectors(camera.position, _ctB);
+  const up = camera.up;
+  _ctQ.setFromAxisAngle(up, C.yaw); _ctR.set(1, 0, 0).applyQuaternion(camera.quaternion); _ctR.applyQuaternion(_ctQ);
+  _ctQ2.setFromAxisAngle(_ctR, -C.pitch); _ctQ.premultiply(_ctQ2);
+  _ctV.applyQuaternion(_ctQ).multiplyScalar(C.zoom);
+  camera.position.copy(_ctB).add(_ctV); camera.quaternion.premultiply(_ctQ);
+  return true;
+}
+function camTouchRestore() { camera.position.copy(_ctSaveP); camera.quaternion.copy(_ctSaveQ); }
 
 /* =====================================================================
    6. INTRO CINEMATIC (2D canvas)
@@ -2973,9 +3027,10 @@ function onKey(code) {
       break;
     case 'cutscene': skipCutscene(); break;
     case 'playing':
+      if (Transport.cutOn && !is('pause') && !is('mute')) { Transport.skipCut(); break; }   // v4.10: any key skips the transport cutscene
       if (is('flap')) input.flap = true;
       if (is('dash')) input.dash = true;
-      if (is('headbutt')) input.headbutt = true;
+      if (is('headbutt')) { if (Bubbles.skippable) { Bubbles.skip(); P.hbBuf = 0; } else input.headbutt = true; }   // v4.10: skip bubbles right on the key press
       if (is('fire')) input.fire = true;
       if (is('ult')) input.ult = true;
       if (G.mode === 'mobile' ? code === 'BtnUlt2' : is('ult2')) input.ult2 = true;   // (on mobile E is the HEADBUTT touch code)
@@ -3003,6 +3058,7 @@ function onKey(code) {
 function onClick() {
   if (['boot', 'intro', 'title'].includes(G.state)) { if (G.state === 'title') { Audio.play('ui'); startFromMenu(); } else onKey('Enter'); }
   else if (G.state === 'cutscene') skipCutscene();
+  else if (G.state === 'playing' && Transport.cutOn) Transport.skipCut();   // v4.10: tap the screen to skip the transport cutscene
   else if (G.state === 'paused') setState('playing');
   else if (G.state === 'complete' && !Tally.done) Tally.finish();
 }
@@ -3110,6 +3166,14 @@ function updateCutscene(dt) {
    11. SIMULATION (fixed 60 Hz step, local corridor coords)
    ===================================================================== */
 /** Bird position in world space (corridor coords, or free-flight coords in the open room / outdoors). */
+/* v4.10 FAIR CROWS: the bird can't turn around fast, so crows/soldiers must attack from the FRONT or SIDES, inside the camera view.
+   crowAhead: is (fx,fz) ahead of the bird along its heading (with a little slack)?  crowInView: is it on screen right now?
+   crowFair:  the only test that lets a crow's body / grab / swoop hurt the bird (on screen AND not behind him). */
+const _ivV = new THREE.Vector3();
+function crowAhead(fx, fz, back = 2) { return (fx - P.fx) * Math.sin(P.hd) + (fz - P.fz) * Math.cos(P.hd) > -back; }
+function crowSide(fx, fz) { return (fx - P.fx) * Math.cos(P.hd) - (fz - P.fz) * Math.sin(P.hd) >= 0 ? 1 : -1; }
+function crowInView(fx, fy, fz, m = 1.06) { Free.world(fx, fy, fz, _ivV).project(camera); return _ivV.z < 1 && _ivV.z > -1 && Math.abs(_ivV.x) < m && Math.abs(_ivV.y) < m + 0.12; }
+function crowFair(fx, fy, fz) { const ok = crowAhead(fx, fz, 0.6) && crowInView(fx, fy, fz); if (!ok) BB.fairBlocked = (BB.fairBlocked || 0) + 1; return ok; }
 function birdW(out = new THREE.Vector3()) { return G.free ? Free.world(P.fx, P.fy, P.fz, out) : toWorld(P.s, P.x, P.y, out); }
 function damage(amount, sound = 'hurt', setInvuln = true, color = 0xff3050) {
   if (DEBUG.god) amount = 0;
@@ -3224,6 +3288,7 @@ function step(dt) {
   if (G.sec === 'pixel') { Pixel.step(dt); return; }
   if (G.sec === 'sky' && Sky.cine()) { Sky.step(dt); return; }   // ending cutscene: no player control
   if (Hangar.cine()) { Hangar.step(dt); return; }   // general cutscene / glass breakout: no player control
+  if (Transport.cutOn) { Transport.stepCut(dt); return; }   // v4.10 digital transport cutscene: no player control
   stepCommon(dt);
   if (G.free) { Free.step(dt); return; }
 
@@ -3252,6 +3317,8 @@ function stepCommon(dt) {
     P.getUp += 1 / CFG.GROUND_FLAPS; burst(birdW(), 0xd8dde4, 8, 3, 0.4);
     if (P.getUp >= 0.999) { P.grounded = false; if (G.free) P.fy = CFG.BIRD_HALF + 0.1; else P.y = CFG.BIRD_HALF + 0.1; P.vy = CFG.FLAP_IMPULSE * 1.35; P.invuln = Math.max(P.invuln, 0.6); Audio.play('ready'); HUD.stuck(false); }
   }
+  // v4.10: in the yellow machine FLAP is forward THRUST (read as held('flap') by craftFly) — it never kicks the craft upward
+  if (input.flap && G.free && P.machineT > 0 && (G.sec === 'field' || G.sec === 'sky' || G.sec === 'run')) input.flap = false;
   if (input.flap && P.flapCd <= 0) {
     const cost = G.free && P.machineT > 0 ? 0 : CFG.FLAP_COST;   // mech thrusters: free flaps in free flight
     if (P.stamina >= cost) {
@@ -3476,9 +3543,9 @@ function updateVisuals(dt) {
   if (G.free) Free.placeBird(g); else placeObj(g, P.s + (P.lungeT > 0 ? Math.sin(P.lungeT / 0.22 * Math.PI) * 1.2 : 0), P.x, P.y);
   P.rollVis = lerp(P.rollVis || 0, -P.vx * 0.06, 0.2);
   P.pitchVis = lerp(P.pitchVis || 0, P.vy * 0.04 + (G.free ? (input.up ? -0.25 : 0) + (input.down ? 0.25 : 0) : (input.up ? 0.35 : 0) + (input.down ? -0.35 : 0)) + (P.grounded ? 0.25 : 0) + (P.dashT > 0 ? -0.5 : 0) + (P.lungeT > 0 ? -0.7 : 0), 0.2);
-  // v4.10 dash flip: the flatcraft loops (P.loopA from Ult.loop); the bird does a quick visual flip during its dash
+  // v4.10 dash: the flatcraft rolls upside down (P.invA from Ult.loop, camera rolls too); the bird does a quick visual flip during its dash
   const loopA = P.loopA || (!(P.machineT > 0 && G.free) && P.dashT > 0 ? -Math.PI * 2 * smooth(clamp(1 - P.dashT / CFG.DASH_TIME, 0, 1)) : 0);
-  _q.setFromEuler(_e.set(P.pitchVis + loopA, P.yawVis || 0, P.rollVis + (G.free ? P.spin || 0 : 0), 'YXZ')); g.quaternion.multiply(_q);
+  _q.setFromEuler(_e.set(P.pitchVis + loopA, P.yawVis || 0, P.rollVis + (G.free ? (P.spin || 0) + (P.machineT > 0 ? P.invA || 0 : 0) : 0), 'YXZ')); g.quaternion.multiply(_q);
   P.wingT = Math.max(0, P.wingT - dt);
   const flapA = P.wingT > 0 ? Math.sin((0.25 - P.wingT) * 40) * 0.9 : Math.sin(G.time * 6) * 0.15 + (P.stamina < CFG.FLAP_COST ? 0.35 : 0);
   bird.wings.forEach(w => { w.pivot.rotation.z = flapA * w.sx; });
@@ -3515,6 +3582,9 @@ function updateVisuals(dt) {
     tmpL.copy(toWorld(VENT.s, -W / 2 + 1, VENT.ly)).lerp(birdW, clamp(G.cut.t - 1.6, 0, 1));
     if (k > 0) { toWorld(P.s + 14, 0, 5, tmpV2); tmpL.lerp(tmpV2, k); }
     camPos.lerp(tmpV, 1 - Math.exp(-3 * dt)); camLook.lerp(tmpL, 1 - Math.exp(-5 * dt));
+  } else if (Transport.cutOn && G.state === 'playing') {   // v4.10 transport cutscene camera: hard cuts between shots, gentle drift inside a shot
+    const c = Transport.camera();
+    if (c.cut) { camPos.copy(c.pos); camLook.copy(c.look); } else { camPos.lerp(c.pos, 1 - Math.exp(-(c.shot === 4 ? 5 : 3) * dt)); camLook.lerp(c.look, 1 - Math.exp(-(c.shot === 4 ? 9 : 5) * dt)); }
   } else if (G.free) {
     Free.camera(dt);
     return;
@@ -3729,6 +3799,7 @@ const Transport = (() => {
     for (const gd of T.guards) {
       gd.t += dt; gd.g.visible = near;
       if (!near) continue;
+      if (gd.ko || gd.cut) { cutGuard(gd, dt); continue; }   // v4.10 transport cutscene: walking into place / knocked out
       // idle: breathe, ruffle wings; watch the bird; hop + flap when it rushes past (they can't stop it)
       const d = P.s - gd.s;
       if (!gd.reacted && G.sec === 'escape' && d > -22 && d < 6) { gd.reacted = true; gd.hop = 1; Audio.play('crowShoot'); if (!T.warned) { T.warned = true; HUD.sys('TRANSPORT GUARDS: HALT! …THE BIRD IS NOT HALTING'); } }
@@ -3744,28 +3815,111 @@ const Transport = (() => {
       gd.wings.forEach(w => { w.piv.rotation.z = wf * w.sx; });
     }
   };
-  T.reset = () => { for (const gd of T.guards) { gd.reacted = false; gd.hop = 0; } T.warned = false; T.talked = false; T.talking = false; T.k = 1; };
-  // v4.10 DIGITAL TRANSPORT exchange (text bubbles): guards block the way, recognise the bird, the bird bluffs and bolts.
+  T.reset = () => { for (const gd of T.guards) { gd.reacted = false; gd.hop = 0; gd.ko = null; gd.cut = null; if (gd.home) { gd.s = gd.home.s; gd.lx = gd.home.lx; gd.ly = gd.home.ly; } } T.warned = false; T.talked = false; T.talking = false; T.k = 1; if (T.cutOn) { T.cutOn = false; document.body.classList.remove('cine', 'cut'); } };
+  // ---------------------------------------------------------------------------------------------------------
+  // v4.10 DIGITAL TRANSPORT CUTSCENE (replaces the in-play bubble exchange): letterbox, camera cuts, three guard
+  // crows step in front of the portal and warn the bird (crow lines = bubbles + caws; the bird is text-only),
+  // the bird headbutts all three in a quick combo (spin, fly back, stars, squawk) and zips into the portal.
+  // Skippable with any key / button, like the vent cutscene.
+  // ---------------------------------------------------------------------------------------------------------
+  const _up = new THREE.Vector3(0, 2.2, 0), _up2 = new THREE.Vector3(0, 1.1, 0), _ko = new THREE.Vector3();
   const gAnchor = i => out => { const gd = T.guards[i]; return gd ? out.copy(gd.g.position).add(_up) : null; };
   const birdAnchor = out => birdW(out).add(_up2);
-  const _up = new THREE.Vector3(0, 2.2, 0), _up2 = new THREE.Vector3(0, 1.1, 0);
-  T.TALK = [
-    { who: 'crow', id: 'g0', name: 'GUARD CROW', text: "HALT! You can't go in here. This is DIGITAL TRANSPORT.", anchor: gAnchor(0), sfx: 'crowCaw' },
-    { who: 'crow', id: 'g1', name: 'GUARD CROW', text: "Wait... you're that bird. You're THE bird we've been looking for!", anchor: gAnchor(1), sfx: 'crowSquawk' },
-    { who: 'bird', name: 'BIRD', text: 'Nope. Just a regular cube.', anchor: birdAnchor },
-    { who: 'crow', id: 'g0', name: 'GUARD CROW', text: "Cubes don't wear satchels.", anchor: gAnchor(0), sfx: 'crowCaw', dur: 2.2 },
-    { who: 'bird', name: 'BIRD', text: 'Gotta go!', anchor: birdAnchor, dur: 1.5 },
+  const CUT = { G: [0, 1, 2], X: [-5.5, 0, 5.5], S: CFG.TELEPORT_S - 9, B0: CFG.TELEPORT_S - 31, TRIG: CFG.TELEPORT_S - 56, HIT0: 8.4, HIT_DT: 0.55, END: 12.2 };
+  const sm = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+  T.LINES = [
+    { at: 0.7, gi: 0, text: "Hey! You're not supposed to be here!", sfx: 'crowCaw', dur: 2.0 },
+    { at: 2.9, gi: 1, text: "Wait... you're that bird we're looking for!", sfx: 'crowSquawk', dur: 2.0 },
+    { at: 5.0, gi: 2, text: "You can't come through here!", sfx: 'crowCaw', dur: 1.8 },
+    { at: 7.0, bird: true, text: 'Watch me.', dur: 1.2 },
   ];
-  T.talk = () => {
-    if (T.talked) return; T.talked = true; T.talking = true; Tut.flush(); BB.transportTalk = { start: G.levelTime };
-    for (const gd of T.guards) gd.hop = Math.max(gd.hop, 0.6);
-    Bubbles.play(T.TALK, skipped => { T.talking = false; BB.transportTalk.end = G.levelTime; BB.transportTalk.skipped = skipped; Audio.play('birdChirp'); });
+  T.cutOn = false; T.talking = false;
+  const gPos = gi => { const gd = T.guards[gi]; return { s: gd.s, x: gd.lx, y: gd.ly + 2.2 }; };
+  T.startCut = () => {
+    T.cutOn = true; T.talked = true; T.cut = { t: 0, s0: P.s, x0: P.x, y0: P.y, hit: 0, line: 0, shot: -1 };
+    BB.transportCut = { start: G.levelTime, ko: 0, skipped: false };
+    document.body.classList.add('cine', 'cut'); Tut.flush(); Bubbles.reset(); $('hbPrompt').classList.remove('on');
+    P.invuln = Math.max(P.invuln, 14); P.vy = 0; P.dashT = 0; input.flap = input.dash = input.headbutt = false;
+    CUT.G.forEach((gi, k) => { const gd = T.guards[gi]; gd.home = gd.home || { s: gd.s, lx: gd.lx, ly: gd.ly }; gd.cut = { from: { ...gd.home }, to: { s: CUT.S - Math.abs(k - 1) * 1.6, lx: CUT.X[k], ly: -0.55 }, t0: 0.1 + k * 0.3, k: 0 }; gd.ko = null; });
+    Audio.play('crowCaw'); HUD.sys('TRANSPORT GUARDS: HALT!');
   };
-  T.slow = () => { const want = T.talking ? 0.3 : 1; T.k = T.k === undefined ? 1 : T.k; return T.k; };
+  function koGuard(gi, quiet) {
+    const gd = T.guards[gi]; if (!gd || gd.ko) return;
+    gd.cut = null; gd.ko = { t: 0, s: gd.s, x: gd.lx, y: gd.ly + 2.45, vs: 9 + Math.random() * 3, vx: (gd.lx === 0 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(gd.lx)) * (3 + Math.random() * 2), vy: 7, spin: 14 + Math.random() * 6, rot: 0, landed: false };
+    if (BB.transportCut) BB.transportCut.ko++;
+    if (!quiet) { Audio.play('headbutt'); Audio.play('crowSquawk'); G.shake = Math.max(G.shake, 0.5); burst(toWorld(gd.s, gd.lx, gd.ly + 2.6, _ko), 0xffe24a, 34, 9, 0.6); burst(_ko, 0xffffff, 16, 6, 0.4); }
+  }
+  function cutGuard(gd, dt) {   // guard animation during / after the cutscene
+    if (gd.cut) {   // hop-walk from its post to a spot in front of the portal
+      const c = gd.cut, k = sm((T.cut ? T.cut.t : 9) - c.t0); c.k = k;
+      gd.s = lerp(c.from.s, c.to.s, k); gd.lx = lerp(c.from.lx, c.to.lx, k); gd.ly = lerp(c.from.ly, c.to.ly, k);
+      const hop = k > 0 && k < 1 ? Math.abs(Math.sin(k * Math.PI * 4)) * 1.1 : 0;
+      placeObj(gd.g, gd.s, gd.lx, gd.ly + 2.45 + hop + Math.sin(gd.t * 2) * 0.05);
+      gd.yaw = Math.PI; _q.setFromEuler(_e.set(0, gd.yaw, 0)); gd.g.quaternion.multiply(_q);   // face the bird
+      const wf = hop > 0.2 ? Math.sin(gd.t * 30) * 0.9 : (T.cut && T.cut.line > 0 && Math.sin(gd.t * 9) > 0.3 ? 0.6 : 0.1);
+      gd.wings.forEach(w => { w.piv.rotation.z = wf * w.sx; });
+      return;
+    }
+    const o = gd.ko;   // knocked out: fly back spinning, bounce, lie flat with stars over the head
+    if (!o.landed) {
+      o.t += dt; o.vy -= 24 * dt; o.s += o.vs * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.spin * dt;
+      if (o.y <= 0.75) { o.y = 0.75; if (o.vy < -5) { o.vy *= -0.35; o.vs *= 0.5; o.vx *= 0.5; Audio.play('thump'); burst(toWorld(o.s, o.x, 0.4, _ko), 0xc9ced6, 14, 4, 0.5); } else { o.landed = true; o.rot = 0; } }
+    }
+    placeObj(gd.g, o.s, o.x, o.y);
+    if (o.landed) { _q.setFromEuler(_e.set(0, Math.PI, Math.PI / 2)); gd.g.quaternion.multiply(_q); gd.wings.forEach(w => { w.piv.rotation.z = 0.9 * w.sx; }); if (Math.random() < dt * 6) burst(toWorld(o.s, o.x, o.y + 1.4, _ko), 0xffe24a, 1, 1.2, 0.5); }
+    else { _q.setFromEuler(_e.set(o.rot, Math.PI + o.rot * 0.5, o.rot * 0.7)); gd.g.quaternion.multiply(_q); if (Math.random() < 0.5) burst(toWorld(o.s, o.x, o.y + 1, _ko), 0xffe24a, 1, 2, 0.4); }
+  }
+  T.stepCut = dt => {
+    const c = T.cut; c.t += dt; const t = c.t;
+    // lines
+    while (c.line < T.LINES.length && t >= T.LINES[c.line].at) {
+      const L = T.LINES[c.line++];
+      if (L.bird) Bubbles.say({ who: 'bird', id: 'bird', name: 'BIRD', text: L.text, dur: L.dur, anchor: birdAnchor });
+      else { Bubbles.say({ who: 'crow', id: 'g' + L.gi, name: 'GUARD CROW', text: L.text, dur: L.dur, anchor: gAnchor(CUT.G[L.gi]) }); Audio.play(L.sfx); const gd = T.guards[CUT.G[L.gi]]; if (gd) gd.hop = 0.5; }
+    }
+    // bird path
+    P.wingT = Math.sin(t * 6) > 0.4 ? 0.2 : 0; P.vy = 0; P.vx = 0;
+    if (t < 1.6) { const k = sm(t / 1.6); P.s = lerp(c.s0, CUT.B0, k); P.x = lerp(c.x0, 0, k); P.y = lerp(c.y0, 4, k); }
+    else if (t < CUT.HIT0) { P.s = CUT.B0; P.x = Math.sin(t * 1.3) * 0.25; P.y = 4 + Math.sin(t * 2.2) * 0.2; }
+    else if (t < CUT.HIT0 + CUT.HIT_DT * 3) {   // the headbutt combo: dash, smack, next
+      const i = Math.floor((t - CUT.HIT0) / CUT.HIT_DT), u = (t - CUT.HIT0 - i * CUT.HIT_DT) / CUT.HIT_DT;
+      const prev = i === 0 ? { s: CUT.B0, x: 0, y: 4 } : c.after[i - 1], g = c.tg[i];
+      if (u < 0.45) { const k = sm(u / 0.45); P.s = lerp(prev.s, g.s - 1.3, k); P.x = lerp(prev.x, g.x, k); P.y = lerp(prev.y, g.y, k); P.dashT = 0.12; }
+      else { if (c.hit <= i) { c.hit = i + 1; koGuard(CUT.G[i]); } const k = sm((u - 0.45) / 0.55); P.s = g.s - 1.3 - k * 1.5; P.x = g.x; P.y = g.y + k * 1.2; P.dashT = 0; c.after[i] = { s: P.s, x: P.x, y: P.y }; }
+    } else if (t < CUT.END) {   // zip into the portal
+      if (c.hit < 3) for (let i = c.hit; i < 3; i++) koGuard(CUT.G[i], true), c.hit = 3;
+      if (!c.go) { c.go = { s: P.s, x: P.x, y: P.y }; Audio.play('dash'); Bubbles.reset(); }
+      const k = sm((t - CUT.HIT0 - CUT.HIT_DT * 3) / (CUT.END - CUT.HIT0 - CUT.HIT_DT * 3)); P.s = lerp(c.go.s, CFG.TELEPORT_S - 1.2, k * k); P.x = lerp(c.go.x, 0, k); P.y = lerp(c.go.y, 6, k);
+    } else return T.endCut(false);
+    if (t >= 1.6 && !c.tg) { c.tg = CUT.G.map(gi => ({ ...gPos(gi), s: T.guards[gi].cut ? T.guards[gi].cut.to.s : T.guards[gi].s, x: T.guards[gi].cut ? T.guards[gi].cut.to.lx : T.guards[gi].lx, y: 2.2 })); c.after = []; }
+    if (P.dashT > 0) P.dashT = Math.max(0, P.dashT - dt);
+  };
+  T.endCut = skipped => {
+    if (!T.cutOn) return; T.cutOn = false;
+    for (const gi of CUT.G) { const gd = T.guards[gi]; if (gd.cut && T.cut) gd.cut.t0 = -9; koGuard(gi, true); if (skipped) { const o = gd.ko; o.landed = true; o.s += 6; o.x += o.vx * 0.6; o.y = 0.75; } }
+    document.body.classList.remove('cine', 'cut'); Bubbles.reset();
+    Object.assign(P, { s: CFG.TELEPORT_S - 1.2, x: 0, y: 6, vy: 0, dashT: 0 }); P.invuln = Math.max(P.invuln, 1);
+    if (BB.transportCut) { BB.transportCut.end = G.levelTime; BB.transportCut.skipped = skipped; }
+    Audio.play('birdChirp');
+  };
+  T.skipCut = () => { if (T.cutOn) T.endCut(true); };
+  // cutscene camera: returns {pos, look, cut} (cut = snap to a new shot)
+  const _cp = new THREE.Vector3(), _cl = new THREE.Vector3();
+  T.camera = () => {
+    const t = T.cut.t, S0 = CUT.S, sh = t < 2.8 ? 0 : t < 5.0 ? 1 : t < 7.0 ? 2 : t < CUT.HIT0 ? 3 : t < CUT.HIT0 + CUT.HIT_DT * 3 + 0.2 ? 4 : 5;
+    if (sh === 0) { toWorld(P.s - 7.5, 2.5, P.y + 2.6, _cp); toWorld(S0, 0, 3, _cl); }
+    else if (sh === 1) { toWorld(S0 + 7, -3.5 + (t - 2.8) * 0.6, 4.2, _cp); toWorld(S0 - 1, 0, 2.6, _cl); }
+    else if (sh === 2) { toWorld(S0 - 11 + (t - 5) * 0.8, -17, 2.2, _cp); toWorld(S0 - 7, 0, 3.4, _cl); }
+    else if (sh === 3) { toWorld(P.s + 4.2, 1.4, P.y + 0.7, _cp); toWorld(P.s, P.x, P.y + 0.2, _cl); }
+    else if (sh === 4) { toWorld(S0 - 6, 15, 6.5, _cp); toWorld(P.s + 2, P.x * 0.5, P.y, _cl); }
+    else { toWorld(P.s - 8, 0.5, P.y + 2.2, _cp); toWorld(CFG.TELEPORT_S, 0, 6, _cl); }
+    const cut = sh !== T.cut.shot; T.cut.shot = sh;
+    return { pos: _cp, look: _cl, cut, shot: sh };
+  };
+  T.slow = () => 1;
   T.stepTalk = dt => {
-    if (G.sec === 'escape' && !T.talked && G.state === 'playing' && P.s > CFG.CHAMBER.s0 + 8 && P.s < CFG.TELEPORT_S - 20 && !P.dead) T.talk();
-    if (T.talking && (G.sec !== 'escape' || P.s > CFG.TELEPORT_S - 6)) { T.talking = false; Bubbles.reset(); }
-    T.k = lerp(T.k === undefined ? 1 : T.k, T.talking ? 0.3 : 1, 1 - Math.exp(-3 * dt));
+    if (G.sec === 'escape' && !T.talked && !T.cutOn && G.state === 'playing' && P.s > CUT.TRIG && P.s < CFG.TELEPORT_S - 12 && !P.dead) T.startCut();
+    T.k = 1;
   };
   T.enter = () => {   // fly into the DIGITAL TRANSPORT
     burst(toWorld(CFG.TELEPORT_S, 0, H / 2), 0x4ff3ff, 160, 12, 1.2);
@@ -4048,7 +4202,7 @@ const Free = (() => {
   const O = fr.p.clone(), R = fr.R.clone(), U = fr.U.clone(), Fw = fr.F.clone(), Q = fr.q.clone();
   const F = { bullets: [], pad: null, padT: 0, skyHp: 10, broken: false, ring: null };
   const ROOM_S = PATH_END - 1, GLASS_X = 1200;
-  const SKY_ROCKET = { CRUISE: 18, BOOST: 44 }, _tr = new THREE.Vector3();   // v4.10 (v4.9: no machine boost in the sky, max ST.speed*0.9 = 14.4)
+  const _tr = new THREE.Vector3();   // v4.10: sky machine speeds now come from the shared CRAFT scheme (p6f-ult.js)   // v4.10 (v4.9: no machine boost in the sky, max ST.speed*0.9 = 14.4)
   const world = (fx, fy, fz, out = new THREE.Vector3()) => out.copy(O).addScaledVector(R, fx).addScaledVector(U, fy + (G.sec === 'sky' ? OUT_Y : 0)).addScaledVector(Fw, fz);
   function plane(w, h, mat, uS = 4, vS = 4) {
     const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
@@ -4145,25 +4299,25 @@ const Free = (() => {
       Sky.enter(); api.snapCam();
     },
     move(dt) {   // shared free-flight movement: turn / forward / brake, gravity (flap lift comes from stepCommon)
-      const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-      // v4.10: riding the YELLOW machine in the sky = fast rocket flight (auto-thrust cruise, UP = full thrust, DOWN = brake), boost trail
-      const rocket = G.sec === 'sky' && P.machineT > 0;
-      P.hd += turn * (rocket ? 2.6 : 2.1) * dt; P.vx = turn * (rocket ? 8 : 6);
-      // v4.10 IDLE STOP (flatcraft): no input for a moment -> brake to a hover + slow sink
-      const anyIn = input.left || input.right || input.up || input.down || held('flap') || P.dashT > 0;
-      F.idleT = !rocket || anyIn || DEBUG.autoplay || Sky.cine() ? 0 : (F.idleT || 0) + dt; const idle = F.idleT > 0.35; P.craftIdle = idle;
-      const tgt = rocket && idle ? 0 : rocket ? (input.down ? -3 : (input.up ? SKY_ROCKET.BOOST : SKY_ROCKET.CRUISE) * (P.loopA ? 1.12 : 1) * (Sky.boostT > 0 ? 1.6 : 1)) : input.up ? ST.speed * 0.9 : input.down ? -3 : 0;
-      P.fv = lerp(P.fv, tgt, 1 - Math.exp(-(rocket ? (input.down ? 3.2 : 2.6) : input.up ? 1.6 : 2.4) * dt));
-      if (rocket && P.fv > 18 && (F.trT = (F.trT || 0) + dt) > (input.up ? 0.025 : 0.06)) {
-        F.trT = 0; const b = world(P.fx - Math.sin(P.hd) * 2.2, P.fy - 0.4, P.fz - Math.cos(P.hd) * 2.2, _tr);
-        if (b.distanceTo(camera.position) > 7) burst(b, input.up ? 0xffb020 : 0xffd870, input.up ? 2 : 1, 0.8, input.up ? 0.32 : 0.2);
+      // v4.10: riding the YELLOW machine in the sky = the SAME machine flight as everywhere else (craftFly): FLAP = forward thrust/boost,
+      // LEFT/RIGHT steer, UP/DOWN climb/descend, idle = stable hover. Boost rings multiply the thrust.
+      if (G.sec === 'sky' && P.machineT > 0) {
+        const r = craftFly(dt, { cine: Sky.cine(), mult: Sky.boostT > 0 ? 1.6 : 1 }); P.grace = 0;
+        if (P.fv > 18 && (F.trT = (F.trT || 0) + dt) > (r.boost ? 0.025 : 0.06)) {
+          F.trT = 0; const b = world(P.fx - Math.sin(P.hd) * 2.2, P.fy - 0.4, P.fz - Math.cos(P.hd) * 2.2, _tr);
+          if (b.distanceTo(camera.position) > 7) burst(b, r.boost ? 0xffb020 : 0xffd870, r.boost ? 2 : 1, 0.8, r.boost ? 0.32 : 0.2);
+        }
+        if (P.grounded) { P.fv = 0; P.vy = 0; }
+        return;
       }
+      const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      P.hd += turn * 2.1 * dt; P.vx = turn * 6;
+      const tgt = input.up ? ST.speed * 0.9 : input.down ? -3 : 0;
+      P.fv = lerp(P.fv, tgt, 1 - Math.exp(-(input.up ? 1.6 : 2.4) * dt));
       P.grace = Math.max(0, (P.grace || 0) - dt);
       P.vy -= CFG.GRAVITY * (P.grace > 0 ? 0.3 : 1) * dt;
       if (P.vy < -CFG.GLIDE_FALL) P.vy = lerp(P.vy, -CFG.GLIDE_FALL, 1 - Math.exp(-8 * dt));
       P.vy = Math.min(P.vy, CFG.MAX_RISE);
-      if (rocket) Ult.loop(dt);   // v4.10: flatcraft DASH = vertical loop
-      if (idle) P.vy = lerp(P.vy, -2.2, 1 - Math.exp(-3 * dt));   // idle: gentle sink instead of a fall
       let fwd = P.fv + (P.dashT > 0 ? ST.dash : 0);
       if (P.grounded) { fwd = 0; P.fv = 0; P.vy = 0; }
       P.fx += Math.sin(P.hd) * fwd * dt; P.fz += Math.cos(P.hd) * fwd * dt; P.fy += P.vy * dt;
@@ -4342,7 +4496,7 @@ const Sky = (() => {
     [-40, 35, 450, 22], [100, -10, 430, 26], [-160, 0, 380, 24], [180, 30, 200, 20], [20, 50, 300, 18], [-60, 10, 40, 22], [70, 15, 60, 20], [-10, 28, 120, 14],
     [210, 5, 470, 30], [-220, 25, 160, 26]].map(([x, y, z, r]) => ({ x, y, z, r }));
   const ROCKS = [[-90, 0, 170, 12], [95, -5, 190, 10], [-20, 10, 330, 14], [150, 20, 360, 12], [-150, 25, 280, 11], [60, 30, 480, 13], [-260, 15, 420, 12], [240, 10, 120, 11], [-200, 35, 560, 13], [-100, 5, 650, 12]].map(([x, y, z, r]) => ({ x, y, z, r }));
-  const BLOCKS = [];   // collision spheres (rocks + city islands)
+  const BLOCKS = [], DECKS = [];   // collision spheres (rocks + city islands)
   const TOWERS = [];   // line-of-sight blockers: vertical tower columns {x, z, y0, y1, r}
   // predefined CHARGER spots spread over the map (one is picked at random every time the zone starts)
   const CHARGER_SPOTS = [[0, 'WEST REEF'], [1, 'EAST REEF'], [4, 'WEST SPUR'], [3, 'EAST SPUR'], [5, 'NORTH ROCK'], [6, 'FAR WEST ROCK'], [8, 'NORTHWEST ROCK'], [7, 'FAR EAST ROCK']]
@@ -4390,10 +4544,12 @@ const Sky = (() => {
   const G_BOX = new THREE.BoxGeometry(1, 1, 1), G_CONE = new THREE.ConeGeometry(1, 1, 7), G_CYL = new THREE.CylinderGeometry(1, 1, 1, 14), G_ICO = new THREE.IcosahedronGeometry(1, 1), G_SPH = new THREE.SphereGeometry(1, 8, 6);
   const NEON = [M.cyan, M.magenta, M.red];
 
-  function island(x, y, z, r, metal) {
+  function island(x, y, z, r, metal, flat) {
     put(M.rock, G_CONE, x, y - r * 0.85, z, Math.PI, 0, 0, r, r * 1.7, r);
     put(metal ? M.metalTop : M.grass, G_CYL, x, y + 0.6, z, 0, 0, 0, r * 1.02, 1.4, r * 1.02);
-    BLOCKS.push({ x, y: y - r * 0.35, z, r: r * 0.95 });
+    // v4.10 fix: big flat district decks get a sphere whose TOP matches the deck (no invisible dome above it) + a flat deck perch
+    if (flat) { BLOCKS.push({ x, y: y + 1.3 - r * 0.95, z, r: r * 0.95 }); DECKS.push({ x, z, r: r * 1.02, top: y + 1.3 }); }
+    else BLOCKS.push({ x, y: y - r * 0.35, z, r: r * 0.95 });
   }
   function tower(x, y, z, w, h, d, k) {
     TOWERS.push({ x, z, y0: y, y1: y + h * 1.16, r: Math.max(w, d) * 0.62 });
@@ -4522,7 +4678,7 @@ const Sky = (() => {
   function attackers() { return S.crows.filter(c => c.st === 'alert' || c.st === 'attack' || (c.st === 'search' && c.rush)).length; }
   function reinforce(n) {
     for (let k = 0; k < n && attackers() < SKY_CFG.MAX_ATTACKERS; k++) {
-      const ax = CITY.x - P.fx, az = CITY.z - P.fz, al = Math.hypot(ax, az) || 1, sp = rand(-0.6, 0.6);
+      const ax = Math.sin(P.hd), az = Math.cos(P.hd), al = 1, sp = rand(-0.9, 0.9);   // v4.10: reinforcements arrive AHEAD of the bird (on screen), not from behind
       const ux = ax / al * Math.cos(sp) - az / al * Math.sin(sp), uz = az / al * Math.cos(sp) + ax / al * Math.sin(sp);
       const c = makeCrow(P.fx + ux * 85, P.fy + rand(8, 22), P.fz + uz * 85, null); c.st = 'attack'; c.arriving = true; c.reinf = true;
     }
@@ -4587,17 +4743,26 @@ const Sky = (() => {
           c.diveCd = (c.diveCd ?? rand(2, 4)) - dt; c.peelT = Math.max(0, (c.peelT || 0) - dt);
           const lead = clamp(dB / (chase + 4), 0, 1.6), px = P.fx + pvx * lead, py = P.fy + P.vy * lead * 0.5, pz = P.fz + pvz * lead;   // predicted bird position
           const rx = Math.cos(P.hd), rz = -Math.sin(P.hd), fx = Math.sin(P.hd), fz = Math.cos(P.hd);
+          // v4.10 FAIR CROWS: attack only from the front / sides (on screen). A crow that ends up BEHIND the bird peels wide and
+          // swings around to the front before it may dive again; contact only hurts when the crow is on screen and not behind.
+          const behind = !crowAhead(c.x, c.z, 4);
           if (c.diveT > 0) {   // DIVE / RAM / GRAB attempt straight at the bird
             c.diveT -= dt; tx = P.fx; ty = P.fy; tz = P.fz; sp = chase * 1.65;
-            if (dB < 1.7) { c.diveT = 0; c.peelT = 1.3; if (P.invuln <= 0) { damage(SKY_CFG.SHOT_DMG + 3, 'shotHit'); HUD.sys('GRAB ATTEMPT — FUGITIVE SHAKEN LOOSE'); } }
+            if (!crowAhead(c.x, c.z, 1)) { c.diveT = 0; c.swing = 1.6; }   // slipped behind him: abort, go round the front
+            else if (dB < 1.7) { c.diveT = 0; c.peelT = 1.3; if (P.invuln <= 0 && crowFair(c.x, c.y, c.z)) { damage(SKY_CFG.SHOT_DMG + 3, 'shotHit'); HUD.sys('GRAB ATTEMPT — FUGITIVE SHAKEN LOOSE'); } }
           } else if (c.peelT > 0) { tx = c.x + (c.x - P.fx) * 2 + rx * 6; ty = c.y + 6; tz = c.z + (c.z - P.fz) * 2; sp = chase; }
-          else {
+          else if (behind || c.swing > 0) {   // SWING AROUND: overtake wide on its own side, come back in from the front
+            c.swing = behind ? Math.max(c.swing || 0, 0.6) : (c.swing || 0) - dt; const sd = crowSide(c.x, c.z);
+            tx = P.fx + fx * 22 + rx * sd * 16; ty = P.fy + 4; tz = P.fz + fz * 22 + rz * sd * 16; sp = Math.max(chase * 1.3, pv * 1.25 + 8);
+            BB.crowSwings = (BB.crowSwings || 0) + (behind && !c.wasBehind ? 1 : 0);
+          } else {
             if (c.role === 'flankL' || c.role === 'flankR') { const sd = c.role === 'flankL' ? -1 : 1; tx = px + rx * sd * 14 + fx * 12; ty = py + 2; tz = pz + rz * sd * 14 + fz * 12; }   // cut-off angle
-            else if (c.role === 'high') { tx = px - fx * 6; ty = py + 12; tz = pz - fz * 6; }   // stay above, then dive
-            else { tx = px; ty = py + 1; tz = pz; }
+            else if (c.role === 'high') { tx = px + fx * 10; ty = py + 12; tz = pz + fz * 10; }   // stay above-AHEAD, then dive
+            else { tx = px + fx * 9; ty = py + 1; tz = pz + fz * 9; }   // meet him head-on
             sp = c.arriving ? SKY_CFG.ARRIVE_SPEED : chase;
-            if (see && dB < 13 && c.diveCd <= 0) { c.diveT = 0.9; c.diveCd = rand(2.6, 4.5); Audio.play('crowCaw'); }
+            if (see && dB < 13 && c.diveCd <= 0 && crowAhead(c.x, c.z, -1) && crowInView(c.x, c.y, c.z, 0.95)) { c.diveT = 0.9; c.diveCd = rand(2.6, 4.5); Audio.play('crowCaw'); }
           }
+          c.wasBehind = behind;
         }
       }
       if (tx === undefined) continue;
@@ -4608,6 +4773,7 @@ const Sky = (() => {
       // v4.10 fix: crows flew straight through floating rocks / islands (hidden inside them, unhittable) -> slide around solids
       for (const b of BLOCKS) { const ex = c.x - b.x, ey = c.y - b.y, ez = c.z - b.z, ed = ex * ex + ey * ey + ez * ez, rr = b.r + 1.2; if (ed < rr * rr) { const el = Math.sqrt(ed) || 1, kk = rr / el; c.x = b.x + ex * kk; c.y = b.y + ey * kk; c.z = b.z + ez * kk; const vn = (c.vx * ex + c.vy * ey + c.vz * ez) / el; if (vn < 0) { c.vx -= vn * ex / el; c.vy -= vn * ey / el; c.vz -= vn * ez / el; } } }
       if (c.y < SKY_CFG.FLOOR + 2) { c.y = SKY_CFG.FLOOR + 2; c.vy = Math.max(c.vy, 0); }
+      for (const d of DECKS) if (c.y < d.top + 1.2 && c.y > d.top - 3 && Math.hypot(c.x - d.x, c.z - d.z) < d.r) { c.y = d.top + 1.2; c.vy = Math.max(c.vy, 0); }
       { const px = c.x - P.fx, py = c.y - P.fy, pz = c.z - P.fz, pd = Math.hypot(px, py, pz); if (pd < 1.3 && !P.dead) { const kk = 1.3 / (pd || 1); c.x = P.fx + (pd ? px : 0.1) * kk; c.y = P.fy + py * kk; c.z = P.fz + pz * kk; } }   // v4.10 fix: crows no longer sit inside the player
       if (c.st === 'patrol' || c.st === 'leave' || c.st === 'attack' || c.st === 'def') c.yaw = Math.atan2(c.vx, c.vz);
       // DASH straight through a crow = takedown
@@ -4784,7 +4950,7 @@ const Sky = (() => {
   function buildWorld(g) {
     let k = 40;
     for (const D of DISTRICTS) {
-      island(D.x, D.y - 6, D.z, D.r, true);
+      island(D.x, D.y - 6, D.z, D.r, true, true);
       for (let t = 0; t < 5; t++) { const a = t * 1.26 + D.x * 0.01; tower(D.x + Math.cos(a) * D.r * 0.55, D.y - 5, D.z + Math.sin(a) * D.r * 0.55, 6 + (t % 3) * 2, 36 + ((t * 29 + D.r) % 60), 6 + (t % 2) * 2, k++); }
       // outpost deck + jammer mast in the middle of the district
       put(M.metalTop, G_CYL, D.x, D.y + 14, D.z, 0, 0, 0, 7, 0.8, 7);
@@ -4842,7 +5008,8 @@ const Sky = (() => {
         r.cd = 2.5; W_.boostT = 1.8; P.fv = Math.max(P.fv, 40); Audio.play('powerOn'); burst(birdW(), 0xffd21a, 30, 9, 0.5); BB.boostRings = (BB.boostRings || 0) + 1;
       }
     }
-    for (const u of W_.drafts) if (Math.hypot(P.fx - u.x, P.fz - u.z) < u.r && P.fy > u.y && P.fy < u.y + u.h + 6) { P.vy = Math.min(CFG.MAX_RISE * 1.3, P.vy + 42 * dt); if (Math.random() < dt * 10) burst(birdW(), 0xffffff, 2, 3, 0.4); BB.updraft = true; }
+    // v4.10 flight rules: an UPDRAFT never lifts a bird that isn't flapping; it only boosts a flap's climb (and refills flap stamina)
+    for (const u of W_.drafts) if (Math.hypot(P.fx - u.x, P.fz - u.z) < u.r && P.fy > u.y && P.fy < u.y + u.h + 6) { if (P.vy > 0) P.vy = Math.min(CFG.MAX_RISE * 1.3, P.vy + 30 * dt); P.stamina = Math.min(ST.stamina, P.stamina + 25 * dt); if (Math.random() < dt * 10) burst(birdW(), 0xffffff, 2, 3, 0.4); BB.updraft = true; }
     for (const p of W_.picks) {
       if (p.t > 0) { p.t -= dt; if (p.t <= 0) p.m.visible = true; continue; }
       if (Math.hypot(P.fx - p.x, P.fy - p.y, P.fz - p.z) < 3.4) {
@@ -4920,7 +5087,7 @@ const Sky = (() => {
     const ch = E.charger, d = E.def;
     // force-field ring clamp (keeps the player inside, crows fly through)
     const dx = P.fx - ch.x, dz = P.fz - ch.z, dl = Math.hypot(dx, dz);
-    if (dl > DEF.R - 1.5) { const k = (DEF.R - 2) / dl; P.fx = ch.x + dx * k; P.fz = ch.z + dz * k; P.hd += Math.PI * 0.08; if ((E.zapCd = (E.zapCd || 0) - dt) <= 0) { E.zapCd = 0.9; if (P.invuln <= 0) damage(3, 'shotHit', false, 0x3ff0ff); burst(birdW(), 0x3ff0ff, 24, 8, 0.5); Tut.show('The FORCE FIELD holds you in — defend the charger!', 'tip', 1.6); } }
+    if (dl > DEF.R - 1.5) { const k = (DEF.R - 2) / dl; P.fx = ch.x + dx * k; P.fz = ch.z + dz * k; { const inA = Math.atan2(-dx, -dz), dd = Math.atan2(Math.sin(inA - P.hd), Math.cos(inA - P.hd)); if (Math.abs(dd) > Math.PI / 2) P.hd += Math.sign(dd) * Math.min(Math.abs(dd) - Math.PI / 2 + 0.1, 3.5 * dt); } if ((E.zapCd = (E.zapCd || 0) - dt) <= 0) { E.zapCd = 0.9; if (P.invuln <= 0) damage(3, 'shotHit', false, 0x3ff0ff); burst(birdW(), 0x3ff0ff, 24, 8, 0.5); Tut.show('The FORCE FIELD holds you in — defend the charger!', 'tip', 1.6); } }
     P.fy = clamp(P.fy, ch.y + DEF.Y0 + 1, ch.y + DEF.Y1 - 1);
     if (E.phase !== 'defense') return;
     if (d.wave < 0 || (d.left <= 0 && d.wave < DEF.WAVES.length)) {
@@ -4957,7 +5124,9 @@ const Sky = (() => {
     if (c.peelT > 0) { const ax = c.x - ch.x, az = c.z - ch.z, al = Math.hypot(ax, az) || 1; return { tx: ch.x + ax / al * 22, ty: ch.y + 10, tz: ch.z + az / al * 22, sp: c.sp }; }
     if (c.role === 'player') {
       const dB = Math.hypot(P.fx - c.x, P.fy - c.y, P.fz - c.z);
-      if (dB < 1.8 && !P.dead) { c.peelT = 1.1; if (P.invuln <= 0) { damage(6, 'shotHit'); } }
+      // v4.10 FAIR CROWS: come at him from the front; if behind, swing round first; only on-screen contact hurts
+      if (!crowAhead(c.x, c.z, 3)) { const sd = crowSide(c.x, c.z), hx = Math.sin(P.hd), hz = Math.cos(P.hd); return { tx: P.fx + hx * 12 + hz * sd * 12, ty: P.fy + 3, tz: P.fz + hz * 12 - hx * sd * 12, sp: c.sp * 1.25 }; }
+      if (dB < 1.8 && !P.dead) { c.peelT = 1.1; if (P.invuln <= 0 && crowFair(c.x, c.y, c.z)) { damage(6, 'shotHit'); } }
       return { tx: P.fx, ty: P.fy + 0.5, tz: P.fz, sp: c.sp * 1.05 };
     }
     c.oa += dt * 0.6; const r = Math.min(8, Math.max(0, Math.hypot(c.x - ch.x, c.z - ch.z) - 3) * 0.3);
@@ -5093,12 +5262,11 @@ const Sky = (() => {
     if (tgt) { tx = tgt.x; ty = tgt.y; tz = tgt.z; }
     const dx = tx - P.fx, dz = tz - P.fz, dist = Math.hypot(dx, dz), diff = Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd));
     input.left = diff < -0.07; input.right = diff > 0.07;
-    const fromCh = Math.hypot(P.fx - ch.x, P.fz - ch.z);
-    input.down = (tgt && dist < 14) || Math.abs(diff) > 1.2 || fromCh > DEF.R - 8; input.up = false;
+    // v4.10 shared machine controls: cruise is automatic, UP/DOWN = altitude, autopilot brakes to a hover to turn / hold near targets
+    P.autoHover = (tgt && dist < 12) || Math.abs(diff) > 1.0 || (!tgt && dist < 6);
+    input.up = P.fy < ty - 0.8; input.down = P.fy > ty + 1.2; input.boost = false;
     if (tgt && api.aimTarget()) input.fire = true;
     if (G.hbTarget) input.headbutt = true;
-    if (P.flapCd <= 0 && P.fy < ty - 0.4 && P.vy < 0.5) input.flap = true;
-    if (P.fy < ch.y + DEF.Y0 + 4 && P.flapCd <= 0) input.flap = true;
   }
   const api = {
     ultTargets, clearShots, DISTRICTS, W: W_, DEF, hitJammer,
@@ -5138,8 +5306,11 @@ const Sky = (() => {
       if (P.fy < SKY_CFG.FLOOR) { P.fy = SKY_CFG.FLOOR; P.vy = 13; if (P.invuln <= 0) damage(8, 'hurt', true, 0xffffff); burst(birdW(), 0xffffff, 40, 8, 0.8); Tut.event('skyLow'); }
       if (P.fy > SKY_CFG.CEIL) { P.fy = SKY_CFG.CEIL; P.vy = Math.min(P.vy, 0); }
       const rx = P.fx - HOLE.x, rz = P.fz - (HOLE.z + 200), rl = Math.hypot(rx, rz);
+      // v4.10: soft edge — past RADIUS-40 the heading eases back toward the city (no snap / wall-slide jitter at the hard edge)
+      if (rl > SKY_CFG.RADIUS - 40) { const inA = Math.atan2(-rx, -rz), dd = Math.atan2(Math.sin(inA - P.hd), Math.cos(inA - P.hd)), w = clamp((rl - SKY_CFG.RADIUS + 40) / 40, 0, 1); if (Math.abs(dd) > 1.2) P.hd += Math.sign(dd) * Math.min(Math.abs(dd) - 1.2, 1.6 * w * dt); }
       if (rl > SKY_CFG.RADIUS) { P.fx = HOLE.x + rx / rl * SKY_CFG.RADIUS; P.fz = HOLE.z + 200 + rz / rl * SKY_CFG.RADIUS; Tut.show('Too far out — turn back!', 'tip', 2); }
       for (const b of BLOCKS) { const dx = P.fx - b.x, dy = P.fy - b.y, dz = P.fz - b.z, d = Math.hypot(dx, dy, dz); if (d < b.r + hs) { const k = (b.r + hs) / (d || 1); P.fx = b.x + dx * k; P.fy = b.y + dy * k; P.fz = b.z + dz * k; if (dy > 0) P.vy = Math.max(P.vy, 0); } }
+      for (const d of DECKS) if (Math.hypot(P.fx - d.x, P.fz - d.z) < d.r && P.fy < d.top + hs && P.fy > d.top - 3) { P.fy = d.top + hs; P.vy = Math.max(P.vy, 0); }
       // charger pads are perches too
       const ch = E.charger; if (Math.hypot(P.fx - ch.x, P.fz - ch.z) < 3 && P.fy < ch.y + 0.5 + hs && P.fy > ch.y - 2) { P.fy = ch.y + 0.5 + hs; P.vy = Math.max(P.vy, 0); }
       if (E.phase === 'hunt') { stepCharger(dt); stepWorld(dt); if (E.t > 25 && attackers() === 0) Tut.event('skyHint'); }
@@ -5262,19 +5433,25 @@ const Sky = (() => {
       if (fight) { tx = tgt.x; ty = tgt.y; tz = tgt.z; }
       const dx = tx - P.fx, dz = tz - P.fz, dist = Math.hypot(dx, dz);
       const diff = Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd));
+      P.autoHover = false; input.boost = false;
       if (E.charging && onPad && tgt) {   // on the pad: turn to face the nearest attacker, don't drift
         const dd = Math.atan2(Math.sin(Math.atan2(tgt.x - P.fx, tgt.z - P.fz) - P.hd), Math.cos(Math.atan2(tgt.x - P.fx, tgt.z - P.fz) - P.hd));
-        input.left = dd < -0.08; input.right = dd > 0.08; input.down = P.fv > 0.5;
+        input.left = dd < -0.08; input.right = dd > 0.08; P.autoHover = true;
+      } else if (P.machineT > 0) {   // v4.10 shared machine controls: cruise is automatic, FLAP = boost, UP/DOWN = altitude
+        input.left = dist > 1 && diff < -0.06; input.right = dist > 1 && diff > 0.06;
+        P.autoHover = dist < 3 || (Math.abs(diff) > 0.9 && dist < 40) || (fight && dist < 6);
+        input.boost = !fight && Math.abs(diff) < 0.25 && dist > 70;
+        input.up = P.fy < ty - 0.6 - (dist > 40 ? 3 : 0) || P.fy < SKY_CFG.FLOOR + 12; input.down = !input.up && P.fy > ty + 0.8 + (dist > 40 ? 3 : 0);
       } else {
         input.left = dist > 1 && diff < -0.06; input.right = dist > 1 && diff > 0.06;
         input.up = Math.abs(diff) < 0.6 && dist > (fight ? 2 : Math.max(1.2, P.fv * 0.3));
         input.down = !input.up && P.fv > 1.5;
+        const cost = CFG.FLAP_COST;
+        if (P.flapCd <= 0 && P.stamina >= cost && P.fy < ty - 0.4 && P.vy < 0.5) input.flap = true;
+        if (P.fy < SKY_CFG.FLOOR + 12 && P.flapCd <= 0) input.flap = true;
       }
       if (tgt && P.machineT > 0 && api.aimTarget()) input.fire = true;
       if (G.hbTarget) input.headbutt = true;
-      const cost = P.machineT > 0 ? 0 : CFG.FLAP_COST;
-      if (P.flapCd <= 0 && P.stamina >= cost && P.fy < ty - 0.4 && P.vy < 0.5) input.flap = true;
-      if (P.fy < SKY_CFG.FLOOR + 12 && P.flapCd <= 0) input.flap = true;
     },
     progress() {
       if (E.phase === 'off') return 0.92;
@@ -5294,7 +5471,7 @@ const Sky = (() => {
    RUN    : lockdown escape through a long corridor in the yellow machine: fast rocket flight, NO shooting,
             fast-closing doors / shutters / laser grids.
    BREAKOUT: cutscene — full thrust into the glass-ceiling room and straight up through the skylight -> Sky (part 5).
-   Yellow-machine flight is ROCKET flight: auto thrust, hold FLAP to boost, smooth steering, no gravity, DASH = vertical loop (v4.10; the lockdown run keeps the strafe roll).
+   Yellow-machine flight is ROCKET flight: auto thrust, hold FLAP to boost, smooth steering, no gravity, DASH = inverted roll, craft + camera upside down (v4.10; the lockdown run keeps the strafe roll).
    ===================================================================== */
 const Hangar = (() => {
   const AX = 160, AZ1 = 320, AH = 90;               // arena: x in [-AX, AX], z in [0, AZ1], y in [0, AH]
@@ -5559,31 +5736,16 @@ const Hangar = (() => {
     if (S.faller) { scene.remove(S.faller.crow.group); S.faller.gone = true; }
     Object.assign(P, { fx: 0, fy: 15, fz: 118, hd: 0, vy: 0, fv: HC.ROCKET });
     setPhase('boss'); E.gen.st = 'idle'; E.gen.volleyT = 1.5; E.gen.chargeT = 4;
-    Tut.flush(); Tut.show('BOSS: GENERAL CROW! Hold {FLAP} to BOOST, {STEER} + {UP}/{DOWN} to fly, {DASH} = loop, {FIRE} = shoot. Stay inside the RING!', 'warn', 5);
+    Tut.flush(); Tut.show('BOSS: GENERAL CROW! Hold {FLAP} = thrust, {STEER} + {UP}/{DOWN} to fly, let go = hover, {DASH} = flip upside down, {FIRE} = shoot. Stay inside the RING!', 'warn', 5);
     HUD.sys('GENERAL CROW ENGAGING — RING SEALED');
   }
 
   // ---------------- rocket flight (yellow machine) ----------------
   function rocket(dt) {
-    const boost = held('flap') || input.boost;
-    E.boost = boost && !E.cine;
-    const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    P.hd += turn * HC.TURN * dt;
-    // v4.10 IDLE STOP: no stick / thrust input for a moment -> the flatcraft brakes to a hover and slowly sinks
-    const anyIn = input.left || input.right || input.up || input.down || boost || P.dashT > 0 || P.loopA;
-    E.idleT = anyIn || DEBUG.autoplay || E.cine ? 0 : (E.idleT || 0) + dt; const idle = E.idleT > 0.35; P.craftIdle = idle;
-    const tgt = idle ? 0 : (E.boost ? HC.BOOST : HC.ROCKET) * (input.down && !input.up ? 0.75 : 1) * (P.loopA ? 1.12 : 1);
-    P.fv = lerp(P.fv || 0, tgt, 1 - Math.exp(-(idle ? 2.0 : 2.4) * dt));
-    const vt = idle ? -2.2 : input.up ? 15 : input.down ? -15 : 0;
-    P.vy = lerp(P.vy, vt, 1 - Math.exp(-5 * dt));
-    const looping = Ult.loop(dt);   // v4.10: DASH = fast vertical LOOP (keep firing through it)
-    // (was: DASH = quick strafe roll (sideways, in the steering direction; forward burst if not steering)
-    let side = 0;
-    if (P.dashT > 0 && !looping && false) { side = (turn || (E.rollDir || 1)) * 30; P.spin = (P.spin || 0) + dt * 20 * Math.sign(side); } else { E.rollDir = turn || E.rollDir; P.spin = lerp(P.spin || 0, Math.round((P.spin || 0) / (Math.PI * 2)) * Math.PI * 2, 0.2); }
-    P.vx = turn * 9 + side * 0.4;
+    // v4.10: ONE shared yellow-machine flight path (craftFly in p6f-ult.js) — identical in the General ring, soldiers, sky hunt + charger defense
+    const r = craftFly(dt, { cine: E.cine }); E.boost = r.boost;
+    P.spin = lerp(P.spin || 0, Math.round((P.spin || 0) / (Math.PI * 2)) * Math.PI * 2, 0.2);
     const fx = Math.sin(P.hd), fz = Math.cos(P.hd);
-    P.fx += fx * P.fv * dt + fz * side * dt; P.fz += fz * P.fv * dt - fx * side * dt; P.fy += P.vy * dt;
-    P.wingT = 0;
     // boost trail
     E.trT = (E.trT || 0) + dt;
     if (E.trT > (E.boost ? 0.02 : 0.05)) {
@@ -5784,12 +5946,14 @@ const Hangar = (() => {
       } else {   // attack: orbit the bird, swoop, shoot
         s.swoopCd -= dt; if (s.swoopCd <= 0) { s.swoopT = 1.1; s.swoopCd = rand(3.5, 6); }
         s.swoopT = Math.max(0, s.swoopT - dt);
-        const a = G.time * 0.7 + s.i * 1.9, rad = s.swoopT > 0 ? 2 : 9 + 3 * Math.sin(G.time * 0.8 + s.i);
+        // v4.10 FAIR CROWS: orbit only the FRONT arc of the bird (about +-65 deg of his heading) so they stay on screen
+        const a = P.hd + 1.15 * Math.sin(G.time * 0.7 + s.i * 1.9), rad = s.swoopT > 0 ? 2 : 9 + 3 * Math.sin(G.time * 0.8 + s.i);
         tx = P.fx + Math.sin(a) * rad; ty = P.fy + 1.5 + Math.sin(G.time * 1.2 + s.i) * 2; tz = P.fz + Math.cos(a) * rad; sp = s.swoopT > 0 ? 26 : 22;
         s.yaw = Math.atan2(P.fx - s.x, P.fz - s.z);
         s.fireCd -= dt; const dB = Math.hypot(P.fx - s.x, P.fy - s.y, P.fz - s.z);
-        if (s.fireCd <= 0 && dB < 45 && dB > 4) { s.fireCd = rand(2.8, 4.4); fireOrb(s.x, s.y - 0.4, s.z, P.fx, P.fy, P.fz, 24, HC.SOLDIER_ORB_DMG); Audio.play('pew'); }
-        if (s.swoopT > 0 && dB < 1.6 && P.invuln <= 0) { damage(8, 'shotHit'); E.hits++; s.swoopT = 0; }
+        if (s.fireCd <= 0 && dB < 45 && dB > 4 && crowInView(s.x, s.y, s.z, 0.98)) { s.fireCd = rand(2.8, 4.4); fireOrb(s.x, s.y - 0.4, s.z, P.fx, P.fy, P.fz, 24, HC.SOLDIER_ORB_DMG); Audio.play('pew'); }
+        if (s.swoopT > 0 && !crowAhead(s.x, s.z, 1)) s.swoopT = 0;   // never swoop in from behind
+        if (s.swoopT > 0 && dB < 1.6 && P.invuln <= 0 && crowFair(s.x, s.y, s.z)) { damage(8, 'shotHit'); E.hits++; s.swoopT = 0; }
       }
       const dx = tx - s.x, dy = ty - s.y, dz = tz - s.z, dl = Math.hypot(dx, dy, dz) || 1, v = Math.min(sp, dl * 2.2), k = 1 - Math.exp(-2.6 * dt);
       s.vx = lerp(s.vx, dx / dl * v, k); s.vy = lerp(s.vy, dy / dl * v, k); s.vz = lerp(s.vz, dz / dl * v, k);
@@ -6031,7 +6195,7 @@ const Hangar = (() => {
     return { diff, dist: Math.hypot(dx, dz) };
   }
   function auto() {
-    input.left = input.right = input.up = input.down = input.flap = input.dash = input.fire = input.headbutt = false; input.boost = false;
+    input.left = input.right = input.up = input.down = input.flap = input.dash = input.fire = input.headbutt = false; input.boost = false; P.autoHover = false;
     if (E.cine) return;
     if (G.sec === 'run') {
       const o = OBS.find(o => o.u > E.u - 0.3); let ta = 0, ty = 7;
@@ -6118,11 +6282,33 @@ const Hangar = (() => {
    FLATCRAFT (yellow)  : SHOCKWAVE     (Q / mobile ULT 1) ~20 s charge. Energy blast around the craft, knocks out all crows nearby.
                          LOCK-ON BEAM  (E / mobile ULT 2) ~25 s charge. Beams lock onto every nearby target, follow them and kill them.
    The General takes solid damage from craft ultimates but is never one-shot. Meters also fill faster from hits / takedowns.
-   Also: the flatcraft DASH is now a fast vertical LOOP (fire keeps working during it); the bird dash gets the same flip visual.
+   Also: the flatcraft DASH now rolls the craft + camera fully UPSIDE DOWN (~1.75 s, ~1.1 s fully inverted; fire + steering keep working); the bird dash gets a quick flip visual.
    ===================================================================== */
+/* v4.10 ONE yellow-machine flight scheme for EVERY machine zone (General ring + soldiers, sky city hunt, charger defense):
+     FLAP (hold) = forward thrust BOOST (cruise otherwise) · LEFT/RIGHT = steer · UP/DOWN = climb / descend (DOWN also eases speed)
+     no input for 0.35 s = brake to a STABLE hover in place (no sink) · no gravity, no free climb · DASH = inverted roll (Ult.loop).
+   The lockdown escape run uses the same buttons (FLAP = thrust, arrows = move) on its forced-forward corridor. */
+const CRAFT = { CRUISE: 34, BOOST: 58, TURN: 2.9, VERT: 15 };
+function craftFly(dt, o = {}) {
+  const boost = (held('flap') || input.boost) && !o.cine;
+  const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  P.hd += turn * CRAFT.TURN * dt;
+  const anyIn = input.left || input.right || input.up || input.down || boost || P.dashT > 0 || P.invA;
+  P.craftIdleT = anyIn || (DEBUG.autoplay && !P.autoHover) || o.cine ? 0 : (P.craftIdleT || 0) + dt;
+  const idle = P.craftIdleT > 0.35; P.craftIdle = idle;
+  const hold = !!DEBUG.autoplay && !!P.autoHover;   // autopilot brake-to-hover (it still steers / climbs)
+  const tgt = idle || hold ? 0 : (boost ? CRAFT.BOOST : CRAFT.CRUISE) * (input.down && !input.up ? 0.75 : 1) * (P.invA ? 1.12 : 1) * (o.mult || 1);
+  P.fv = lerp(P.fv || 0, tgt, 1 - Math.exp(-(idle ? 2.0 : 2.4) * dt));
+  P.vy = lerp(P.vy, idle ? 0 : input.up ? CRAFT.VERT : input.down ? -CRAFT.VERT : 0, 1 - Math.exp(-5 * dt));
+  const inv = Ult.loop(dt);
+  P.vx = turn * 9;
+  P.fx += Math.sin(P.hd) * P.fv * dt; P.fz += Math.cos(P.hd) * P.fv * dt; P.fy += P.vy * dt;
+  P.wingT = 0;
+  return { boost, turn, idle, inv };
+}
 const Ult = (() => {
   const U = { BIRD_T: 20, Q_T: 20, E_T: 25, BIRD_R: 28, BIRD_MAX: 10, SHOCK_R: 40, BEAM_R: 90, BEAM_MAX: 8, GEN_SHOCK: 9, GEN_BEAM: 11, LOCK_T: 0.45, BEAM_T: 0.8,
-    HIT_GEN: 2, HIT_KILL: 8, LOOP_T: 0.7, LOOP_R: 3.4 };
+    HIT_GEN: 2, HIT_KILL: 8, INV_T: 1.75, INV_IN: 0.3, INV_OUT: 0.32 };
   const S = { zip: null, shock: null, beam: null, loopT: -1, loopPrev: 0, readyMsg: '' };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1.3, 0), _Y = new THREE.Vector3(0, 1, 0);
   const add = m => { m.frustumCulled = false; scene.add(m); return m; };
@@ -6139,7 +6325,7 @@ const Ult = (() => {
     if (G.state !== 'playing' || P.dead || G.sec === 'pixel' || G.sec === 'breakout') return true;
     if ((G.sec === 'field' || G.sec === 'run') && Hangar.cine()) return true;
     if (G.sec === 'sky' && (Sky.cine() || Sky.lockedOut())) return true;
-    if (G.sec === 'escape' && Transport.talking) return true;
+    if (G.sec === 'escape' && (Transport.talking || Transport.cutOn)) return true;
     return false;
   }
   // ---- targets in the current zone: {x,y,z (zone coords), w (world), gen, kill(how, dmg)}
@@ -6231,14 +6417,16 @@ const Ult = (() => {
     if (b.t >= U.BEAM_T) { for (const t of b.tg) if (t.m) t.m.visible = false; S.beam = null; }
   }
 
-  // ---- flatcraft DASH = vertical loop (returns true while looping; sets P.vy and the pitch visual)
+  // ---- flatcraft DASH = INVERTED ROLL: the craft AND the camera roll 180 deg (world upside down), hold ~0.8 s, roll back upright.
+  //      Triggered by the normal DASH control (Shift / mobile DASH). Steering is NOT inverted; firing keeps working. Returns true while inverted.
   function loop(dt) {
     if (P.dashT > 0 && S.loopPrev <= 0 && S.loopT < 0) { S.loopT = 0; G.loops = (G.loops || 0) + 1; Audio.play('servo'); }
-    S.loopPrev = P.dashT;
-    if (S.loopT < 0) { P.loopA = 0; return false; }
-    S.loopT += dt; const k = S.loopT / U.LOOP_T;
-    if (k >= 1) { S.loopT = -1; P.loopA = 0; P.vy = 0; return false; }
-    const w = Math.PI * 2 / U.LOOP_T; P.vy = U.LOOP_R * w * Math.sin(w * S.loopT); P.loopA = -Math.PI * 2 * k;
+    S.loopPrev = P.dashT; P.loopA = 0;
+    if (S.loopT < 0) { P.invA = 0; return false; }
+    S.loopT += dt; const t = S.loopT;
+    if (t >= U.INV_T) { S.loopT = -1; P.invA = 0; return false; }
+    const k = t < U.INV_IN ? t / U.INV_IN : t > U.INV_T - U.INV_OUT ? (U.INV_T - t) / U.INV_OUT : 1;
+    P.invA = Math.PI * k * k * (3 - 2 * k);   // smooth ease in / out
     return true;
   }
 
@@ -6292,7 +6480,7 @@ const Ult = (() => {
   function reset() {
     if (S.zip) { scene.remove(S.zip.line); S.zip = null; } S.shock = null; if (ring) ring.visible = shell.visible = false;
     if (S.beam) { for (const t of S.beam.tg) if (t.m) t.m.visible = false; S.beam = null; }
-    S.loopT = -1; P.loopA = 0; zipMat.opacity = 0.95;
+    S.loopT = -1; P.loopA = 0; P.invA = 0; zipMat.opacity = 0.95;
   }
   BB.ultLog = [];
   return { step, hud, reset, gain, visual, loop, targets, U, get busy() { return busy(); }, get zip() { return !!S.zip; },
@@ -6328,7 +6516,7 @@ const CodeMode = (() => {
   function cpTo(s) { G.cpIdx = 0; while (G.cpIdx + 1 < CFG.CHECKPOINTS.length && s >= CFG.CHECKPOINTS[G.cpIdx + 1]) G.cpIdx++; }
   function skip() {   // jump to the start of the next zone
     const from = zone(), to = from + 1;
-    Bubbles.reset(); Transport.talking = false;
+    Bubbles.reset(); Transport.talking = false; if (Transport.cutOn) Transport.endCut(true);
     input.flap = input.dash = input.fire = input.headbutt = false; clearShots(); clearSwarm(); Tut.flush();
     Object.assign(P, { health: Math.max(P.health, ST.maxHealth * 0.6), invuln: 1.5, dashT: 0, knock: 0, dead: false });
     if (to === 1) { killCrowsBefore(CFG.CHAMBER.s0); BB.jump(CFG.CHAMBER.s0 + 4, 0, 6); cpTo(P.s); }
@@ -6448,7 +6636,13 @@ function frame(now) {
     G.completeT += dtReal; G.time += dtReal; Tally.update(dtReal);
   }
   if (G.state !== 'paused') updateVisuals(G.state === 'playing' ? dtReal * DEBUG.speed : dtReal);
+  // v4.10 INVERTED DASH: the camera rolls with the flatcraft (world shows upside down); undone right after the draw so camera code never accumulates it
+  const invA = (P.machineT > 0 && G.free && G.state === 'playing') ? (P.invA || 0) : 0;
+  const ct = camTouchApply(Math.min(0.1, dtReal));   // v4.10 mobile drag-orbit / pinch-zoom (temporary offset)
+  if (invA) camera.rotateZ(invA);
   if (!(G.sec === 'pixel' && Pixel.covers())) renderer.render(scene, camera);
+  if (invA) camera.rotateZ(-invA);
+  if (ct) camTouchRestore();
 }
 window.addEventListener('error', e => BB.errors.push(String(e.message)));
 // Test/porting hooks (harmless unless called): jump the bird to a distance, end mech mode.
