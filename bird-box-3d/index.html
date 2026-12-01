@@ -522,6 +522,57 @@
   @container (max-width: 760px) { body:not(.mobile) #bottomBar .label{display:none} }
   /* top pills move below the tutorial banner when it wraps to two lines (--hudShift set by hudLayout) */
   body:not(.mobile) #objective, body:not(.mobile) #mechTag, body:not(.mobile) #swarmTag{translate:0 var(--hudShift, 0px);transition:translate .2s}
+  /* ================= v4.10 TEXT BUBBLES (comic style) + mobile HUD fixes ================= */
+  #bubbles{position:absolute;inset:0;z-index:25;pointer-events:none;overflow:hidden}
+  #bubbles .bub{position:absolute;max-width:min(40cqw,440px);min-width:120px;padding:8px 12px 9px;background:#fff;color:#141a22;border:3px solid #141a22;border-radius:16px;box-shadow:4px 5px 0 rgba(20,26,34,.35);
+    font:800 clamp(14px,1.75cqw,24px)/1.22 "Inter","Segoe UI",sans-serif;--tail:50%}
+  #bubbles .bub::after{content:"";position:absolute;left:var(--tail);bottom:-15px;width:18px;height:18px;margin-left:-9px;background:#fff;border-right:3px solid #141a22;border-bottom:3px solid #141a22;transform:skewX(-18deg) rotate(45deg);transform-origin:center}
+  #bubbles .bub.tailUp::after{bottom:auto;top:-12px;transform:skewX(-18deg) rotate(225deg)}
+  #bubbles .bub .who{font:900 clamp(9px,1cqw,13px)/1 "Inter","Segoe UI",sans-serif;letter-spacing:.12em;margin-bottom:4px;color:#8a1020}
+  #bubbles .bub.bird{background:#fff8d6;border-color:#3a2a10}#bubbles .bub.bird::after{background:#fff8d6;border-color:#3a2a10}#bubbles .bub.bird .who{color:#9a6a00}
+  #bubbles .bub.general{border-color:#5a0010}#bubbles .bub.general::after{border-color:#5a0010}
+  #bubbles .bub .skp{font:700 clamp(8px,.85cqw,11px)/1 "Inter","Segoe UI",sans-serif;letter-spacing:.08em;color:#7a8594;margin-top:5px;text-align:right}#bubbles .bub .skp:empty{display:none}
+  #bubbles .bub.pop{animation:bubPop .22s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes bubPop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  body.mobile #bubbles .bub{max-width:68cqw;min-width:96px;font-size:14px;padding:6px 10px 7px;border-width:2.5px;border-radius:13px}
+  body.mobile #bubbles .bub .who{font-size:9px}body.mobile #bubbles .bub .skp{font-size:9px}
+  /* mobile: keep the stat bar during the field cutscene (it lives in the console frame under the view); top pills follow the banner */
+  body.mobile.cine #hud{opacity:1}
+  body.mobile.cine #hud > :not(#bottomBar){opacity:0}
+  body.mobile #objective, body.mobile #mechTag, body.mobile #swarmTag{translate:0 var(--hudShift, 0px);transition:translate .2s}
+  body.mobile #view #tutBanner{background:rgba(250,251,252,.86)}
+  body.mobile #view #tutBanner .txt{font-size:12px}
+  /* v4.10 ULTIMATES: meters (bottom bar) + round mobile buttons that fill up and glow when charged */
+  #bottomBar .ultG{display:none}#bottomBar .ultG.on{display:flex}
+  #bottomBar .ultG .uf{height:100%;width:0;background:linear-gradient(90deg,#ffb020,#ffe24a);border-radius:inherit}
+  #bottomBar #ult2Grp .uf{background:linear-gradient(90deg,#ff5a3c,#ffd0a0)}
+  #bottomBar .hi.ul{color:#d99a00}
+  .ultG.ready .label{color:#b07a00 !important}.ultG.ready .bar{box-shadow:0 0 0 2px #ffd21a,0 0 12px #ffc400;animation:ultGlow .8s ease-in-out infinite}
+  @keyframes ultGlow{50%{box-shadow:0 0 0 2px #fff3a0,0 0 18px #ffe24a}}
+  #tpUlt,#tpUlt2{display:none}
+  body.mobile #tpUlt,body.mobile #tpUlt2{position:absolute;top:0;width:24%;aspect-ratio:1;height:auto;border-radius:50%;padding:0;gap:0;font-size:9px;letter-spacing:.04em;color:#5a4a20;border:2px solid rgba(185,130,31,.45);
+    background:radial-gradient(circle,#fff8e0 54%,transparent 55%),conic-gradient(#ffc400 var(--p,0%),rgba(255,255,255,.75) 0);opacity:.85}
+  body.mobile #tpUlt{left:3%}body.mobile #tpUlt2{left:30%}
+  body.mobile #tpUlt i,body.mobile #tpUlt2 i{width:40%;height:40%}
+  body.mobile #tpUlt.on,body.mobile #tpUlt2.on{display:flex}
+  body.mobile #tpUlt.ready,body.mobile #tpUlt2.ready{opacity:1;color:#3a2a00;border-color:#fff3a0;background:radial-gradient(circle at 35% 30%,#fff6c2,#ffd21a 60%,#e89a00);animation:ultBtn .8s ease-in-out infinite}
+  @keyframes ultBtn{50%{box-shadow:0 0 22px #ffe24a,0 0 0 3px rgba(255,226,74,.55)}}
+  /* v4.10 compass: signal bars + top-edge marker */
+  #compass .cb{display:flex;gap:2px;align-items:flex-end;height:clamp(7px,1.2cqw,12px)}
+  #compass .cb i{display:block;width:clamp(3px,.45cqw,5px);background:rgba(255,255,255,.3);border-radius:1px}
+  #compass .cb i:nth-child(1){height:30%}#compass .cb i:nth-child(2){height:47%}#compass .cb i:nth-child(3){height:64%}#compass .cb i:nth-child(4){height:82%}#compass .cb i:nth-child(5){height:100%}
+  #compass .cb i.lit{background:#3dff9a;box-shadow:0 0 4px #3dff9a}
+  #compass.locked .ring{stroke:#3dff9a}
+  #cmpTop{position:absolute;top:clamp(88px,12cqh,112px);left:50%;transform:translateX(-50%);z-index:6;display:none;flex-direction:column;align-items:center;pointer-events:none;transition:opacity .2s}
+  #cmpTop.on{display:flex}
+  #cmpTop svg{width:clamp(14px,1.8cqw,22px);fill:#3dff9a;stroke:#0b3a22;stroke-width:1.2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+  #cmpTop span{font:800 clamp(9px,1.1cqw,12px) "Inter","Segoe UI",sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+  #cmpTop.edge svg{fill:#ffd21a}
+  @container (max-width: 1500px) { body:not(.mobile) #bottomBar:has(#ult2Grp.on) .grp:not(.ultG) .label{display:none} }
+  @container (min-width: 761px) { body:not(.mobile) #bottomBar .ultG .label{display:inline !important;font-size:clamp(9px,1.1cqw,13px)} }
+  body:not(.mobile) #bottomBar .ultG:has(.bar){max-width:16cqw}
+  body.mobile #bottomBar .ultG .bar{width:12cqw;min-width:40px}
+  body.mobile #cmpTop{top:58px}
 </style>
 </head>
 <body>
@@ -597,7 +648,8 @@
         <div id="objective"><i data-ic="battery"></i><span id="objTxt">Find a charger for your battery unit</span></div>
         <div id="bossBar"><span class="nm">GENERAL CROW</span><div class="bb"><div id="bossFill"></div></div></div>
         <div id="swarmTag"><i data-ic="headbutt"></i><span>SWARM: 0</span></div>
-        <div id="compass" title="SIGNAL"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="ring"/><path d="M20 4v3M20 33v3M4 20h3M33 20h3" class="tick"/><g id="cmpNeedle"><path d="M20 6.5l4.2 14.5-4.2-2.6-4.2 2.6z" class="ndl"/></g><circle cx="20" cy="20" r="2.2" class="hub"/><g class="stat"><path d="M9 15h5M17 13h8M27 17h4M10 22h7M21 24h9M13 28h6"/></g></svg><span class="lbl">SIGNAL</span></div>
+        <div id="compass" title="SIGNAL"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="ring"/><path d="M20 4v3M20 33v3M4 20h3M33 20h3" class="tick"/><g id="cmpNeedle"><path d="M20 6.5l4.2 14.5-4.2-2.6-4.2 2.6z" class="ndl"/></g><circle cx="20" cy="20" r="2.2" class="hub"/><g class="stat"><path d="M9 15h5M17 13h8M27 17h4M10 22h7M21 24h9M13 28h6"/></g></svg><span class="cb"><i></i><i></i><i></i><i></i><i></i></span><span class="lbl">FAR</span></div>
+        <div id="cmpTop"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M10 13L1 2h18z"/></svg><span>0m</span></div>
         <div id="powerFlash">MECH HIJACKED!</div>
         <div id="stuckBox"><div class="t1">GET UP!</div><div class="num" id="stuckNum">10</div><div class="t2"><i data-ic="flap"></i><span class="mashTxt">MASH FLAP</span></div><div class="bar"><div id="stuckFill"></div></div></div>
         <div id="vignette"></div>
@@ -606,6 +658,7 @@
           <div class="kgI"><div class="kcs arrows"><span></span><span class="kc sq"><svg viewBox="0 0 16 16" style="transform:rotate(0deg)"><path d="M8 4l5 6H3z"/></svg></span><span></span><span class="kc sq"><svg viewBox="0 0 16 16" style="transform:rotate(-90deg)"><path d="M8 4l5 6H3z"/></svg></span><span class="kc sq"><svg viewBox="0 0 16 16" style="transform:rotate(180deg)"><path d="M8 4l5 6H3z"/></svg></span><span class="kc sq"><svg viewBox="0 0 16 16" style="transform:rotate(90deg)"><path d="M8 4l5 6H3z"/></svg></span></div><b>MOVE / TILT</b></div>
           <div class="kgI"><div class="kcs"><span class="kc mid">SHIFT</span></div><b>DASH</b></div>
           <div class="kgI"><div class="kcs"><span class="kc">CTRL</span><span class="kc">ALT</span></div><b>HEADBUTT / FIRE</b></div>
+          <div class="kgI"><div class="kcs"><span class="kc sq">Q</span><span class="kc sq">E</span></div><b>ULTIMATES</b></div>
           <div class="kgI"><div class="kcs"><span class="kc sq">P</span></div><b>PAUSE</b></div>
         </div><div class="kgBar"><div id="kgFill"></div></div></div>
         <div id="controls">
@@ -621,6 +674,8 @@
           <div class="grp"><i data-ic="bolt" class="hi st"></i><span class="label">STAMINA</span><div class="bar" id="staminaBar"><div id="staminaFill"></div></div></div>
           <div class="grp" id="chargeGrp"><i data-ic="battery" class="hi ch"></i><span class="label">CHARGE</span><div class="bar" id="chargeBar"><div id="chargeFill"></div></div></div>
           <div class="grp" id="machineGrp"><i data-ic="mech" class="hi mc"></i><span class="label">MECH</span><div class="bar" id="machineBar"><div id="machineFill"></div></div></div>
+          <div class="grp ultG" id="ultGrp"><i data-ic="bolt" class="hi ul"></i><span class="label" id="ultLbl">ULT</span><div class="bar"><div class="uf" id="ultFill"></div></div></div>
+          <div class="grp ultG" id="ult2Grp"><i data-ic="fire" class="hi ul"></i><span class="label" id="ult2Lbl">BEAM</span><div class="bar"><div class="uf" id="ult2Fill"></div></div></div>
         </div>
       </div>
       <div id="whiteFlash"></div>
@@ -644,6 +699,8 @@
          <div class="tpActions">
            <button class="tpb act flap" data-key="Space" data-hold="1"><i data-ic="flap"></i><span>FLAP</span></button>
            <button class="tpb act dash" data-key="KeyX" data-hold="1"><i data-ic="dash"></i><span>DASH</span></button>
+           <button class="tpb act ult" id="tpUlt" data-key="BtnUlt" aria-label="Ultimate"><i data-ic="bolt"></i><span>ULT</span></button>
+           <button class="tpb act ult" id="tpUlt2" data-key="BtnUlt2" aria-label="Ultimate 2"><i data-ic="fire"></i><span>ULT 2</span></button>
            <div class="tpCtx" id="tpCtx">
              <button class="tpb act head" id="tpHead" data-key="KeyE" data-hold="1"><i data-ic="headbutt"></i><span>HEADBUTT</span></button>
              <button class="tpb act fire" id="tpFire" data-key="KeyF" data-hold="1"><i data-ic="fire"></i><span>FIRE</span></button>
@@ -752,7 +809,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.9 (2026-11-30)';
+const VERSION = 'BirdBox3D v4.10 (2026-11-30)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -770,6 +827,8 @@ const KEYBINDINGS = {
   right:       ['ArrowRight', 'KeyD'],
   up:          ['ArrowUp', 'KeyW'],                // tilts the nose up (does NOT lift)
   down:        ['ArrowDown', 'KeyS'],              // tilts down + dives faster
+  ult:         ['KeyQ'],                           // v4.10 ULTIMATE: bird FEATHER FURY / flatcraft SHOCKWAVE
+  ult2:        ['KeyE'],                           // v4.10 flatcraft LOCK-ON BEAM
   pause:       ['KeyP', 'Escape'],
   mute:        ['KeyM'],
   confirm:     ['Enter', 'NumpadEnter', 'Space'],  // menus: start / continue / buy
@@ -985,12 +1044,12 @@ const TUTS = {   // obstacle/event tutorials (lead = distance ahead at which the
   roomFire:  { kind: 'tut', text: 'Fly UNDER the cracked SKYLIGHT and press {FIRE} to blast through the roof!' },
   roomBreak: { kind: 'story', text: 'ROOF BREACHED! FLAP straight up through the hole — get outside!' },
   sky:       { kind: 'story', text: 'OUTSIDE — next to the CROW SKY CITY. Your battery unit is nearly flat… stay out of the crow searchlights!' },
-  skyObjective: { kind: 'hunt', text: 'OBJECTIVE: Find a charger for your battery unit. The SIGNAL compass (bottom right) points roughly the right way — it gets faster when you are close.' },
+  skyObjective: { kind: 'hunt', text: 'OBJECTIVE: Find a charger for your battery unit. The SIGNAL compass (bottom right) points roughly the right way; the bars show how close you are. Smash CrowTech JAMMERS to sharpen it.' },
   skySpotted: { kind: 'swarm', text: 'SPOTTED! A SWARM is coming. Take them out: HEADBUTT ({HB}), DASH ({DASH}) through them — or hide in a cloud.' },
-  skyCharge: { kind: 'hunt', text: 'CHARGING! Stay on the pad until the CHARGE bar is full — the swarms will get worse!' },
+  skyCharge: { kind: 'hunt', text: 'DEFEND THE CHARGER! Beat 3 crow waves to charge the battery. Fire ({FIRE}), DASH, and use your ULTIMATES!' },
   skyCharged: { kind: 'story', text: 'BATTERY UNIT 100%! Firing up the bird machine…' },
   skyCitizen: { kind: 'tip', text: 'CROW CITIZENS (scarves, no armor) are harmless — but if one STARES at you too long it shouts for the soldiers. Fly past fast or hide behind a building or cloud.' },
-  skyHint:   { kind: 'tip', text: 'Lost? Follow the SIGNAL compass. It wobbles, but it blinks faster as you get closer to the charger.' },
+  skyHint:   { kind: 'tip', text: 'Lost? Follow the SIGNAL compass and the marker at the top of the screen. More bars = closer. Fly through BOOST RINGS to cross the city fast.' },
   skyLow:    { kind: 'tip', text: 'Too low! The updraft over the cloud sea throws you back up.' },
   noStam:    { kind: 'tip', text: 'OUT OF STAMINA — you can\'t flap and you\'ll drop! Ease off for a moment to refill.' },
   grounded:  { kind: 'warn', text: 'You hit the floor and you\'re STUCK! MASH {FLAP} to get back up before the countdown ends!' },
@@ -1532,12 +1591,12 @@ const Audio = (() => {
    ===================================================================== */
 const keys = {};
 // left/right/up/down = held; flap/dash/headbutt/fire = edge-triggered (set on press, consumed by the next sim step)
-const input = { left: false, right: false, up: false, down: false, flap: false, dash: false, headbutt: false, fire: false };
+const input = { left: false, right: false, up: false, down: false, flap: false, dash: false, headbutt: false, fire: false, ult: false, ult2: false };
 function readKeyboard() {
   input.left = held('left'); input.right = held('right'); input.up = held('up'); input.down = held('down');
 }
 // MOBILE touch buttons send these fixed codes (independent of KEYBINDINGS)
-const TOUCH_CODES = { flap: 'Space', dash: 'KeyX', headbutt: 'KeyE', fire: 'KeyF', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', pause: 'BtnStart', mute: 'KeyM' };
+const TOUCH_CODES = { flap: 'Space', dash: 'KeyX', headbutt: 'KeyE', fire: 'KeyF', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', pause: 'BtnStart', mute: 'KeyM', ult: 'BtnUlt', ult2: 'BtnUlt2' };
 /** Is this key code bound to the action (keyboard binding or touch button)? */
 // v4.9: in COMPUTER mode only KEYBINDINGS count (old letter keys X/E/F are no longer bound); MOBILE touch codes unchanged
 const touchOk = () => G.mode === 'mobile' || !G.mode;
@@ -2382,7 +2441,8 @@ const pickupBeamMat = new THREE.MeshBasicMaterial({ color: 0xffd400, transparent
 let riddenDrone = null;
 
 function killCrow(cr, how) {
-  cr.alive = false; G.crowsDowned++;
+  if (!cr.alive) return;
+  cr.alive = false; G.crowsDowned++; if (how !== 'ult') Ult.gain(Ult.U.HIT_KILL);
   const wp = toWorld(cr.s, cr.x, cr.y);
   burst(wp, 0x222222, 50, 10, 0.9); burst(wp, 0xff8a00, 40, 12, 0.6);
   Audio.play('crowSquawk'); Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90);
@@ -2591,8 +2651,9 @@ const HUD = {
     const hb = !!G.hbTarget && G.state === 'playing';
     $('hbPrompt').classList.toggle('on', hb);
     const cs = controlSet(); if (this.hbMode !== cs) { this.hbMode = cs; $('hbPrompt').innerHTML = icon('headbutt') + 'HEADBUTT' + (cs === 'mobile' ? '' : ' <kbd>' + keysFor('headbutt', 1) + '</kbd>'); }
-    $('tpHead').classList.toggle('on', hb); $('tpFire').classList.toggle('on', riding);
-    $('tpCtx').classList.toggle('has', hb || riding);
+    const hbB = hb || (Bubbles.skippable && G.state === 'playing');   // v4.10: the HEADBUTT button also skips text bubbles
+    $('tpHead').classList.toggle('on', hbB); $('tpFire').classList.toggle('on', riding && !hbB);
+    $('tpCtx').classList.toggle('has', hbB || riding);
     $('mechTag').classList.toggle('on', riding);
   },
   stuck(on) { $('stuckBox').classList.toggle('on', !!on); this.stuckShown = -1; if (on) $('stuckBox').querySelector('.mashTxt').textContent = controlSet() === 'mobile' ? 'MASH FLAP' : 'MASH ' + keysFor('flap', 1); },
@@ -2765,6 +2826,7 @@ function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('show',
 function setMenuLayout(on) { document.body.classList.toggle('menu', on); }
 function setState(next) {
   const prev = G.state; G.state = next;
+  if (next !== 'playing' && next !== 'paused' && typeof Bubbles !== 'undefined') Bubbles.reset();
   if (next !== 'playing' && next !== 'paused' && typeof Pixel !== 'undefined') { Pixel.reset(); if (typeof Sky !== 'undefined') Sky.hudOff(); if (typeof Hangar !== 'undefined') Hangar.hudOff(); }
   releaseAllTouches();
   setMenuLayout(['complete', 'levels', 'shop', 'title', 'dead'].includes(next));
@@ -2804,7 +2866,7 @@ function setState(next) {
 /** Key hint built from KEYBINDINGS (COMPUTER mode). */
 function keyHintHTML() {
   return `<b>${keysFor('flap')}</b> flap · <b>${pairKeys('left', 'right')}</b> steer · <b>${pairKeys('up', 'down')}</b> tilt / dive<br>` +
-    `<b>${keysFor('dash', 2)}</b> dash · <b>${keysFor('headbutt', 2)}</b> headbutt / fire · <b>${keysFor('pause', 1)}</b> pause · <b>${keysFor('mute', 1)}</b> mute`;
+    `<b>${keysFor('dash', 2)}</b> dash · <b>${keysFor('headbutt', 2)}</b> headbutt / fire · <b>${keysFor('ult', 1)}</b> / <b>${keysFor('ult2', 1)}</b> ultimates · <b>${keysFor('pause', 1)}</b> pause · <b>${keysFor('mute', 1)}</b> mute`;
 }
 $('controls').innerHTML = keyHintHTML();
 function controlsHelp() {
@@ -2812,6 +2874,67 @@ function controlsHelp() {
     ? 'D-pad = steer / up / down · FLAP = fly up · DASH = burst<br>HEADBUTT appears next to crows · FIRE appears in a mech'
     : keyHintHTML().replace(/<\/?b>/g, '');
 }
+
+/* =====================================================================
+   v4.10 TEXT BUBBLES — comic-style speech bubbles anchored to 3D speakers.
+   The BIRD never speaks aloud: bird lines are bubbles only (no speechSynthesis).
+   Bubbles.say(line) shows one speaker's bubble now (one bubble per speaker id);
+   Bubbles.play(lines, onDone) runs a timed sequence. HEADBUTT clears skippable bubbles.
+   ===================================================================== */
+const Bubbles = (() => {
+  const root = document.createElement('div'); root.id = 'bubbles'; document.getElementById('view').appendChild(root);
+  const live = new Map();   // id -> { el, anchor, t, dur }
+  let seq = null;           // { lines, i, t, onDone, skippable }
+  const _p = new THREE.Vector3();
+  const durFor = text => clamp(1.5 + text.split(/\s+/).length * 0.3, 1.9, 4.6);
+  function say(L) {
+    const id = L.id || L.who; let b = live.get(id);
+    if (!b) { const el = document.createElement('div'); el.className = 'bub'; root.appendChild(el); b = { el }; live.set(id, b); }
+    b.el.className = 'bub ' + (L.who === 'bird' ? 'bird' : L.who === 'general' ? 'general' : 'crow');
+    b.el.innerHTML = `<div class="who">${L.name || (L.who === 'bird' ? 'BIRD' : 'CROW')}</div><div class="tx"></div><div class="skp"></div>`;
+    b.el.querySelector('.tx').textContent = L.text;
+    b.anchor = L.anchor; b.t = 0; b.dur = L.dur || durFor(L.text); b.skippable = !!L.skippable;
+    b.el.classList.remove('pop'); void b.el.offsetWidth; b.el.classList.add('pop');
+    if (L.who !== 'bird' && L.voice) Voice.speak(L.text, null, L.voice);   // crows may talk; the bird never does
+    if (L.sfx) Audio.play(L.sfx);
+    return b;
+  }
+  function drop(id) { const b = live.get(id); if (b) { b.el.remove(); live.delete(id); } }
+  function clearAll() { for (const id of [...live.keys()]) drop(id); }
+  function play(lines, onDone, opt = {}) { seq = { lines, i: -1, t: 0, onDone, skippable: opt.skippable !== false }; next(); }
+  function next() {
+    if (!seq) return; seq.i++;
+    if (seq.i >= seq.lines.length) { const f = seq.onDone; seq = null; clearAll(); if (f) f(false); return; }
+    const L = seq.lines[seq.i]; if (L.clear !== false) clearAll();
+    const b = say({ ...L, skippable: seq.skippable }); seq.t = 0; seq.dur = b.dur;
+  }
+  function skip() {   // HEADBUTT: clear every bubble (and finish a running sequence)
+    const f = seq && seq.onDone; seq = null; clearAll(); Audio.play('ui'); if (f) f(true); BB.bubbleSkips = (BB.bubbleSkips || 0) + 1;
+  }
+  function update(dt) {
+    if (seq) { seq.t += dt; if (seq.t >= seq.dur) next(); }
+    for (const [id, b] of [...live]) { b.t += dt; if (!seq && b.t > b.dur) drop(id); }
+    place();
+  }
+  function place() {
+    if (!live.size) return;
+    const view = document.getElementById('view'), vw = view.clientWidth, vh = view.clientHeight;
+    const bar = document.getElementById('bottomBar'), barH = bar && bar.offsetParent ? bar.offsetHeight : 0;
+    for (const b of live.values()) {
+      const el = b.el, w = el.offsetWidth, h = el.offsetHeight;
+      let x = vw / 2, y = vh * 0.35, behind = false;
+      if (b.anchor) { const a = b.anchor(_p); if (a) { _p.project(camera); behind = _p.z > 1; x = (_p.x + 1) / 2 * vw; y = (1 - _p.y) / 2 * vh; if (behind) { x = vw - x; y = vh * 0.7; } } }
+      const m = 8, cx = clamp(x, m + w / 2, vw - m - w / 2), top = clamp(y - h - 12, m + 34, vh - barH - h - 14);
+      el.style.left = Math.round(cx - w / 2) + 'px'; el.style.top = Math.round(top) + 'px';
+      el.style.setProperty('--tail', Math.round(clamp(x - (cx - w / 2), 14, w - 14)) + 'px');
+      el.classList.toggle('tailUp', y < top);
+      const sk = el.querySelector('.skp'); const want = b.skippable || (seq && seq.skippable) ? (G.mode === 'mobile' ? 'HEADBUTT to skip' : keysFor('headbutt', 2) + ' to skip') : '';
+      if (sk.textContent !== want) sk.textContent = want;
+    }
+  }
+  function reset() { seq = null; clearAll(); }
+  return { say, play, skip, update, reset, drop, get active() { return !!seq || live.size > 0; }, get skippable() { return (!!seq && seq.skippable) || [...live.values()].some(b => b.skippable); }, get seqIdx() { return seq ? seq.i : -1; }, live };
+})();
 /* v4.9 KEY GUIDE (computer mode): short panel at the start of the level, ~4.5 s or any key; the game waits underneath */
 const KeyGuide = {
   on: false, t: 0, LEN: 4.5,
@@ -2821,8 +2944,10 @@ const KeyGuide = {
 };
 /* v4.9 computer mode HUD layout: keep the top-left / top-right pills below the tutorial banner when it wraps to 2 lines */
 (function hudLayout() {
-  if (G.mode !== 'mobile' && G.state === 'playing') {
+  if (G.state === 'playing') {
     const v = $('view'), tb = $('tutBanner'), vr = v.getBoundingClientRect();
+    const bar = $('bottomBar'), cmp = $('compass');   // v4.10: SIGNAL compass always sits above the (wrapping) stat bar
+    if (bar && cmp) { const want = (bar.offsetHeight + 6) + 'px'; if (cmp.style.bottom !== want) cmp.style.bottom = want; }
     let shift = 0;
     if (getComputedStyle(tb).display !== 'none' && +getComputedStyle(tb).opacity > 0.05) { const r = tb.getBoundingClientRect(); shift = Math.max(0, Math.round(r.bottom - vr.top + 6 - vr.height * 0.07)); }
     if (shift !== hudLayout.s) { hudLayout.s = shift; v.style.setProperty('--hudShift', shift + 'px'); }
@@ -2852,6 +2977,8 @@ function onKey(code) {
       if (is('dash')) input.dash = true;
       if (is('headbutt')) input.headbutt = true;
       if (is('fire')) input.fire = true;
+      if (is('ult')) input.ult = true;
+      if (G.mode === 'mobile' ? code === 'BtnUlt2' : is('ult2')) input.ult2 = true;   // (on mobile E is the HEADBUTT touch code)
       if (is('pause')) setState('paused');
       break;
     case 'paused': if (is('pause') || code === 'Enter' || code === 'NumpadEnter') setState('playing'); break;
@@ -2899,7 +3026,7 @@ function startLevel() {
   Object.assign(G, { levelTime: 0, trigIdx: 0, shake: 0, hits: 0, crowsDowned: 0, turretsDowned: 0, dyingT: 0, completeT: 0, cpIdx: 0, alarm: 0, alarmBase: 0, hbTarget: null, mechsUsed: 0, shotsFired: 0, bulletHits: 0, headbutts: 0, tutDone: {} });
   clearMachineStuff(); resetObstacles(); resetVent(); Sections.reset();
   bird.group.visible = true; bird.group.scale.setScalar(1);
-  spawnCrows(); spawnMechs(); clearShots(); HUD.reset(); BB.hitLog.length = 0; BB.tutLog.length = 0; BB.sysLog.length = 0;
+  spawnCrows(); spawnMechs(); clearShots(); Bubbles.reset(); P.ultB = P.ultQ = P.ultE = 0; if (typeof Ult !== 'undefined') Ult.reset(); HUD.reset(); BB.hitLog.length = 0; BB.tutLog.length = 0; BB.sysLog.length = 0;
   $('whiteFlash').style.transition = 'none'; $('whiteFlash').style.opacity = 0;
   snapCamera();
 }
@@ -3086,6 +3213,10 @@ function step(dt) {
     return;
   }
   if (KeyGuide.on) { KeyGuide.step(dt); return; }   // v4.9 computer-mode key guide: play starts when it closes
+  // v4.10 text bubbles: advance / auto-clear; HEADBUTT (Ctrl/Alt, mobile HEADBUTT) clears skippable bubbles
+  if (Bubbles.skippable && input.headbutt) { Bubbles.skip(); input.headbutt = false; P.hbBuf = 0; }
+  Bubbles.update(dt);
+  Ult.step(dt); Ult.hud();   // v4.10 ULTIMATES: meters / activation / effects
   G.levelTime += dt;
   Audio.zone(zoneTrack());
   if (DEBUG.autoplay) autopilot(dt); else readKeyboard();
@@ -3162,6 +3293,7 @@ function corridorMove(dt) {
   P.vy = Math.min(P.vy, CFG.MAX_RISE);
 
   let fwd = ST.speed + (P.dashT > 0 ? ST.dash : 0) + (P.lungeT > 0 ? 10 : 0);
+  fwd *= Transport.slow();   // v4.10: the bird eases up while the transport guards talk
   if (P.knock > 0) fwd *= 0.15;
   if (P.grounded) { fwd = 0; P.vx *= 0.5; P.vy = 0; }
   const toTele = G.sec === 'escape' ? CFG.TELEPORT_S - P.s : 999;   // transport machine suction near the end
@@ -3344,11 +3476,14 @@ function updateVisuals(dt) {
   if (G.free) Free.placeBird(g); else placeObj(g, P.s + (P.lungeT > 0 ? Math.sin(P.lungeT / 0.22 * Math.PI) * 1.2 : 0), P.x, P.y);
   P.rollVis = lerp(P.rollVis || 0, -P.vx * 0.06, 0.2);
   P.pitchVis = lerp(P.pitchVis || 0, P.vy * 0.04 + (G.free ? (input.up ? -0.25 : 0) + (input.down ? 0.25 : 0) : (input.up ? 0.35 : 0) + (input.down ? -0.35 : 0)) + (P.grounded ? 0.25 : 0) + (P.dashT > 0 ? -0.5 : 0) + (P.lungeT > 0 ? -0.7 : 0), 0.2);
-  _q.setFromEuler(_e.set(P.pitchVis, P.yawVis || 0, P.rollVis + (G.free ? P.spin || 0 : 0), 'YXZ')); g.quaternion.multiply(_q);
+  // v4.10 dash flip: the flatcraft loops (P.loopA from Ult.loop); the bird does a quick visual flip during its dash
+  const loopA = P.loopA || (!(P.machineT > 0 && G.free) && P.dashT > 0 ? -Math.PI * 2 * smooth(clamp(1 - P.dashT / CFG.DASH_TIME, 0, 1)) : 0);
+  _q.setFromEuler(_e.set(P.pitchVis + loopA, P.yawVis || 0, P.rollVis + (G.free ? P.spin || 0 : 0), 'YXZ')); g.quaternion.multiply(_q);
   P.wingT = Math.max(0, P.wingT - dt);
   const flapA = P.wingT > 0 ? Math.sin((0.25 - P.wingT) * 40) * 0.9 : Math.sin(G.time * 6) * 0.15 + (P.stamina < CFG.FLAP_COST ? 0.35 : 0);
   bird.wings.forEach(w => { w.pivot.rotation.z = flapA * w.sx; });
   g.visible = !P.dead && G.state !== 'complete' && !Sky.birdHidden() && !(P.invuln > 0 && G.state === 'playing' && Math.floor(G.time * 15) % 2 === 0);
+  Ult.visual(g);   // FEATHER FURY zip path override
   if (G.free) birdW(playerLight.position).y += 1.5; else toWorld(P.s + 1, P.x, P.y + 1.5, playerLight.position);
 
   // obstacles near the camera animate
@@ -3578,6 +3713,7 @@ const Transport = (() => {
   const _w = new THREE.Vector3(), _b = new THREE.Vector3(), _f = makeFrame();
   T.update = dt => {
     if (!T.built) return;
+    T.stepTalk(dt);
     T.outM.ring2.rotation.z += dt * 1.2; T.outM.disc.rotation.z -= dt * 1.8;
     const B = T.big; B.ring2.rotation.z += dt * 1.2; B.ring3.rotation.z -= dt * 2; B.disc.rotation.z -= dt * 1.8; B.tunnel.rotation.y += dt * 0.8;
     for (const r of T.rings) r.rg.rotation.y += dt * r.sp;
@@ -3608,7 +3744,29 @@ const Transport = (() => {
       gd.wings.forEach(w => { w.piv.rotation.z = wf * w.sx; });
     }
   };
-  T.reset = () => { for (const gd of T.guards) { gd.reacted = false; gd.hop = 0; } T.warned = false; };
+  T.reset = () => { for (const gd of T.guards) { gd.reacted = false; gd.hop = 0; } T.warned = false; T.talked = false; T.talking = false; T.k = 1; };
+  // v4.10 DIGITAL TRANSPORT exchange (text bubbles): guards block the way, recognise the bird, the bird bluffs and bolts.
+  const gAnchor = i => out => { const gd = T.guards[i]; return gd ? out.copy(gd.g.position).add(_up) : null; };
+  const birdAnchor = out => birdW(out).add(_up2);
+  const _up = new THREE.Vector3(0, 2.2, 0), _up2 = new THREE.Vector3(0, 1.1, 0);
+  T.TALK = [
+    { who: 'crow', id: 'g0', name: 'GUARD CROW', text: "HALT! You can't go in here. This is DIGITAL TRANSPORT.", anchor: gAnchor(0), sfx: 'crowCaw' },
+    { who: 'crow', id: 'g1', name: 'GUARD CROW', text: "Wait... you're that bird. You're THE bird we've been looking for!", anchor: gAnchor(1), sfx: 'crowSquawk' },
+    { who: 'bird', name: 'BIRD', text: 'Nope. Just a regular cube.', anchor: birdAnchor },
+    { who: 'crow', id: 'g0', name: 'GUARD CROW', text: "Cubes don't wear satchels.", anchor: gAnchor(0), sfx: 'crowCaw', dur: 2.2 },
+    { who: 'bird', name: 'BIRD', text: 'Gotta go!', anchor: birdAnchor, dur: 1.5 },
+  ];
+  T.talk = () => {
+    if (T.talked) return; T.talked = true; T.talking = true; Tut.flush(); BB.transportTalk = { start: G.levelTime };
+    for (const gd of T.guards) gd.hop = Math.max(gd.hop, 0.6);
+    Bubbles.play(T.TALK, skipped => { T.talking = false; BB.transportTalk.end = G.levelTime; BB.transportTalk.skipped = skipped; Audio.play('birdChirp'); });
+  };
+  T.slow = () => { const want = T.talking ? 0.3 : 1; T.k = T.k === undefined ? 1 : T.k; return T.k; };
+  T.stepTalk = dt => {
+    if (G.sec === 'escape' && !T.talked && G.state === 'playing' && P.s > CFG.CHAMBER.s0 + 8 && P.s < CFG.TELEPORT_S - 20 && !P.dead) T.talk();
+    if (T.talking && (G.sec !== 'escape' || P.s > CFG.TELEPORT_S - 6)) { T.talking = false; Bubbles.reset(); }
+    T.k = lerp(T.k === undefined ? 1 : T.k, T.talking ? 0.3 : 1, 1 - Math.exp(-3 * dt));
+  };
   T.enter = () => {   // fly into the DIGITAL TRANSPORT
     burst(toWorld(CFG.TELEPORT_S, 0, H / 2), 0x4ff3ff, 160, 12, 1.2);
     Audio.play('teleport'); HUD.sys('DIGITAL TRANSPORT ENGAGED — SUBJECT DIGITIZED');
@@ -3890,6 +4048,7 @@ const Free = (() => {
   const O = fr.p.clone(), R = fr.R.clone(), U = fr.U.clone(), Fw = fr.F.clone(), Q = fr.q.clone();
   const F = { bullets: [], pad: null, padT: 0, skyHp: 10, broken: false, ring: null };
   const ROOM_S = PATH_END - 1, GLASS_X = 1200;
+  const SKY_ROCKET = { CRUISE: 18, BOOST: 44 }, _tr = new THREE.Vector3();   // v4.10 (v4.9: no machine boost in the sky, max ST.speed*0.9 = 14.4)
   const world = (fx, fy, fz, out = new THREE.Vector3()) => out.copy(O).addScaledVector(R, fx).addScaledVector(U, fy + (G.sec === 'sky' ? OUT_Y : 0)).addScaledVector(Fw, fz);
   function plane(w, h, mat, uS = 4, vS = 4) {
     const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
@@ -3980,20 +4139,31 @@ const Free = (() => {
       Tut.event('room'); HUD.sys('HANGAR 7 · NO SECURITY · FREE FLIGHT ZONE'); Audio.play('ready');
     },
     enterSky() {
-      G.sec = 'sky'; skyOn(true); clearBullets(); Tut.flush();
+      G.sec = 'sky'; skyOn(true); clearBullets(); Tut.flush(); $('bossBar').classList.remove('on');
       P.fy = 1.5; P.vy = Math.max(P.vy, 7); P.grace = 1;
       const w = birdW(); burst(w, 0xffffff, 120, 12, 1); $('whiteFlash').style.transition = 'opacity .9s'; $('whiteFlash').style.opacity = 0.85; setTimeout(() => { $('whiteFlash').style.opacity = 0; }, 120);
       Sky.enter(); api.snapCam();
     },
     move(dt) {   // shared free-flight movement: turn / forward / brake, gravity (flap lift comes from stepCommon)
       const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-      P.hd += turn * 2.1 * dt; P.vx = turn * 6;
-      const tgt = input.up ? ST.speed * 0.9 : input.down ? -3 : 0;
-      P.fv = lerp(P.fv, tgt, 1 - Math.exp(-(input.up ? 1.6 : 2.4) * dt));
+      // v4.10: riding the YELLOW machine in the sky = fast rocket flight (auto-thrust cruise, UP = full thrust, DOWN = brake), boost trail
+      const rocket = G.sec === 'sky' && P.machineT > 0;
+      P.hd += turn * (rocket ? 2.6 : 2.1) * dt; P.vx = turn * (rocket ? 8 : 6);
+      // v4.10 IDLE STOP (flatcraft): no input for a moment -> brake to a hover + slow sink
+      const anyIn = input.left || input.right || input.up || input.down || held('flap') || P.dashT > 0;
+      F.idleT = !rocket || anyIn || DEBUG.autoplay || Sky.cine() ? 0 : (F.idleT || 0) + dt; const idle = F.idleT > 0.35; P.craftIdle = idle;
+      const tgt = rocket && idle ? 0 : rocket ? (input.down ? -3 : (input.up ? SKY_ROCKET.BOOST : SKY_ROCKET.CRUISE) * (P.loopA ? 1.12 : 1) * (Sky.boostT > 0 ? 1.6 : 1)) : input.up ? ST.speed * 0.9 : input.down ? -3 : 0;
+      P.fv = lerp(P.fv, tgt, 1 - Math.exp(-(rocket ? (input.down ? 3.2 : 2.6) : input.up ? 1.6 : 2.4) * dt));
+      if (rocket && P.fv > 18 && (F.trT = (F.trT || 0) + dt) > (input.up ? 0.025 : 0.06)) {
+        F.trT = 0; const b = world(P.fx - Math.sin(P.hd) * 2.2, P.fy - 0.4, P.fz - Math.cos(P.hd) * 2.2, _tr);
+        if (b.distanceTo(camera.position) > 7) burst(b, input.up ? 0xffb020 : 0xffd870, input.up ? 2 : 1, 0.8, input.up ? 0.32 : 0.2);
+      }
       P.grace = Math.max(0, (P.grace || 0) - dt);
       P.vy -= CFG.GRAVITY * (P.grace > 0 ? 0.3 : 1) * dt;
       if (P.vy < -CFG.GLIDE_FALL) P.vy = lerp(P.vy, -CFG.GLIDE_FALL, 1 - Math.exp(-8 * dt));
       P.vy = Math.min(P.vy, CFG.MAX_RISE);
+      if (rocket) Ult.loop(dt);   // v4.10: flatcraft DASH = vertical loop
+      if (idle) P.vy = lerp(P.vy, -2.2, 1 - Math.exp(-3 * dt));   // idle: gentle sink instead of a fall
       let fwd = P.fv + (P.dashT > 0 ? ST.dash : 0);
       if (P.grounded) { fwd = 0; P.fv = 0; P.vy = 0; }
       P.fx += Math.sin(P.hd) * fwd * dt; P.fz += Math.cos(P.hd) * fwd * dt; P.fy += P.vy * dt;
@@ -4162,7 +4332,7 @@ const Sections = {
 const Sky = (() => {
   const SKY_CFG = { PATROLS: 14, PATROL_SPEED: 7, SPOT_RANGE: 40, SPOT_ANGLE: 0.36, SPOT_NEAR: 9, ALERT_T: 0.7, JOIN_R: 80,
     CHASE_SPEED: 11.5, ARRIVE_SPEED: 19, SEARCH_SPEED: 9, SEARCH_T: 5, MAX_ATTACKERS: 9, SHOT_SPEED: 20, SHOT_DMG: 5, HB_REACH: 4.8, DASH_HIT: 2.6,
-    CHARGE_T: 7, CHARGE_R: 7, WAVE_T: 3, FLOOR: -58, CEIL: 150, RADIUS: 720,
+    CHARGE_T: 7, CHARGE_R: 7, WAVE_T: 3, FLOOR: -58, CEIL: 150, RADIUS: 860,
     CITIZENS: 12, CIT_SPEED: 5, CIT_RANGE: 45, CIT_ANGLE: 0.6, CIT_STARE: [1.5, 2.5], CIT_DECAY: 1.2, CIT_CD: 14, REPORT_R: 200, REPORT_SWARM: 3 };
   const CITY = { x: 150, y: 0, z: 640 };
   const HOLE = { x: 0, z: 128 };
@@ -4176,7 +4346,7 @@ const Sky = (() => {
   const TOWERS = [];   // line-of-sight blockers: vertical tower columns {x, z, y0, y1, r}
   // predefined CHARGER spots spread over the map (one is picked at random every time the zone starts)
   const CHARGER_SPOTS = [[0, 'WEST REEF'], [1, 'EAST REEF'], [4, 'WEST SPUR'], [3, 'EAST SPUR'], [5, 'NORTH ROCK'], [6, 'FAR WEST ROCK'], [8, 'NORTHWEST ROCK'], [7, 'FAR EAST ROCK']]
-    .map(([rock, name]) => { const r = ROCKS[rock]; return { rock, name, x: r.x - r.r * 0.4, y: r.y + 1.3, z: r.z + r.r * 0.15 }; });
+    .map(([rock, name]) => { const r = ROCKS[rock]; return { rock, name, x: r.x - r.r * 0.5, y: r.y + 1.3, z: r.z + r.r * 0.15 }; });
   const S = { group: null, dome: null, crows: [], cits: [], shots: [], charger: null, lamps: null, rings: [], traffic: [], flame: null, mist: 0 };
   let E = { phase: 'off', t: 0 };
   const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q2 = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0);
@@ -4258,7 +4428,7 @@ const Sky = (() => {
     let k = 0;
     for (let i = 0; i < 70; i++) { const a = i * 2.39996, r = 90 + (i * 53 % 1300); cloudBank({ x: Math.cos(a) * r, y: -66, z: 300 + Math.sin(a) * r, r: 30 + (i * 37 % 40) }, 3, M.sea); }
     for (const c of CLOUDS) cloudBank(c);
-    for (const r of ROCKS) { island(r.x, r.y, r.z, r.r, false); tower(r.x + r.r * 0.2, r.y + 1, r.z, 3, r.r * 1.3, 3, k++); }
+    for (const r of ROCKS) { island(r.x, r.y, r.z, r.r, false); tower(r.x + r.r * 0.72, r.y + 1, r.z, 3, r.r * 1.3, 3, k++); }   // v4.10: tower at the far edge (keeps the charger pad clear)
     // CROW SKY CITY: central mega-spire on a big island, ring of floating islands with neon towers, bridges
     island(CITY.x, CITY.y - 10, CITY.z, 60, true);
     put(M.tower, G_CYL, CITY.x, CITY.y + 110, CITY.z, 0, 0, 0, 9, 240, 9); TOWERS.push({ x: CITY.x, z: CITY.z, y0: CITY.y - 10, y1: CITY.y + 270, r: 9.5 });
@@ -4274,7 +4444,9 @@ const Sky = (() => {
       put(M.metalTop, G_BOX, (ix + CITY.x) / 2, (iy + CITY.y - 9) / 2, (iz + CITY.z) / 2, 0, Math.atan2(dx, -dz) * -1, 0, 2, 1, dl);
     }
     for (let i = 0; i < 12; i++) { const a = i * 1.7; cloudBank({ x: CITY.x + Math.cos(a) * 230, y: CITY.y - 40 + (i * 19 % 50), z: CITY.z + Math.sin(a) * 200, r: 30 }, 4); }
+    buildWorld(g);
     bake(g);
+    buildWorldMeshes(g);
     // signs + animated neon rings + traffic lights (separate meshes)
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(90, 16), new THREE.MeshBasicMaterial({ map: ledSignTex(['CROWTECH SKY CITY'], 1024, 182, '#ff3fd0'), side: THREE.DoubleSide, fog: false }));
     sign.position.set(CITY.x, CITY.y + 140, -(CITY.z - 16)); g.add(sign);
@@ -4342,6 +4514,10 @@ const Sky = (() => {
       if (Math.hypot(pc.x - HOLE.x, pc.z - HOLE.z) < 60) pc.z += 80;   // not right on top of the roof exit
       makeCrow(pc.x + Math.cos(pc.a) * pc.r, pc.y, pc.z + Math.sin(pc.a) * pc.r, pc);
     }
+    for (const D of DISTRICTS) for (let k = 0; k < 2; k++) {   // v4.10 district OUTPOST patrols
+      const pc = { x: D.x, y: D.y + 22 + k * 10, z: D.z, r: D.r + 12 + k * 10, sp: k ? 0.7 : -0.8, a: k * 3 };
+      makeCrow(pc.x + Math.cos(pc.a) * pc.r, pc.y, pc.z + Math.sin(pc.a) * pc.r, pc).outpost = D.name;
+    }
   }
   function attackers() { return S.crows.filter(c => c.st === 'alert' || c.st === 'attack' || (c.st === 'search' && c.rush)).length; }
   function reinforce(n) {
@@ -4362,6 +4538,8 @@ const Sky = (() => {
     if (Audio.setSkyTension) Audio.setSkyTension(true);
   }
   function kill(c, how) {
+    if (c.st === 'def' && E.def) E.def.kills++;
+    if (how !== 'ult') Ult.gain(Ult.U.HIT_KILL);
     c.st = 'fall'; c.t = 0; c.vy = 4; G.crowsDowned++; E.kills++;
     const w = crowPos(c, new THREE.Vector3()); burst(w, 0x222222, 50, 10, 0.9); burst(w, 0xff8a00, 40, 12, 0.6);
     Audio.play('crowSquawk'); Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90); G.shake = Math.max(G.shake, 0.5);
@@ -4377,7 +4555,8 @@ const Sky = (() => {
       if (c.st === 'fall') { c.vy -= 20 * dt; c.y += c.vy * dt; c.x += c.vx * dt * 0.5; c.z += c.vz * dt * 0.5; if (c.t > 2.6) c.st = 'gone'; continue; }
       const dB = Math.hypot(P.fx - c.x, P.fy - c.y, P.fz - c.z);
       let tx, ty, tz, sp;
-      if (c.st === 'leave') { tx = CITY.x; ty = CITY.y + 90; tz = CITY.z; sp = 20; if (c.t > 8) c.st = 'gone'; }
+      if (c.st === 'def') { const o = stepDefCrow(c, dt); tx = o.tx; ty = o.ty; tz = o.tz; sp = o.sp; }
+      else if (c.st === 'leave') { tx = CITY.x; ty = CITY.y + 90; tz = CITY.z; sp = 20; if (c.t > 8) c.st = 'gone'; }
       else if (c.st === 'patrol') {
         const pc = c.pc; pc.a += pc.sp * SKY_CFG.PATROL_SPEED / pc.r * dt;
         tx = pc.x + Math.cos(pc.a) * pc.r; ty = pc.y + Math.sin(pc.a * 0.7) * 3; tz = pc.z + Math.sin(pc.a) * pc.r; sp = SKY_CFG.PATROL_SPEED;
@@ -4426,7 +4605,11 @@ const Sky = (() => {
       const k = 1 - Math.exp(-(c.st === 'attack' ? 3.4 : 2.6) * dt);
       c.vx = lerp(c.vx, dx / dl * v, k); c.vy = lerp(c.vy, dy / dl * v, k); c.vz = lerp(c.vz, dz / dl * v, k);
       c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
-      if (c.st === 'patrol' || c.st === 'leave' || c.st === 'attack') c.yaw = Math.atan2(c.vx, c.vz);
+      // v4.10 fix: crows flew straight through floating rocks / islands (hidden inside them, unhittable) -> slide around solids
+      for (const b of BLOCKS) { const ex = c.x - b.x, ey = c.y - b.y, ez = c.z - b.z, ed = ex * ex + ey * ey + ez * ez, rr = b.r + 1.2; if (ed < rr * rr) { const el = Math.sqrt(ed) || 1, kk = rr / el; c.x = b.x + ex * kk; c.y = b.y + ey * kk; c.z = b.z + ez * kk; const vn = (c.vx * ex + c.vy * ey + c.vz * ez) / el; if (vn < 0) { c.vx -= vn * ex / el; c.vy -= vn * ey / el; c.vz -= vn * ez / el; } } }
+      if (c.y < SKY_CFG.FLOOR + 2) { c.y = SKY_CFG.FLOOR + 2; c.vy = Math.max(c.vy, 0); }
+      { const px = c.x - P.fx, py = c.y - P.fy, pz = c.z - P.fz, pd = Math.hypot(px, py, pz); if (pd < 1.3 && !P.dead) { const kk = 1.3 / (pd || 1); c.x = P.fx + (pd ? px : 0.1) * kk; c.y = P.fy + py * kk; c.z = P.fz + pz * kk; } }   // v4.10 fix: crows no longer sit inside the player
+      if (c.st === 'patrol' || c.st === 'leave' || c.st === 'attack' || c.st === 'def') c.yaw = Math.atan2(c.vx, c.vz);
       // DASH straight through a crow = takedown
       if (P.dashT > 0 && alive(c) && dB < SKY_CFG.DASH_HIT) { c.vx = Math.sin(P.hd) * 10; c.vz = Math.cos(P.hd) * 10; G.dashHits = (G.dashHits || 0) + 1; kill(c, 'dash'); }
     }
@@ -4583,6 +4766,220 @@ const Sky = (() => {
       if (c.shout.visible) { W3(c.x, c.y + 4.4, c.z, c.shout.position); c.shout.material.opacity = 1; }
     }
   }
+
+  // =====================================================================
+  // v4.10 OPEN-WORLD SKY CITY: landmark districts, boost-ring routes, updrafts, pickups, JAMMERS, outposts
+  // =====================================================================
+  const DISTRICTS = [
+    { name: 'NEON HARBOR', x: -380, y: 10, z: 430, r: 40, col: '#3ff0ff' },
+    { name: 'ANTENNA FARM', x: 410, y: 25, z: 330, r: 36, col: '#ffd21a' },
+    { name: 'THE ROOKERY', x: -300, y: 40, z: 830, r: 42, col: '#ff3fd0' },
+    { name: 'FOUNDRY RING', x: 410, y: 15, z: 860, r: 40, col: '#ff7a2a' },
+  ];
+  for (const D of DISTRICTS) CHARGER_SPOTS.push({ rock: -1, name: D.name, x: D.x - D.r * 0.2, y: D.y - 4.7, z: D.z + D.r * 0.15 });
+  const ROUTES = [[0, 140, 18, -380, 430, 26], [0, 140, 18, 410, 330, 34], [-380, 430, 26, -300, 830, 50], [410, 330, 34, 410, 860, 26], [-300, 830, 50, 150, 640, 40], [410, 860, 26, 150, 640, 40], [-380, 430, 26, 150, 640, 30], [410, 330, 34, 150, 640, 30]];
+  const W_ = { rings: [], drafts: [], picks: [], jams: [], boostT: 0 };
+  const ringMat2 = new THREE.MeshBasicMaterial({ color: 0xffc400, transparent: true, opacity: 0.9 });
+  const ringMatUsed = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 });
+  function buildWorld(g) {
+    let k = 40;
+    for (const D of DISTRICTS) {
+      island(D.x, D.y - 6, D.z, D.r, true);
+      for (let t = 0; t < 5; t++) { const a = t * 1.26 + D.x * 0.01; tower(D.x + Math.cos(a) * D.r * 0.55, D.y - 5, D.z + Math.sin(a) * D.r * 0.55, 6 + (t % 3) * 2, 36 + ((t * 29 + D.r) % 60), 6 + (t % 2) * 2, k++); }
+      // outpost deck + jammer mast in the middle of the district
+      put(M.metalTop, G_CYL, D.x, D.y + 14, D.z, 0, 0, 0, 7, 0.8, 7);
+      put(MAT.steel, G_BOX, D.x, D.y + 7, D.z, 0, 0, 0, 1.6, 14, 1.6);
+    }
+    for (const r of ROUTES) {   // boost rings every ~85 units along the routes between districts
+      const [x0, z0, y0, x1, z1, y1] = r, L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.floor(L / 85));
+      for (let i = 1; i < n; i++) { const u = i / n; W_.rings.push({ x: lerp(x0, x1, u), y: lerp(y0, y1, u) + Math.sin(i * 1.7) * 6, z: lerp(z0, z1, u), yaw: Math.atan2(x1 - x0, z1 - z0), cd: 0 }); }
+    }
+    for (const [x, y, z] of [[-380, -40, 380], [410, -30, 290], [-300, -20, 780], [410, -40, 810], [-120, -50, 300], [250, -45, 520], [40, -50, 760]]) W_.drafts.push({ x, y, z, r: 8, h: 90 });
+    // pickups: ENERGY (ult meters) and HEALTH orbs along the routes and in the districts
+    let pi = 0; for (const rg of W_.rings) { if (pi++ % 2) continue; W_.picks.push({ x: rg.x + 14 * Math.cos(rg.yaw), y: rg.y + 2, z: rg.z - 14 * Math.sin(rg.yaw), kind: pi % 4 === 1 ? 'hp' : 'en', t: 0 }); }
+    for (const D of DISTRICTS) { W_.picks.push({ x: D.x - D.r * 0.3, y: D.y + 4, z: D.z + D.r * 0.3, kind: 'hp', t: 0 }); W_.picks.push({ x: D.x, y: D.y + 18, z: D.z, kind: 'en', t: 0 }); }
+    for (const D of DISTRICTS) W_.jams.push({ x: D.x, y: D.y + 16.5, z: D.z, hp: 3, alive: true, name: D.name, flash: 0 });
+  }
+  function buildWorldMeshes(g) {
+    const ringGeo = new THREE.TorusGeometry(5, 0.45, 6, 28);
+    for (const r of W_.rings) { const m = new THREE.Mesh(ringGeo, ringMat2); m.position.set(r.x, r.y, -r.z); m.rotation.y = -r.yaw; g.add(m); r.m = m; }
+    const dMat = new THREE.MeshBasicMaterial({ color: 0xbff8ff, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const dGeo = new THREE.CylinderGeometry(8, 8, 90, 18, 1, true);
+    for (const u of W_.drafts) { const m = new THREE.Mesh(dGeo, dMat); m.position.set(u.x, u.y + u.h / 2, -u.z); g.add(m); u.m = m; }
+    const enMat = new THREE.MeshBasicMaterial({ color: 0xffd21a }), hpMat = new THREE.MeshBasicMaterial({ color: 0x3dff9a }), haloMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false });
+    const oGeo = new THREE.OctahedronGeometry(1.1), hGeo = new THREE.SphereGeometry(2, 10, 8);
+    for (const p of W_.picks) { const m = new THREE.Mesh(oGeo, p.kind === 'hp' ? hpMat : enMat); m.add(new THREE.Mesh(hGeo, haloMat)); m.position.set(p.x, p.y, -p.z); g.add(m); p.m = m; }
+    const jMat = new THREE.MeshStandardMaterial({ color: 0x2a2f3c, metalness: 0.7, roughness: 0.4 }), jRed = new THREE.MeshBasicMaterial({ color: 0xff2030 });
+    for (const j of W_.jams) {
+      const m = new THREE.Group(); m.position.set(j.x, j.y, -j.z); g.add(m);
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 0.6, 1.2, 14, 1, true), jMat); dish.rotation.x = 0.6; dish.position.y = 1.6; m.add(dish);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.8, 10, 8), jRed); core.position.y = 1.6; m.add(core);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2, 2.2), jMat); m.add(box);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.4), new THREE.MeshBasicMaterial({ map: ledSignTex(['JAMMER'], 256, 60, '#ff3040'), side: THREE.DoubleSide })); sg.position.y = 4.4; m.add(sg);
+      j.m = m; j.dish = dish; j.core = core;
+    }
+    for (const D of DISTRICTS) {
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(44, 8), new THREE.MeshBasicMaterial({ map: ledSignTex([D.name], 1024, 186, D.col), side: THREE.DoubleSide, fog: false }));
+      sg.position.set(D.x, D.y + 62, -D.z); sg.rotation.y = Math.atan2(D.x - HOLE.x, -(D.z - HOLE.z)) + Math.PI; g.add(sg);
+    }
+  }
+  const jamLeft = () => W_.jams.filter(j => j.alive).length;
+  function hitJammer(j, n) {
+    if (!j.alive) return; j.hp -= n; j.flash = 0.2; Audio.play('shotHit');
+    if (j.hp <= 0) {
+      j.alive = false; j.m.visible = false; const w = W3(j.x, j.y, j.z); burst(w, 0xff3040, 70, 14, 0.9); burst(w, 0x222222, 40, 10, 1); Audio.play('explode'); G.shake = Math.max(G.shake, 0.7);
+      E.jams = (E.jams || 0) + 1; const left = jamLeft();
+      HUD.sys(left ? `JAMMER DOWN (${j.name}) — SIGNAL CLEARER · ${left} LEFT` : 'ALL JAMMERS DOWN — SIGNAL LOCKED'); BB.jammersDown = 4 - left;
+      Tut.show(left ? 'JAMMER destroyed! The SIGNAL compass is steadier now.' : 'All JAMMERS down! The SIGNAL compass is spot on.', 'tip', 2.6);
+    }
+  }
+  function stepWorld(dt) {
+    W_.boostT = Math.max(0, W_.boostT - dt);
+    for (const r of W_.rings) {
+      r.cd = Math.max(0, r.cd - dt); if (r.cd > 0) continue;
+      const dx = P.fx - r.x, dy = P.fy - r.y, dz = P.fz - r.z;
+      if (Math.abs(dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw)) < 2.5 && Math.hypot(dx, dy, dz) < 5.6) {
+        r.cd = 2.5; W_.boostT = 1.8; P.fv = Math.max(P.fv, 40); Audio.play('powerOn'); burst(birdW(), 0xffd21a, 30, 9, 0.5); BB.boostRings = (BB.boostRings || 0) + 1;
+      }
+    }
+    for (const u of W_.drafts) if (Math.hypot(P.fx - u.x, P.fz - u.z) < u.r && P.fy > u.y && P.fy < u.y + u.h + 6) { P.vy = Math.min(CFG.MAX_RISE * 1.3, P.vy + 42 * dt); if (Math.random() < dt * 10) burst(birdW(), 0xffffff, 2, 3, 0.4); BB.updraft = true; }
+    for (const p of W_.picks) {
+      if (p.t > 0) { p.t -= dt; if (p.t <= 0) p.m.visible = true; continue; }
+      if (Math.hypot(P.fx - p.x, P.fy - p.y, P.fz - p.z) < 3.4) {
+        p.t = 25; p.m.visible = false; Audio.play('coin'); burst(birdW(), p.kind === 'hp' ? 0x3dff9a : 0xffd21a, 30, 7, 0.5);
+        if (p.kind === 'hp') { P.health = Math.min(ST.maxHealth, P.health + 30); HUD.sys('HEALTH ORB +30'); }
+        else { P.ultQ = Math.min(100, (P.ultQ || 0) + 40); P.ultE = Math.min(100, (P.ultE || 0) + 40); P.ultB = Math.min(100, (P.ultB || 0) + 40); HUD.sys('ENERGY ORB — ULTIMATES +40%'); }
+        BB.pickups = (BB.pickups || 0) + 1;
+      }
+    }
+    for (const j of W_.jams) if (j.alive && Math.hypot(P.fx - j.x, P.fy - j.y - 1, P.fz - j.z) < 4.6) { hitJammer(j, 99); P.vy = 8; P.fv *= 0.5; }   // ram it
+  }
+  function updateWorld(dt) {
+    for (const r of W_.rings) r.m.material = r.cd > 0 ? ringMatUsed : ringMat2;
+    for (const p of W_.picks) if (p.m.visible) { p.m.rotation.y += dt * 2; p.m.position.y = p.y + Math.sin(G.time * 2 + p.x) * 0.5; }
+    for (const j of W_.jams) if (j.alive) { j.dish.rotation.y += dt * 1.5; j.core.material.color.setHex(j.flash > 0 || Math.sin(G.time * 6) > 0.4 ? 0xffffff : 0xff2030); j.flash = Math.max(0, j.flash - dt); }
+  }
+  function resetWorld() {
+    for (const p of W_.picks) { p.t = 0; if (p.m) p.m.visible = true; }
+    for (const j of W_.jams) { j.alive = true; j.hp = 3; if (j.m) j.m.visible = true; }
+    for (const r of W_.rings) r.cd = 0; W_.boostT = 0; BB.jammersDown = 0;
+  }
+
+  // =====================================================================
+  // v4.10 CHARGER DEFENSE: crows surround the charger with a force-field ring; 3 short waves attack the player AND the charger
+  // =====================================================================
+  const DEF = { R: 34, Y0: -12, Y1: 30, HP: 100, HIT: 6, WAVES: [{ n: 8, sp: 11.5 }, { n: 10, sp: 13 }, { n: 12, sp: 14.5 }], BREAK: 3 };
+  let defRing = null; const posts = [];
+  function defBuild() {
+    if (defRing) return;
+    const g = defRing = new THREE.Group(); S.group.add(g);
+    const rm = new THREE.MeshBasicMaterial({ color: 0x3ff0ff, transparent: true, opacity: 0.9 });
+    for (const y of [DEF.Y0, (DEF.Y0 + DEF.Y1) / 2, DEF.Y1]) { const t = new THREE.Mesh(new THREE.TorusGeometry(DEF.R, y === (DEF.Y0 + DEF.Y1) / 2 ? 0.2 : 0.5, 6, 72), rm); t.rotation.x = Math.PI / 2; t.position.y = y; g.add(t); }
+    const tex = canvasTex(256, 64, (c, w, h) => { c.clearRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { c.fillStyle = 'rgba(80,240,255,.55)'; c.fillRect(x, 0, 3, h); } }, true); tex.repeat.set(20, 1);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(DEF.R, DEF.R, DEF.Y1 - DEF.Y0, 48, 1, true), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    wall.position.y = (DEF.Y0 + DEF.Y1) / 2; g.add(wall); defRing.wall = wall; g.visible = false;
+  }
+  function startDefense() {
+    defBuild(); const ch = E.charger;
+    E.phase = 'defIntro'; E.t = 0; E.charging = true; E.def = { wave: -1, hp: DEF.HP, kills: 0, fails: 0, breakT: 0, ringK: 0, start: G.time, waveStart: [] };
+    BB.defense = { start: G.levelTime, waves: 0, fails: 0, chargerHits: 0 };
+    clearShots(); for (const c of S.crows) if (alive(c)) { c.st = 'leave'; c.t = 0; }
+    Tut.flush(); HUD.sys('UNAUTHORISED POWER DRAW AT CHARGER — CROWS CONVERGING'); Audio.play('machineOn'); Audio.play('alarm'); if (Audio.setSkyTension) Audio.setSkyTension(true);
+    // ring-holder crows take their posts around the charger
+    for (let i = 0; i < 6; i++) {
+      const m = makeCrowMesh(true); m.group.scale.setScalar(1.3); scene.add(m.group);
+      const a = i / 6 * Math.PI * 2; posts.push({ m, a, x: ch.x + Math.cos(a) * (DEF.R + 40), y: ch.y + 18, z: ch.z + Math.sin(a) * (DEF.R + 40) });
+    }
+    const lead = () => posts[0] ? W3(posts[0].x, posts[0].y + 2.6, posts[0].z) : W3(ch.x, ch.y + 8, ch.z);
+    Bubbles.play([
+      { who: 'crow', id: 'lead', name: 'CROW CAPTAIN', text: 'THERE HE IS!', dur: 1.3, anchor: out => out.copy(lead()), sfx: 'crowCaw' },
+      { who: 'bird', id: 'bird', name: 'BIRD', text: 'Uh oh.', dur: 1.1, anchor: out => birdW(out).add(_bub) },
+      { who: 'crow', id: 'lead', name: 'CROW CAPTAIN', text: 'SURROUND HIM! RAISE THE FIELD!', dur: 1.7, anchor: out => out.copy(lead()), sfx: 'crowCaw' },
+    ], null, { skippable: true });
+  }
+  const _bub = new THREE.Vector3(0, 1.4, 0);
+  function spawnWave(i) {
+    const ch = E.charger, w = DEF.WAVES[i]; E.def.wave = i; E.def.left = w.n; E.def.kw = 0; E.def.waveStart.push(+G.time.toFixed(1));
+    for (let k = 0; k < w.n; k++) {
+      const a = rand(0, Math.PI * 2), r = DEF.R + rand(20, 40);
+      const c = makeCrow(ch.x + Math.cos(a) * r, ch.y + rand(2, 22), ch.z + Math.sin(a) * r, null);
+      c.st = 'def'; c.role = k % 3 === 0 ? 'player' : 'charger'; c.sp = w.sp; c.wave = i; c.hp = 3; c.t = -k * 1.8; c.light.visible = false; c.oa = rand(0, 6.28);
+    }
+    HUD.sys(`WAVE ${i + 1}/3 — ${w.n} CROWS INBOUND`); Audio.play('crowCaw'); Tut.show(`WAVE ${i + 1} of 3 — protect the CHARGER!`, 'swarm', 2);
+    if (BB.defense) BB.defense.waves = i + 1;
+  }
+  function defFail() {
+    const ch = E.charger, d = E.def; d.fails++; if (BB.defense) BB.defense.fails = d.fails;
+    burst(W3(ch.x, ch.y + 2, ch.z), 0xff6020, 120, 16, 1); Audio.play('explode'); G.shake = 1.2;
+    for (const c of S.crows) if (c.st === 'def') { c.st = 'fall'; c.t = 0; c.vy = 6; }
+    HUD.sys('CHARGER DESTROYED — REBOOTING · DEFEND IT AGAIN'); Tut.show('The CHARGER went down! It reboots — defend it again (stay close to it).', 'warn', 3);
+    Bubbles.say({ who: 'bird', id: 'bird', name: 'BIRD', text: 'Nooo! Okay... again!', dur: 1.6, anchor: out => birdW(out).add(_bub) });
+    d.hp = DEF.HP; d.wave = -1; E.charge = 0; d.breakT = DEF.BREAK + 0.8;
+  }
+  function stepDefense(dt) {
+    const ch = E.charger, d = E.def;
+    // force-field ring clamp (keeps the player inside, crows fly through)
+    const dx = P.fx - ch.x, dz = P.fz - ch.z, dl = Math.hypot(dx, dz);
+    if (dl > DEF.R - 1.5) { const k = (DEF.R - 2) / dl; P.fx = ch.x + dx * k; P.fz = ch.z + dz * k; P.hd += Math.PI * 0.08; if ((E.zapCd = (E.zapCd || 0) - dt) <= 0) { E.zapCd = 0.9; if (P.invuln <= 0) damage(3, 'shotHit', false, 0x3ff0ff); burst(birdW(), 0x3ff0ff, 24, 8, 0.5); Tut.show('The FORCE FIELD holds you in — defend the charger!', 'tip', 1.6); } }
+    P.fy = clamp(P.fy, ch.y + DEF.Y0 + 1, ch.y + DEF.Y1 - 1);
+    if (E.phase !== 'defense') return;
+    if (d.wave < 0 || (d.left <= 0 && d.wave < DEF.WAVES.length)) {
+      d.breakT -= dt;
+      if (d.breakT <= 0) { const next = d.wave < 0 ? 0 : d.wave + 1; if (next >= DEF.WAVES.length) return defWin(); spawnWave(next); }
+    }
+    let left = 0;
+    for (const c of S.crows) if (c.st === 'def') {
+      left++;
+      if (c.t < 0) continue;
+      const toCh = Math.hypot(c.x - ch.x, c.y - ch.y - 1.8, c.z - ch.z);
+      if (c.peelT > 0) continue;
+      if (c.role === 'charger' && toCh < 3.4) { d.hp -= DEF.HIT; c.peelT = 1.2; Audio.play('slam'); burst(W3(ch.x, ch.y + 2, ch.z), 0xff3040, 20, 7, 0.4); if (BB.defense) BB.defense.chargerHits++; if (d.hp <= 0) { defFail(); return; } }
+    }
+    d.left = left;
+    if (d.wave >= 0) E.charge = Math.min(0.999, (d.wave + (DEF.WAVES[d.wave].n - left) / DEF.WAVES[d.wave].n) / DEF.WAVES.length);
+    if (left === 0 && d.wave >= 0 && d.breakT <= 0) {
+      d.breakT = DEF.BREAK;
+      if (d.wave + 1 >= DEF.WAVES.length) defWin();
+      else { HUD.sys(`WAVE ${d.wave + 1} CLEARED — CHARGE ${Math.round((d.wave + 1) / 3 * 100)}%`); Audio.play('checkpoint'); }
+    }
+  }
+  function defWin() {
+    E.charge = 1; E.def.won = true; E.phase = 'charged'; E.t = 0; E.charging = false; E.def.dropT = 0; clearShots(); Tut.flush(); Tut.event('skyCharged'); Audio.play('checkpoint');
+    HUD.sys('ALL WAVES BEATEN — BATTERY UNIT 100% · FORCE FIELD DOWN');
+    for (const c of S.crows) if (alive(c)) { c.st = 'leave'; c.t = 0; }
+    for (const p of posts) p.leave = true;
+    Bubbles.say({ who: 'bird', id: 'bird', name: 'BIRD', text: 'Fully charged. Byeee!', dur: 1.6, anchor: out => birdW(out).add(_bub) });
+    if (BB.defense) BB.defense.won = G.levelTime;
+  }
+  function stepDefCrow(c, dt) {   // returns target {tx,ty,tz,sp}
+    const ch = E.charger; c.peelT = Math.max(0, (c.peelT || 0) - dt);
+    if (c.t < 0) return { tx: c.x, ty: c.y, tz: c.z, sp: 0 };
+    if (c.peelT > 0) { const ax = c.x - ch.x, az = c.z - ch.z, al = Math.hypot(ax, az) || 1; return { tx: ch.x + ax / al * 22, ty: ch.y + 10, tz: ch.z + az / al * 22, sp: c.sp }; }
+    if (c.role === 'player') {
+      const dB = Math.hypot(P.fx - c.x, P.fy - c.y, P.fz - c.z);
+      if (dB < 1.8 && !P.dead) { c.peelT = 1.1; if (P.invuln <= 0) { damage(6, 'shotHit'); } }
+      return { tx: P.fx, ty: P.fy + 0.5, tz: P.fz, sp: c.sp * 1.05 };
+    }
+    c.oa += dt * 0.6; const r = Math.min(8, Math.max(0, Math.hypot(c.x - ch.x, c.z - ch.z) - 3) * 0.3);
+    return { tx: ch.x + Math.cos(c.oa) * r, ty: ch.y + 1.8, tz: ch.z + Math.sin(c.oa) * r, sp: c.sp };
+  }
+  function updateDefense(dt) {
+    if (!defRing) return;
+    const ch = E.charger, on = E.def && (E.phase === 'defIntro' || E.phase === 'defense' || (E.phase === 'charged' && E.def.dropT < 1.2) || (E.phase === 'end' && false));
+    if (E.def && E.phase === 'charged') E.def.dropT += dt;
+    defRing.visible = !!on && E.def.ringK > 0.01;
+    if (on) {
+      const tk = E.phase === 'charged' ? Math.max(0, 1 - E.def.dropT / 1.2) : E.phase === 'defIntro' ? clamp((E.t - 3) / 0.8, 0, 1) : 1;
+      E.def.ringK = tk; defRing.position.set(ch.x, ch.y, -ch.z); defRing.scale.set(1, Math.max(0.01, tk), 1); defRing.wall.material.map.offset.x += dt * 0.08;
+    }
+    for (let i = posts.length - 1; i >= 0; i--) {
+      const p = posts[i], tgt = p.leave ? { x: p.x + Math.cos(p.a) * 200, y: p.y + 80, z: p.z + Math.sin(p.a) * 200 } : { x: ch.x + Math.cos(p.a) * (DEF.R + 1.5), y: ch.y + DEF.Y1 + 1.5, z: ch.z + Math.sin(p.a) * (DEF.R + 1.5) };
+      const k = 1 - Math.exp(-(p.leave ? 0.6 : 2) * dt); p.x = lerp(p.x, tgt.x, k); p.y = lerp(p.y, tgt.y, k); p.z = lerp(p.z, tgt.z, k);
+      W3(p.x, p.y, p.z, p.m.group.position); p.m.group.quaternion.copy(Free.Q); _q2.setFromAxisAngle(_y, -Math.atan2(ch.x - p.x, ch.z - p.z) + Math.PI); p.m.group.quaternion.multiply(_q2); p.m.rotors.forEach(r => r.rotation.y += dt * 25);
+      if (p.leave && Math.hypot(p.x - ch.x, p.z - ch.z) > 180) { scene.remove(p.m.group); posts.splice(i, 1); }
+    }
+  }
+  function resetDefense() { for (const p of posts) scene.remove(p.m.group); posts.length = 0; if (defRing) defRing.visible = false; }
   // ---- battery charger: random rock each run
   function placeCharger() {
     const i = Math.floor(Math.random() * CHARGER_SPOTS.length), sp = CHARGER_SPOTS[i];
@@ -4591,6 +4988,7 @@ const Sky = (() => {
   }
   function stepCharger(dt) {
     const ch = E.charger, d = Math.hypot(P.fx - ch.x, (P.fy - ch.y - 1.2) * 0.8, P.fz - ch.z);
+    if (d < SKY_CFG.CHARGE_R + 3) { startDefense(); return; }
     if (d < SKY_CFG.CHARGE_R) {
       if (!E.charging) { E.charging = true; E.waveT = 0; Tut.flush(); Tut.event('skyCharge'); HUD.sys('UNAUTHORISED POWER DRAW AT CHARGER — SWARMS DISPATCHED'); Audio.play('machineOn'); if (Audio.setSkyTension) Audio.setSkyTension(true); reinforce(3); for (const c of S.crows) if (c.st === 'patrol' && Math.hypot(c.x - ch.x, c.z - ch.z) < 120) spotted(c, true); }
       E.charge = Math.min(1, E.charge + dt / SKY_CFG.CHARGE_T);
@@ -4654,26 +5052,59 @@ const Sky = (() => {
     if (!on) return;
     $('objTxt').textContent = obj; $('swarmTag').lastChild.textContent = 'SWARM: ' + swarm;
   }
-  const CMP = { ang: 0, kick: 0, kickT: 2, dropT: 7, drop: 0, blink: 0 };
+  // v4.10 SIGNAL compass: steadier needle, signal-strength bars (distance) + NEAR / MID / FAR, top-edge marker.
+  // Still a bit imperfect while CrowTech JAMMERS are up; every jammer destroyed makes it sharper (all 4 = locked on).
+  const CMP = { ang: 0, kick: 0, kickT: 2, dropT: 12, drop: 0, bars: -1, top: 0 };
   function compass(dt) {
     const ch = E.charger, dx = ch.x - P.fx, dz = ch.z - P.fz, dist = Math.hypot(dx, dz, ch.y - P.fy);
-    const close = clamp(1 - dist / 450, 0, 1);
+    const close = clamp(1 - dist / 500, 0, 1), jam = jamLeft() / W_.jams.length;
     const rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd));
-    const amp = lerp(0.75, 0.5, close), tt = G.time;   // ~43 deg jitter far away, ~29 deg close
-    CMP.kickT -= dt; if (CMP.kickT <= 0) { CMP.kickT = rand(0.8, 2.2); CMP.kick = rand(-1, 1) * amp; }
-    const noise = clamp(amp * (0.6 * Math.sin(tt * 1.7) + 0.35 * Math.sin(tt * 4.1 + 1.3)) + CMP.kick * 0.7, -amp * 1.1, amp * 1.1);
+    const amp = lerp(0.42, 0.26, close) * (0.15 + 0.85 * jam), tt = G.time;   // ~24 deg far / ~15 deg close; ~4 deg with no jammers
+    CMP.kickT -= dt; if (CMP.kickT <= 0) { CMP.kickT = rand(1.8, 3.5); CMP.kick = rand(-1, 1) * amp; }
+    const noise = clamp(amp * (0.55 * Math.sin(tt * 0.9) + 0.3 * Math.sin(tt * 2.1 + 1.3)) + CMP.kick * 0.6, -amp, amp);
     const target = rel + noise, d = Math.atan2(Math.sin(target - CMP.ang), Math.cos(target - CMP.ang));
-    CMP.ang += d * (1 - Math.exp(-5 * dt));
-    CMP.dropT -= dt; if (CMP.dropT <= 0) { if (CMP.drop > 0) { CMP.drop = 0; CMP.dropT = rand(6, 11); } else { CMP.drop = rand(0.5, 1.4); CMP.dropT = CMP.drop; } }
-    const period = lerp(1.4, 0.22, close); CMP.blink = (CMP.blink + dt / period) % 1;
+    CMP.ang += d * (1 - Math.exp(-3 * dt)); CMP.ang = Math.atan2(Math.sin(CMP.ang), Math.cos(CMP.ang));
+    CMP.dropT -= dt; if (CMP.dropT <= 0) { if (CMP.drop > 0 || jam === 0) { CMP.drop = 0; CMP.dropT = rand(10, 16); } else { CMP.drop = rand(0.3, 0.7) * jam; CMP.dropT = CMP.drop; } }
     const el = $('compass'), nd = $('cmpNeedle');
     el.classList.toggle('static', CMP.drop > 0);
     nd.setAttribute('transform', `rotate(${(CMP.ang * 180 / Math.PI).toFixed(1)} 20 20)`);
-    nd.style.opacity = CMP.drop > 0 ? 0 : (CMP.blink < 0.5 ? 1 : 0.25).toString();
-    BB.compass = { rel, shown: CMP.ang, drop: CMP.drop > 0, period, dist };
+    nd.style.opacity = CMP.drop > 0 ? 0 : (0.78 + 0.22 * Math.sin(tt * lerp(2, 7, close))).toFixed(2);
+    const bars = dist < 70 ? 5 : dist < 150 ? 4 : dist < 270 ? 3 : dist < 420 ? 2 : 1;
+    if (bars !== CMP.bars) { CMP.bars = bars; el.querySelectorAll('.cb i').forEach((b, k) => b.classList.toggle('lit', k < bars)); el.querySelector('.lbl').textContent = bars >= 4 ? 'NEAR' : bars === 3 ? 'MID' : 'FAR'; }
+    el.classList.toggle('locked', jam === 0);
+    // top-edge marker: same (noisy) heading, slides along the top of the view; pinned to an edge when the charger is behind
+    const tp = $('cmpTop'); tp.classList.add('on');
+    const x = clamp(CMP.ang / 1.0, -1, 1); CMP.top = lerp(CMP.top, x, 1 - Math.exp(-6 * dt));
+    tp.style.left = (50 + CMP.top * 44).toFixed(1) + '%'; tp.classList.toggle('edge', Math.abs(CMP.ang) > 1.0); tp.style.opacity = CMP.drop > 0 ? 0.15 : 1;
+    tp.lastChild.textContent = Math.round(dist) + 'm';
+    BB.compass = { rel, shown: CMP.ang, drop: CMP.drop > 0, dist, bars, jam };
   }
 
+  function ultTargets(R) {
+    const out = [];
+    for (const c of S.crows) if (alive(c)) { const d = Math.hypot(c.x - P.fx, c.y - P.fy, c.z - P.fz); if (d <= R) out.push({ d, w: () => crowPos(c, new THREE.Vector3()), alive: () => alive(c), kill: () => { G.ultKills = (G.ultKills || 0) + 1; c.vx = (c.x - P.fx) * 0.6; c.vz = (c.z - P.fz) * 0.6; kill(c, 'ult'); } }); }
+    for (const j of W_.jams) if (j.alive) { const d = Math.hypot(j.x - P.fx, j.y - P.fy, j.z - P.fz); if (d <= R) out.push({ d, w: () => W3(j.x, j.y + 1.5, j.z), alive: () => j.alive, kill: () => hitJammer(j, 99) }); }
+    return out;
+  }
+  function autoDefense() {   // autopilot: hover near the charger, turn-and-shoot the crow closest to it
+    const ch = E.charger; let tgt = null, bd = 1e9;
+    for (const c of S.crows) if (c.st === 'def' && c.t >= 0) { const d = Math.hypot(c.x - ch.x, c.y - ch.y, c.z - ch.z) * (c.role === 'charger' ? 1 : 1.3); if (d < bd) { bd = d; tgt = c; } }
+    let tx = ch.x + 6, ty = ch.y + 6, tz = ch.z - 8;
+    if (tgt) { tx = tgt.x; ty = tgt.y; tz = tgt.z; }
+    const dx = tx - P.fx, dz = tz - P.fz, dist = Math.hypot(dx, dz), diff = Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd));
+    input.left = diff < -0.07; input.right = diff > 0.07;
+    const fromCh = Math.hypot(P.fx - ch.x, P.fz - ch.z);
+    input.down = (tgt && dist < 14) || Math.abs(diff) > 1.2 || fromCh > DEF.R - 8; input.up = false;
+    if (tgt && api.aimTarget()) input.fire = true;
+    if (G.hbTarget) input.headbutt = true;
+    if (P.flapCd <= 0 && P.fy < ty - 0.4 && P.vy < 0.5) input.flap = true;
+    if (P.fy < ch.y + DEF.Y0 + 4 && P.flapCd <= 0) input.flap = true;
+  }
   const api = {
+    ultTargets, clearShots, DISTRICTS, W: W_, DEF, hitJammer,
+    lockedOut() { return G.sec === 'sky' && E.phase === 'defIntro'; },
+    defending() { return G.sec === 'sky' && E.phase === 'defense'; },
+    get boostT() { return W_.boostT; },
     CFG: SKY_CFG, CITY, CLOUDS, ROCKS, TOWERS, CHARGER_SPOTS, S, losClear, citSees,
     get E() { return E; },
     build,
@@ -4682,12 +5113,14 @@ const Sky = (() => {
       for (const c of S.crows) { scene.remove(c.mesh.group); scene.remove(c.light); scene.remove(c.mark); } S.crows.length = 0; clearShots();
       for (const c of S.cits) { scene.remove(c.mesh.group); scene.remove(c.cone); scene.remove(c.mark); scene.remove(c.shout); } S.cits.length = 0; BB.lastReport = null;
       if (S.flame) { bird.group.remove(S.flame); S.flame = null; }
+      resetDefense(); resetWorld();
       E = { phase: 'off', t: 0, charge: 0, kills: 0, spots: 0 }; document.body.classList.remove('cine'); $('tbc') && $('tbc').classList.remove('on'); hud(false);
       if (Audio.setSkyTension) Audio.setSkyTension(false);
     },
     hudOff() { hud(false); },
     enter() {
       E = { phase: 'hunt', t: 0, charge: 0, charging: false, kills: 0, spots: 0, waveT: 0 };
+      resetDefense(); resetWorld(); CMP.ang = 0;
       placeCharger(); spawnPatrols(); spawnCitizens();
       G.alarm = G.alarmBase = 0; Audio.sirenOff(); Audio.alarmBedOff(); Audio.setIntensity(0); Audio.playMusic('sky', 3);
       Tut.event('sky'); HUD.sys('FUGITIVE HAS LEFT THE BUILDING — SKY PATROLS SEARCHING');
@@ -4709,8 +5142,10 @@ const Sky = (() => {
       for (const b of BLOCKS) { const dx = P.fx - b.x, dy = P.fy - b.y, dz = P.fz - b.z, d = Math.hypot(dx, dy, dz); if (d < b.r + hs) { const k = (b.r + hs) / (d || 1); P.fx = b.x + dx * k; P.fy = b.y + dy * k; P.fz = b.z + dz * k; if (dy > 0) P.vy = Math.max(P.vy, 0); } }
       // charger pads are perches too
       const ch = E.charger; if (Math.hypot(P.fx - ch.x, P.fz - ch.z) < 3 && P.fy < ch.y + 0.5 + hs && P.fy > ch.y - 2) { P.fy = ch.y + 0.5 + hs; P.vy = Math.max(P.vy, 0); }
-      if (E.phase === 'hunt') { stepCharger(dt); if (E.t > 25 && attackers() === 0) Tut.event('skyHint'); }
-      if (E.phase === 'charged' && E.t > 1.2) startEnding();
+      if (E.phase === 'hunt') { stepCharger(dt); stepWorld(dt); if (E.t > 25 && attackers() === 0) Tut.event('skyHint'); }
+      if (E.phase === 'defIntro') { P.fv = lerp(P.fv, 0, 1 - Math.exp(-4 * dt)); if (E.t > 4.2 || (!Bubbles.active && E.t > 3.4)) { E.phase = 'defense'; E.t = 0; E.def.breakT = 0.6; Tut.event('skyCharge'); HUD.sys('FORCE FIELD UP — DEFEND THE CHARGER'); Audio.play('laserOn'); } }
+      if (E.phase === 'defIntro' || E.phase === 'defense') stepDefense(dt);
+      if (E.phase === 'charged' && E.t > 1.8) startEnding();
       stepCrows(dt); stepCitizens(dt); stepShots(dt);
       Free.stepBullets(dt);
     },
@@ -4744,7 +5179,7 @@ const Sky = (() => {
         if (da > 0.5) continue;
         if (d < bd) { bd = d; best = c; }
       }
-      if (!best) return null;
+      if (!best) { for (const j of W_.jams) if (j.alive) { const dx = j.x - P.fx, dz = j.z - P.fz, dd = Math.hypot(dx, j.y - P.fy, dz); const da = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - h), Math.cos(Math.atan2(dx, dz) - h))); if (dd < 75 && da < 0.5) return { x: j.x, y: j.y + 1, z: j.z }; } return null; }
       const tt = bd / (CFG.BULLET_SPEED * 0.8);
       return { x: best.x + best.vx * tt, y: best.y + best.vy * tt, z: best.z + best.vz * tt };
     },
@@ -4755,6 +5190,7 @@ const Sky = (() => {
         if (c.hp <= 0) kill(c, 'shot'); else { Audio.play('shotHit'); Audio.play('crowSquawk'); }
         return true;
       }
+      for (const j of W_.jams) if (j.alive && Math.hypot(p.x - j.x, p.y - j.y - 1, p.z - j.z) < 3.2) { hitJammer(j, 1); return true; }
       for (const b of BLOCKS) if (Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z) < b.r) return true;
       return false;
     },
@@ -4781,6 +5217,7 @@ const Sky = (() => {
       for (const r of S.rings) r.rotation.z += dt * 0.4;
       for (const tr of S.traffic) { tr.a += tr.sp * dt; tr.m.position.set(CITY.x + Math.cos(tr.a) * tr.r, CITY.y + tr.h, -(CITY.z + Math.sin(tr.a) * tr.r * 0.8)); }
       if (S.lamps) S.lamps.visible = Math.sin(G.time * 3) > -0.2;
+      updateWorld(dt); updateDefense(dt);
       if (S.chRing) { S.chRing.rotation.z += dt * 2; S.chGlow.material.opacity = (E.charging ? 0.2 : 0.06) + Math.sin(G.time * 3) * 0.03; S.chCell.material.color.setHex(E.charging && Math.sin(G.time * 12) > 0 ? 0xffffff : 0x3dff9a); }
       const cp = camera.position;
       for (const c of S.crows) {
@@ -4803,17 +5240,20 @@ const Sky = (() => {
       for (const c of CLOUDS) { W3(c.x, c.y, c.z, _v); const d = cp.distanceTo(_v) / (c.r * 0.85); if (d < 1) mist = Math.max(mist, 1 - d); }
       S.mist = lerp(S.mist, Math.min(0.85, mist * 1.6), 0.15); $('mist').style.opacity = S.mist.toFixed(3);
       // HUD
-      if (G.state === 'playing' && (E.phase === 'hunt' || E.phase === 'charged')) {
-        const sw = attackers();
-        const obj = E.phase === 'charged' ? 'BATTERY CHARGED — get ready to fly!' : E.charging ? 'CHARGING… stay on the pad!' : E.charge > 0 ? 'Get back to the CHARGER to finish charging' : 'Find a charger for your battery unit';
+      if (G.state === 'playing' && (E.phase === 'hunt' || E.phase === 'charged' || E.phase === 'defIntro' || E.phase === 'defense')) {
+        const dfn = E.phase === 'defense' || E.phase === 'defIntro';
+        const sw = dfn ? S.crows.filter(c => c.st === 'def').length : attackers();
+        const obj = dfn ? (E.def.wave >= 0 ? `DEFEND THE CHARGER — WAVE ${E.def.wave + 1}/3` : 'DEFEND THE CHARGER!') : E.phase === 'charged' ? 'BATTERY CHARGED — get ready to fly!' : E.charging ? 'CHARGING… stay on the pad!' : E.charge > 0 ? 'Get back to the CHARGER to finish charging' : 'Find a charger for your battery unit';
         hud(true, obj, sw);
         $('chargeFill').style.width = (E.charge * 100).toFixed(1) + '%'; $('chargeGrp').classList.toggle('active', !!E.charging);
-        if (E.phase === 'hunt') compass(dt);
-      } else hud(false);
+        if (E.phase === 'hunt') compass(dt); else { $('compass').classList.remove('on'); $('cmpTop').classList.remove('on'); }
+        const bb = $('bossBar'); bb.classList.toggle('on', dfn); if (dfn) { bb.querySelector('.nm').textContent = 'CHARGER'; $('bossFill').style.width = (Math.max(0, E.def.hp) / DEF.HP * 100).toFixed(1) + '%'; }
+      } else { hud(false); $('cmpTop').classList.remove('on'); if (G.sec === 'sky') $('bossBar').classList.remove('on'); }
     },
     auto() {   // autopilot: reads the charger's true position; fights crows that get close; holds position while charging
       input.left = input.right = input.up = input.down = input.flap = input.dash = input.fire = input.headbutt = false;
       if (E.phase === 'end' || !E.charger) return;
+      if (E.phase === 'defIntro' || E.phase === 'defense' || (E.phase === 'charged' && E.def)) return autoDefense();
       const ch = E.charger;
       let tx = ch.x, ty = ch.y + 1.6, tz = ch.z, tgt = null, bd = 1e9;
       for (const c of S.crows) if (c.st === 'attack' || c.st === 'alert') { const d = Math.hypot(c.x - P.fx, c.y - P.fy, c.z - P.fz); if (d < bd) { bd = d; tgt = c; } }
@@ -4854,7 +5294,7 @@ const Sky = (() => {
    RUN    : lockdown escape through a long corridor in the yellow machine: fast rocket flight, NO shooting,
             fast-closing doors / shutters / laser grids.
    BREAKOUT: cutscene — full thrust into the glass-ceiling room and straight up through the skylight -> Sky (part 5).
-   Yellow-machine flight is ROCKET flight: auto thrust, hold FLAP to boost, smooth steering, no gravity, DASH = strafe roll.
+   Yellow-machine flight is ROCKET flight: auto thrust, hold FLAP to boost, smooth steering, no gravity, DASH = vertical loop (v4.10; the lockdown run keeps the strafe roll).
    ===================================================================== */
 const Hangar = (() => {
   const AX = 160, AZ1 = 320, AH = 90;               // arena: x in [-AX, AX], z in [0, AZ1], y in [0, AH]
@@ -4862,7 +5302,7 @@ const Hangar = (() => {
   const TZ0 = AZ1, TW = 8, TH = 14;                  // lockdown corridor: x in [-TW, TW], y in [0, TH], z from TZ0
   const GX = 1200;                                   // the glass-ceiling room sits far off to the side (cutscene only)
   const HC = { GEN_HP: 110, SOLDIERS: 12, MAX_ATTACK: 5, SOLDIER_HP: 2, ORB_SPEED: 26, ORB_DMG: 8, SOLDIER_ORB_DMG: 6, CHARGE_DMG: 16,
-    ROCKET: 24, BOOST: 42, RUN_SPEED: 44, RUN_BOOST: 60, RUN_LAT: 16, RUN_VERT: 13, OBS_DMG: 14 };
+    ROCKET: 34, BOOST: 58, RUN_SPEED: 54, RUN_BOOST: 74, RUN_LAT: 19, RUN_VERT: 15, OBS_DMG: 14, TURN: 2.9 };   // v4.10 faster (v4.9: 24 / 42 / 44 / 60 / 16 / 13, turn 2.5)
   const LINES = {
     surrender: "That's far enough. Surrender, and hand over the kill code. You're cornered — you can't beat us.",
     sergeant: '...Sergeant.',
@@ -5018,11 +5458,18 @@ const Hangar = (() => {
   // ---------------- HUD: subtitles, boss bar, soldier counter, red tint ----------------
   function sub(who, text, dur, col) { E.subT = dur; $('subtitle').innerHTML = (who ? `<b style="color:${col || '#ffd21a'}">${who}</b> ` : '') + text; $('subtitle').classList.add('on'); }
   function say(who, line, dur, opts, col) { sub(who, line, dur, col); if (opts !== false) Voice.speak(line, null, opts || {}); }
+  // v4.10 text bubbles for the field scene: the General / soldiers keep their voice; the BIRD answers in bubbles only
+  const genA = out => S.gen ? out.copy(S.gen.group.position).add(_ga) : null, _ga = new THREE.Vector3(0, 4.2, 0);
+  const birdA = out => birdW(out).add(_ba), _ba = new THREE.Vector3(0, 1.2, 0);
+  const fallA = out => S.faller ? out.copy(S.faller.crow.group.position).add(_fa) : null, _fa = new THREE.Vector3(0, 2, 0);
+  const GV = { male: true, pitch: 0.55, rate: 0.9 };
+  function gsay(text, dur, voice) { Bubbles.say({ who: 'general', id: 'gen', name: 'GENERAL CROW', text, dur, anchor: genA, voice: voice === false ? null : (voice || GV), skippable: true }); }
+  function bsay(text, dur) { Bubbles.say({ who: 'bird', id: 'bird', name: 'BIRD', text, dur, anchor: birdA, skippable: true }); }
   const _tr = new THREE.Vector3();
   function hud() {
     const on = G.state === 'playing' && G.sec === 'field';
     const boss = on && E.phase === 'boss', sold = on && E.phase === 'soldiers';
-    $('bossBar').classList.toggle('on', !!boss && !E.cine);
+    $('bossBar').classList.toggle('on', !!boss && !E.cine); if (boss) { const nm = $('bossBar').querySelector('.nm'); if (nm.textContent !== 'GENERAL CROW') nm.textContent = 'GENERAL CROW'; }
     if (boss && S.gen) $('bossFill').style.width = (Math.max(0, E.gen.hp) / HC.GEN_HP * 100).toFixed(1) + '%';
     const tag = $('swarmTag'); if (sold) { tag.classList.add('on'); tag.lastChild.textContent = 'SOLDIERS: ' + S.sold.filter(s => s.st !== 'fall' && s.st !== 'gone').length; }
     else if (G.sec === 'field' || G.sec === 'run') tag.classList.remove('on');
@@ -5083,22 +5530,26 @@ const Hangar = (() => {
     // general hovers in front, facing the bird
     gn.x = Math.sin(t * 0.7) * 1.5; gn.y = 18 + Math.sin(t * 1.3) * 0.6; gn.z = 150; gn.yaw = Math.atan2(P.fx - gn.x, P.fz - gn.z);
     // lines + beats
-    if (!E.l1 && t > 4.6) { E.l1 = true; say('GENERAL CROW:', LINES.surrender, 6.4, { male: true, pitch: 0.55, rate: 0.88 }, '#ff5a6a'); Audio.play('crowCaw'); }
+    if (!E.l1 && t > 4.6) { E.l1 = true; gsay(LINES.surrender, 6.2, { male: true, pitch: 0.55, rate: 0.88 }); Audio.play('crowCaw'); }
+    if (!E.b1 && t > 7.8) { E.b1 = true; bsay('Kill code? Never heard of it.', 2.4); }
+    if (!E.b2 && t > 10.0) { E.b2 = true; bsay('This? ...It\'s a lunchbox.', 1.9); }
     if (fl.st === 'ride' && t > 11.2) { fl.st = 'wobble'; fl.wt = 0; }
-    if (fl.st === 'wobble') { fl.wt += dt; if (!E.l2 && fl.wt > 0.5) { E.l2 = true; say('SOLDIER:', LINES.whoa, 1.8, false, '#9fd0ff'); Audio.play('crowSquawk'); } if (fl.wt > 1.1) { fl.st = 'fall'; fl.cvy = 2; fl.dvy = 0; Audio.play('crowSquawk'); setTimeout(() => Audio.play('crowSquawk'), 250); } }
+    if (fl.st === 'wobble') { fl.wt += dt; if (!E.l2 && fl.wt > 0.5) { E.l2 = true; Bubbles.say({ who: 'crow', id: 'sol', name: 'SOLDIER', text: LINES.whoa, dur: 1.8, anchor: fallA, skippable: true }); Audio.play('crowSquawk'); } if (fl.wt > 1.1) { fl.st = 'fall'; fl.cvy = 2; fl.dvy = 0; Audio.play('crowSquawk'); setTimeout(() => Audio.play('crowSquawk'), 250); } }
     if (fl.st === 'fall') {
       fl.cvy -= 22 * dt; fl.cy = Math.max(0.6, fl.cy + fl.cvy * dt); fl.x += 3 * dt;
       fl.dvy -= (t < 12.6 ? 4 : 20) * dt; fl.dy = Math.max(0.9, fl.dy + fl.dvy * dt); fl.dx = lerp(fl.dx, 10, 1 - Math.exp(-1.5 * dt)); fl.dz = lerp(fl.dz, 128, 1 - Math.exp(-1.5 * dt));
       if (fl.cy <= 0.6 && !fl.thud) { fl.thud = true; burst(W3(fl.x, 0.6, fl.z, new THREE.Vector3()), 0xcfd5dd, 30, 6, 0.6); Audio.play('thump'); }
       if (fl.dy <= 0.9 && !fl.land) { fl.land = true; burst(W3(fl.dx, 0.9, fl.dz, new THREE.Vector3()), 0xcfd5dd, 40, 7, 0.6); Audio.play('slam'); G.shake = 0.4; }
     }
-    if (!E.l3 && t > 13.5) { E.l3 = true; say('GENERAL CROW:', LINES.sergeant, 1.4, { male: true, pitch: 0.55, rate: 0.85 }, '#ff5a6a'); }
+    if (!E.l3 && t > 13.5) { E.l3 = true; gsay(LINES.sergeant, 1.6, { male: true, pitch: 0.55, rate: 0.85 }); }
+    if (!E.b3 && t > 14.7) { E.b3 = true; bsay('Ooh. Free ride!', 1.8); }
     if (!E.mounted && t > 16) {   // the bird jumps into the empty machine: it turns YELLOW and powers up
       E.mounted = true; const d = fl.drone; scene.remove(d); d.scale.setScalar(1); startMachine(d); yellowize();
       burst(birdW(), 0xffd21a, 160, 12, 1.1); burst(birdW(), 0xffffff, 60, 8, 0.7); Audio.play('buy'); HUD.powerFlash(); G.shake = 0.6;
       sub('', 'BIRD MACHINE ONLINE — it glows YELLOW. Thrusters at maximum!', 2.4);
     }
-    if (!E.l4 && t > 18.4) { E.l4 = true; say('GENERAL CROW:', LINES.fight, 2.6, { male: true, pitch: 0.55, rate: 0.95 }, '#ff5a6a'); S.ring.visible = true; S.ring.scale.setScalar(0.01); Audio.play('laserOn'); }
+    if (!E.l4 && t > 18.4) { E.l4 = true; gsay(LINES.fight, 2.4, { male: true, pitch: 0.55, rate: 0.95 }); S.ring.visible = true; S.ring.scale.setScalar(0.01); Audio.play('laserOn'); }
+    if (!E.b4 && t > 19.4) { E.b4 = true; bsay('Bring it, General Grumpy-Beak!', 1.9); }
     if (S.ring.visible && S.ring.scale.x < 1) S.ring.scale.setScalar(Math.min(1, S.ring.scale.x + dt * 0.8));
     if (t > 21.2) startBoss();
   }
@@ -5108,7 +5559,7 @@ const Hangar = (() => {
     if (S.faller) { scene.remove(S.faller.crow.group); S.faller.gone = true; }
     Object.assign(P, { fx: 0, fy: 15, fz: 118, hd: 0, vy: 0, fv: HC.ROCKET });
     setPhase('boss'); E.gen.st = 'idle'; E.gen.volleyT = 1.5; E.gen.chargeT = 4;
-    Tut.flush(); Tut.show('BOSS: GENERAL CROW! Hold {FLAP} to BOOST, {STEER} + {UP}/{DOWN} to fly, {DASH} = strafe roll, {FIRE} = shoot. Stay inside the RING!', 'warn', 5);
+    Tut.flush(); Tut.show('BOSS: GENERAL CROW! Hold {FLAP} to BOOST, {STEER} + {UP}/{DOWN} to fly, {DASH} = loop, {FIRE} = shoot. Stay inside the RING!', 'warn', 5);
     HUD.sys('GENERAL CROW ENGAGING — RING SEALED');
   }
 
@@ -5117,14 +5568,18 @@ const Hangar = (() => {
     const boost = held('flap') || input.boost;
     E.boost = boost && !E.cine;
     const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    P.hd += turn * 2.5 * dt;
-    const tgt = (E.boost ? HC.BOOST : HC.ROCKET) * (input.down && !input.up ? 0.75 : 1);
-    P.fv = lerp(P.fv || 0, tgt, 1 - Math.exp(-2.4 * dt));
-    const vt = input.up ? 15 : input.down ? -15 : 0;
+    P.hd += turn * HC.TURN * dt;
+    // v4.10 IDLE STOP: no stick / thrust input for a moment -> the flatcraft brakes to a hover and slowly sinks
+    const anyIn = input.left || input.right || input.up || input.down || boost || P.dashT > 0 || P.loopA;
+    E.idleT = anyIn || DEBUG.autoplay || E.cine ? 0 : (E.idleT || 0) + dt; const idle = E.idleT > 0.35; P.craftIdle = idle;
+    const tgt = idle ? 0 : (E.boost ? HC.BOOST : HC.ROCKET) * (input.down && !input.up ? 0.75 : 1) * (P.loopA ? 1.12 : 1);
+    P.fv = lerp(P.fv || 0, tgt, 1 - Math.exp(-(idle ? 2.0 : 2.4) * dt));
+    const vt = idle ? -2.2 : input.up ? 15 : input.down ? -15 : 0;
     P.vy = lerp(P.vy, vt, 1 - Math.exp(-5 * dt));
-    // DASH = quick strafe roll (sideways, in the steering direction; forward burst if not steering)
+    const looping = Ult.loop(dt);   // v4.10: DASH = fast vertical LOOP (keep firing through it)
+    // (was: DASH = quick strafe roll (sideways, in the steering direction; forward burst if not steering)
     let side = 0;
-    if (P.dashT > 0) { side = (turn || (E.rollDir || 1)) * 30; P.spin = (P.spin || 0) + dt * 20 * Math.sign(side); } else { E.rollDir = turn || E.rollDir; P.spin = lerp(P.spin || 0, Math.round((P.spin || 0) / (Math.PI * 2)) * Math.PI * 2, 0.2); }
+    if (P.dashT > 0 && !looping && false) { side = (turn || (E.rollDir || 1)) * 30; P.spin = (P.spin || 0) + dt * 20 * Math.sign(side); } else { E.rollDir = turn || E.rollDir; P.spin = lerp(P.spin || 0, Math.round((P.spin || 0) / (Math.PI * 2)) * Math.PI * 2, 0.2); }
     P.vx = turn * 9 + side * 0.4;
     const fx = Math.sin(P.hd), fz = Math.cos(P.hd);
     P.fx += fx * P.fv * dt + fz * side * dt; P.fz += fz * P.fv * dt - fx * side * dt; P.fy += P.vy * dt;
@@ -5147,6 +5602,7 @@ const Hangar = (() => {
     if (inDoor && P.fz > AZ1 - 0.5) startRun();
   }
   function ringClamp(dt) {
+    if (E.gen && E.gen.fp && E.gen.st === 'fp' && P.fy > FP.PMAX) { P.fy = FP.PMAX; P.vy = Math.min(P.vy, 0); }   // full-power phase: he owns the sky above
     const dx = P.fx - C.x, dz = P.fz - C.z, d = Math.hypot(dx, dz);
     if (d > RING_R - 1.5 || P.fy < RING_Y0 + 1 || P.fy > RING_Y1 - 1) {
       const k = (RING_R - 2) / (d || 1); if (d > RING_R - 1.5) { P.fx = C.x + dx * k; P.fz = C.z + dz * k; P.hd += Math.PI * 0.08; }
@@ -5169,19 +5625,110 @@ const Hangar = (() => {
       if (gone) { scene.remove(s.m); S.shots.splice(i, 1); } else W3(s.x, s.y, s.z, s.m.position);
     }
   }
+
+  // ---------------- v4.10 GENERAL FULL-POWER PHASE (from ~50% HP) ----------------
+  // He flies up above the player (camera tilts up), drops giant BEAMS on red warning circles (~1.25 s warning, 1.5 s on mobile),
+  // after 3 volleys he is EXHAUSTED (~3 s, low + panting) and easy to shoot; repeat until he goes down.
+  const FP = { AT: 0.5, Y: 46, PMAX: 32, R: 6.5, DMG: 14, VOLLEYS: 3, TIRED: 3.0, N: 3 };
+  const fpWarnT = () => G.mode === 'mobile' ? 1.5 : 1.25;
+  const FPM = { disc: [], col: [], beam: [] };
+  const fpMat = {
+    disc: new THREE.MeshBasicMaterial({ color: 0xff2030, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }),
+    fill: new THREE.MeshBasicMaterial({ color: 0xff2030, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }),
+    col: new THREE.MeshBasicMaterial({ color: 0xff3040, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    beam: new THREE.MeshBasicMaterial({ color: 0xffd0d0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+  };
+  function fpMesh(i) {
+    if (FPM.disc[i]) return;
+    const d = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(FP.R * 0.86, FP.R, 40), fpMat.disc); ring.rotation.x = -Math.PI / 2; d.add(ring);
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(FP.R * 0.86, 40), fpMat.fill); fill.rotation.x = -Math.PI / 2; fill.name = 'fill'; d.add(fill);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(FP.R, FP.R, 1, 24, 1, true), fpMat.col); col.position.y = 0.5;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(FP.R * 0.8, FP.R * 0.8, 1, 20, 1, true), fpMat.beam); beam.position.y = 0.5;
+    const alt = new THREE.Mesh(new THREE.RingGeometry(FP.R * 0.8, FP.R, 40), fpMat.disc); alt.rotation.x = -Math.PI / 2; alt.name = 'alt';
+    const cg = new THREE.Group(); cg.add(col); cg.add(alt); const bg = new THREE.Group(); bg.add(beam);
+    for (const m of [d, cg, bg]) { m.visible = false; S.group.add(m); }
+    FPM.disc[i] = d; FPM.col[i] = cg; FPM.beam[i] = bg;
+  }
+  function startFP(g) {
+    g.fp = { st: 'intro', t: 0, vol: 0, vt: 0, warns: [], cycles: 0 }; g.st = 'fp'; g.shieldT = 0; clearShots();
+    BB.hangar && (BB.hangar.fp = { start: G.time, volleys: 0, tired: 0, beamHits: 0 });
+    Audio.play('laserOn'); Audio.play('alarm'); G.shake = 0.9; HUD.sys('GENERAL CROW — FULL POWER');
+    gsay("That's it. ENOUGH!", 1.9, { male: true, pitch: 0.5, rate: 0.95 });
+    setTimeout(() => { if (G.sec === 'field' && g.fp && g.st === 'fp') gsay("I'm going to use my FULL POWER!", 2.3, { male: true, pitch: 0.5, rate: 1 }); }, 2000);
+    setTimeout(() => { if (G.sec === 'field' && g.fp && g.st === 'fp') bsay('Uh oh. Look UP!', 1.6); }, 4300);
+    Tut.flush(); Tut.show('FULL POWER! He is ABOVE you. Dodge the RED CIRCLES, shoot him when he is TIRED!', 'warn', 4.5);
+  }
+  function stepFP(g, dt) {
+    const f = g.fp; f.t += dt; const W = fpWarnT();
+    // hover above the player (lower and wobbling when exhausted)
+    const tired = f.st === 'tired';
+    const ty = tired ? clamp(P.fy + 8, 16, 38) + Math.sin(G.time * 5) * 0.8 : FP.Y + Math.sin(G.time * 1.3) * 1.5;
+    const k = 1 - Math.exp(-(tired ? 1.2 : 0.7) * dt);
+    let tx = lerp(g.x, P.fx, k), tz = lerp(g.z, P.fz, k);
+    const cd = Math.hypot(tx - C.x, tz - C.z); if (cd > RING_R - 10) { tx = C.x + (tx - C.x) * (RING_R - 10) / cd; tz = C.z + (tz - C.z) * (RING_R - 10) / cd; }
+    g.vx = (tx - g.x) / dt; g.vz = (tz - g.z) / dt; g.x = tx; g.z = tz;
+    g.y = lerp(g.y, ty, 1 - Math.exp(-(f.st === 'intro' ? 1.6 : 2.2) * dt)); g.vy = 0;
+    g.yaw = Math.atan2(P.fx - g.x, P.fz - g.z);
+    if (f.st === 'intro') { g.flash = Math.sin(G.time * 20) > 0.6 ? 0.05 : 0; if (Math.random() < dt * 30) burst(W3(g.x, g.y, g.z, _w), 0xff3040, 3, 6, 0.4); if (f.t > 4.6) { f.st = 'volley'; f.t = 0; f.vt = 0.2; f.vol = 0; } }
+    else if (f.st === 'volley') {
+      f.vt -= dt;
+      if (f.vt <= 0 && f.vol < FP.VOLLEYS) {   // new volley: one circle on the predicted player spot + 2 around it
+        const lead = W * 0.55, px = P.fx + Math.sin(P.hd) * P.fv * lead, pz = P.fz + Math.cos(P.hd) * P.fv * lead;
+        const spots = [[px, pz]]; for (let i = 1; i < FP.N; i++) { const a = rand(0, 6.28), r = rand(9, 17); spots.push([P.fx + Math.cos(a) * r, P.fz + Math.sin(a) * r]); }
+        for (const [x, z] of spots) { const dd = Math.hypot(x - C.x, z - C.z), kk = dd > RING_R - 6 ? (RING_R - 6) / dd : 1; f.warns.push({ x: C.x + (x - C.x) * kk, z: C.z + (z - C.z) * kk, t: 0, fired: false }); }
+        f.vol++; f.vt = W + 0.95; Audio.play('servo'); Audio.play('laserOn');
+        BB.hangar && BB.hangar.fp && BB.hangar.fp.volleys++;
+      }
+      if (f.vol >= FP.VOLLEYS && f.vt <= 0 && !f.warns.length) {
+        f.st = 'tired'; f.t = 0; f.cycles++; Audio.play('powerDown'); HUD.sys('GENERAL EXHAUSTED — OPEN FIRE!');
+        Bubbles.say({ who: 'general', id: 'general', name: 'GENERAL CROW', text: 'Huff... huff... hold... on...', dur: 2.6, anchor: genA });
+        BB.hangar && BB.hangar.fp && BB.hangar.fp.tired++;
+      }
+    } else if (f.st === 'tired') {
+      if (Math.random() < dt * 8) burst(W3(g.x + rand(-1, 1), g.y + 3, g.z, _w), 0xffffff, 2, 2, 0.6);   // panting puffs
+      if (f.t > FP.TIRED) { f.st = 'rise'; f.t = 0; gsay(['Not... done... YET!', 'FULL POWER AGAIN!', 'You little CUBE!'][f.cycles % 3], 1.8, { male: true, pitch: 0.5, rate: 1.05 }); Audio.play('laserOn'); }
+    } else if (f.st === 'rise' && f.t > 1.3) { f.st = 'volley'; f.t = 0; f.vt = 0.2; f.vol = 0; }
+    // warning circles -> giant beams
+    for (let i = f.warns.length - 1; i >= 0; i--) {
+      const w = f.warns[i]; w.t += dt;
+      if (!w.fired && w.t >= W) {
+        w.fired = true; G.shake = Math.max(G.shake, 0.6); Audio.play('laser'); burst(W3(w.x, 1, w.z, _w), 0xff6040, 40, 12, 0.6);
+        if (!P.dead && Math.hypot(P.fx - w.x, P.fz - w.z) < FP.R + 0.5 && P.fy < g.y) { if (P.invuln <= 0) { damage(FP.DMG, 'shotHit', true, 0xff2030); E.hits++; BB.hangar && BB.hangar.fp && BB.hangar.fp.beamHits++; } }
+      }
+      if (w.t > W + 0.5) f.warns.splice(i, 1);
+    }
+  }
+  function updateFP() {
+    const g = E.gen, f = g && g.fp && g.st === 'fp' && E.phase === 'boss' ? g.fp : null, W = fpWarnT();
+    const n = f ? f.warns.length : 0;
+    for (let i = 0; i < Math.max(n, FPM.disc.length); i++) {
+      if (i < n) fpMesh(i);
+      const d = FPM.disc[i], c = FPM.col[i], b = FPM.beam[i]; if (!d) continue;
+      if (i >= n) { d.visible = c.visible = b.visible = false; continue; }
+      const w = f.warns[i], top = Math.max(4, g.y);
+      d.visible = true; d.position.set(w.x, 0.2, -w.z);
+      const p = clamp(w.t / W, 0, 1); d.getObjectByName('fill').scale.setScalar(Math.max(0.05, p));
+      fpMat.disc.opacity = 0.45 + 0.4 * (Math.sin(G.time * 18) > 0 ? 1 : 0);
+      c.visible = !w.fired; c.position.set(w.x, 0, -w.z); c.scale.set(1, top, 1); const al = c.getObjectByName('alt'); al.position.y = clamp((P.fy - 1.2) / top, 0, 1); al.scale.set(1, 1 / top, 1);
+      b.visible = w.fired; b.position.set(w.x, 0, -w.z); const bk = clamp((w.t - W) / 0.5, 0, 1); b.scale.set(1 - bk * 0.7, top, 1 - bk * 0.7);
+    }
+  }
   function genPhaseOf(hp) { return hp > HC.GEN_HP * 0.66 ? 1 : hp > HC.GEN_HP * 0.33 ? 2 : 3; }
   function stepGeneral(dt) {
     const g = E.gen; g.t += dt; g.flash = Math.max(0, g.flash - dt);
     if (g.st === 'ko') {   // knocked out: spinning fall
       g.vy -= 18 * dt; g.y += g.vy * dt; g.spin = (g.spin || 0) + dt * 7;
-      if (g.y <= 2) { g.y = 2; g.st = 'down'; burst(W3(g.x, 2, g.z, new THREE.Vector3()), 0xff8a00, 120, 14, 1); burst(W3(g.x, 2, g.z, new THREE.Vector3()), 0x222222, 80, 10, 1); Audio.play('explode'); G.shake = 1; say('GENERAL CROW:', LINES.ko, 2.6, { male: true, pitch: 0.5, rate: 0.8 }, '#ff5a6a'); }
+      if (g.y <= 2) { g.y = 2; g.st = 'down'; burst(W3(g.x, 2, g.z, new THREE.Vector3()), 0xff8a00, 120, 14, 1); burst(W3(g.x, 2, g.z, new THREE.Vector3()), 0x222222, 80, 10, 1); Audio.play('explode'); G.shake = 1; gsay(LINES.ko, 2.6, { male: true, pitch: 0.5, rate: 0.8 }); setTimeout(() => { if (G.sec === 'field') bsay('Told ya. Just a regular cube.', 2.2); }, 2300); }
       return;
     }
     if (g.st === 'down') return;
+    if (!g.fp && g.hp <= HC.GEN_HP * FP.AT) startFP(g);
+    if (g.fp) { stepFP(g, dt); return; }
     const ph = genPhaseOf(g.hp);
     if (ph !== g.phase) {
       g.phase = ph; g.shieldT = 4.2; Audio.play('laserOn'); G.shake = 0.5;
-      say('GENERAL CROW:', ph === 2 ? LINES.p2 : LINES.p3, 2.4, { male: true, pitch: 0.55, rate: 1 }, '#ff5a6a');
+      gsay(ph === 2 ? LINES.p2 : LINES.p3, 2.4, { male: true, pitch: 0.55, rate: 1 });
       HUD.sys(ph === 2 ? 'GENERAL CROW — SHIELD ONLINE' : 'GENERAL CROW — OVERDRIVE');
     }
     g.shieldT = Math.max(0, g.shieldT - dt);
@@ -5215,8 +5762,9 @@ const Hangar = (() => {
   }
   function hurtGeneral(n, how) {
     const g = E.gen; if (g.st === 'ko' || g.st === 'down') return;
-    if (g.shieldT > 0) { burst(W3(g.x, g.y, g.z, _w), 0x6ff6ff, 6, 5, 0.3); Audio.play('tick'); return; }
-    g.hp -= n; g.flash = 0.12; G.bulletHits++;
+    if (g.shieldT > 0) { if (how === 'ult') n *= 0.5; else { burst(W3(g.x, g.y, g.z, _w), 0x6ff6ff, 6, 5, 0.3); Audio.play('tick'); return; } }   // v4.10 OVERDRIVE pierces the shield at half damage
+    if (g.fp && g.fp.st !== 'tired') n *= 0.25;   // full power: only scratches until he is EXHAUSTED
+    g.hp -= n; g.flash = 0.12; G.bulletHits++; if (how !== 'ult') Ult.gain(Ult.U.HIT_GEN);
     if (Math.random() < 0.25) Audio.play('crowSquawk');
     if (g.hp <= 0) { g.st = 'ko'; g.vy = 6; G.crowsDowned++; E.kills++; Audio.play('crowSquawk'); Audio.play('explode'); G.shake = 0.8; S.tele.visible = false; S.shield.visible = false; HUD.sys('GENERAL CROW DOWN!'); Tut.flush(); Tut.show('GENERAL DOWN! Now the soldiers are coming — beat them all!', 'warn', 3.5); E.koT = 0; clearShots(); }
   }
@@ -5246,12 +5794,22 @@ const Hangar = (() => {
       const dx = tx - s.x, dy = ty - s.y, dz = tz - s.z, dl = Math.hypot(dx, dy, dz) || 1, v = Math.min(sp, dl * 2.2), k = 1 - Math.exp(-2.6 * dt);
       s.vx = lerp(s.vx, dx / dl * v, k); s.vy = lerp(s.vy, dy / dl * v, k); s.vz = lerp(s.vz, dz / dl * v, k);
       s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      s.x = clamp(s.x, -AX + 2, AX - 2); s.z = clamp(s.z, 2, AZ1 - 2); s.y = clamp(s.y, 1.6, AH - 2);   // v4.10 fix: soldiers stayed under the floor / outside the walls when orbiting a low or wall-hugging bird
       if (P.dashT > 0 && s.st === 'attack' && Math.hypot(P.fx - s.x, P.fy - s.y, P.fz - s.z) < 3) killSoldier(s, 'dash');
     }
   }
+  function ultTargets(R) {   // v4.10 ultimates: soldiers + the General (damage, never a one-shot)
+    const out = [];
+    const add = (o, gen) => { const d = Math.hypot(o.x - P.fx, o.y - P.fy, o.z - P.fz); if (d > R) return;
+      out.push({ d, gen, w: () => W3(o.x, o.y, o.z, new THREE.Vector3()), alive: () => gen ? o.st !== 'ko' && o.st !== 'down' : o.st === 'watch' || o.st === 'attack',
+        kill: (how, dmg) => { if (gen) { hurtGeneral(dmg || 8, 'ult'); if (o.st !== 'ko' && !o.fp) { o.st = 'idle'; o.chargeT = Math.max(o.chargeT || 0, 2.5); } } else { G.ultKills = (G.ultKills || 0) + 1; killSoldier(o, 'ult'); } } }); };
+    if (E.phase === 'boss' && E.gen && E.gen.st !== 'ko' && E.gen.st !== 'down' && !E.cine) add(E.gen, true);
+    if (E.phase === 'soldiers' || E.phase === 'boss') for (const s of S.sold) if (s.st === 'attack' || (s.st === 'watch' && E.phase === 'soldiers')) add(s, false);
+    return out;
+  }
   function killSoldier(s, how) {
     if (s.st === 'fall' || s.st === 'gone') return;
-    s.st = 'fall'; s.vy = 4; G.crowsDowned++; E.kills++;
+    s.st = 'fall'; s.vy = 4; G.crowsDowned++; E.kills++; if (how !== 'ult') Ult.gain(Ult.U.HIT_KILL);
     const w = W3(s.x, s.y, s.z, new THREE.Vector3()); burst(w, 0x222222, 40, 9, 0.8); burst(w, 0xff8a00, 30, 10, 0.6);
     Audio.play('crowSquawk'); Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90); G.shake = Math.max(G.shake, 0.4);
     const n = S.sold.filter(o => o.st !== 'fall' && o.st !== 'gone').length;
@@ -5344,6 +5902,19 @@ const Hangar = (() => {
     }
     // chase cam (field rocket flight / run)
     const sx = Math.sin(P.hd), sz = Math.cos(P.hd), back = G.sec === 'run' ? 8.5 : 10;
+    const gfp = G.sec === 'field' && E.phase === 'boss' && E.gen && E.gen.fp && E.gen.st === 'fp';
+    if (gfp) {   // v4.10 vertical battle: low chase cam that tilts up toward the General
+      const g = E.gen; E.fpCam = Math.min(1, (E.fpCam || 0) + dt * 0.8);
+      // lock-on framing: camera behind the bird on the General->bird line, slightly low, looking up between them (both stay in frame)
+      let ux = P.fx - g.x, uz = P.fz - g.z; const ul = Math.hypot(ux, uz); if (ul < 3) { ux = -sx; uz = -sz; } else { ux /= ul; uz /= ul; }
+      const bx = lerp(-sx, ux, E.fpCam), bz = lerp(-sz, uz, E.fpCam), bl = Math.hypot(bx, bz) || 1;
+      const cx = clamp(P.fx + bx / bl * 13, -AX + 1, AX - 1), cz = clamp(P.fz + bz / bl * 13, 1, AZ1 - 1), cy = clamp(P.fy + 1.5, 1, AH - 1);
+      W3(cx, cy, cz, _w); const lk = W3(P.fx, P.fy + 1, P.fz, _v); lk.lerp(W3(g.x, g.y, g.z, new THREE.Vector3()), 0.5 * E.fpCam);
+      camPos.lerp(_w, 1 - Math.exp(-7 * dt)); camLook.lerp(lk, 1 - Math.exp(-6 * dt)); camUp.lerp(Free.U, 1 - Math.exp(-5 * dt)).normalize();
+      camera.position.copy(camPos); camera.up.copy(camUp);
+      if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 1.5); camera.position.x += rand(-1, 1) * G.shake * 0.4; camera.position.y += rand(-1, 1) * G.shake * 0.4; }
+      camera.lookAt(camLook); setFov(dt, 80); return true;
+    }
     let cx = P.fx - sx * back, cy = P.fy + 3.0, cz = P.fz - sz * back;
     if (G.sec === 'run') { cx = clamp(P.fx * 0.7, -TW + 1, TW - 1); cy = clamp(P.fy + 2.4, 1.5, TH - 1); }
     else { cx = clamp(cx, -AX + 1, AX - 1); cz = clamp(cz, 1, AZ1 - 1); cy = clamp(cy, 1, AH - 1); }
@@ -5376,7 +5947,8 @@ const Hangar = (() => {
       if (S.gen.cape) S.gen.cape.rotation.x = 0.25 + Math.sin(G.time * 5) * 0.15;
       S.tele.visible = g.st === 'tele';
       if (S.tele.visible) { const a = W3(g.x, g.y, g.z, new THREE.Vector3()), b = W3(g.lock.x, g.lock.y, g.lock.z, _w); S.tele.position.copy(a).add(b).multiplyScalar(0.5); S.tele.lookAt(b); S.tele.scale.set(1, 1, a.distanceTo(b)); S.tele.material.opacity = 0.4 + Math.sin(G.time * 30) * 0.3; }
-      S.shield.visible = g.shieldT > 0 && g.st !== 'ko' && g.st !== 'down';
+      const fpAura = g.fp && g.st === 'fp' && g.fp.st !== 'tired';
+      S.shield.visible = (g.shieldT > 0 || fpAura) && g.st !== 'ko' && g.st !== 'down'; S.shield.material.color.setHex(fpAura ? 0xff4050 : 0x6ff6ff);
       if (S.shield.visible) { W3(g.x, g.y, g.z, S.shield.position); S.shield.material.opacity = 0.18 + Math.sin(G.time * 12) * 0.06; }
     }
     for (const s of S.sold) { if (s.st === 'gone') continue; placeCrow(s.m, s.x, s.y, s.z, s.yaw, s.st === 'fall' ? s.t * 6 : 0); s.m.group.visible = !(s.flash > 0 && Math.floor(G.time * 30) % 2); }
@@ -5386,6 +5958,7 @@ const Hangar = (() => {
       placeCrow(fl.crow, fl.x, fl.cy + 0.9, fl.z, Math.atan2(P.fx - fl.x, P.fz - fl.z), fl.st === 'fall' ? E.t * 9 : wob);
       if (!E.mounted) { W3(fl.dx, fl.dy, fl.dz, fl.drone.position); fl.drone.quaternion.copy(Free.Q); _q2.setFromAxisAngle(_z, fl.st === 'fall' && !fl.land ? E.t * 4 : wob * 0.5); fl.drone.quaternion.multiply(_q2); if (!fl.land) fl.rotors.forEach(r => r.rotation.y += dt * 25); }
     }
+    updateFP();
     if (S.ring.visible) { S.ringWall.material.map.offset.x += dt * 0.08; S.ringWall.material.opacity = E.phase === 'boss' ? 0.16 + Math.sin(G.time * 4) * 0.04 : Math.max(0, S.ringWall.material.opacity - dt * 0.2); }
     if (E.phase === 'open' && S.door.position.y < TH * 1.6) S.door.position.y += dt * 9;
   }
@@ -5413,7 +5986,7 @@ const Hangar = (() => {
     if (E.phase === 'soldiers') for (const s of S.sold) if (s.st === 'attack' || s.st === 'watch') cand.push(s);
     for (const c of cand) {
       const dx = c.x - P.fx, dz = c.z - P.fz, d = Math.hypot(dx, c.y - P.fy, dz); if (d > 90) continue;
-      const da = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - h), Math.cos(Math.atan2(dx, dz) - h))); if (da > 0.6) continue;
+      const da = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - h), Math.cos(Math.atan2(dx, dz) - h))); if (da > 0.6 && !(c === E.gen && c.fp && Math.hypot(dx, dz) < 30)) continue;
       if (d < bd) { bd = d; best = c; }
     }
     if (!best) return null;
@@ -5471,6 +6044,12 @@ const Hangar = (() => {
       const g = E.gen;
       if (g.st === 'ko' || g.st === 'down') return;
       const toG = Math.atan2(g.x - P.fx, g.z - P.fz), dG = Math.hypot(g.x - P.fx, g.z - P.fz);
+      if (g.fp && g.st === 'fp') {   // full-power: dodge the red circles, stay under him, keep shooting
+        let dw = null, dd = 1e9; for (const w of g.fp.warns) { if (w.fired && w.t > fpWarnT() + 0.25) continue; const d = Math.hypot(P.fx - w.x, P.fz - w.z); if (d < FP.R + 7 && d < dd) { dd = d; dw = w; } }
+        if (dw) { const ax = P.fx - dw.x, az = P.fz - dw.z, al = Math.hypot(ax, az) || 1; let tx = P.fx + ax / al * 25, tz = P.fz + az / al * 25; const cd = Math.hypot(tx - C.x, tz - C.z); if (cd > RING_R - 8) { tx = C.x + (tx - C.x) * 0.6; tz = C.z + (tz - C.z) * 0.6; } steer(tx, 26, tz); input.boost = true; }
+        else { const r = g.fp.st === 'tired' ? 8 : 14; steer(g.x - Math.sin(toG + 1.2) * r, g.fp.st === 'tired' ? Math.min(FP.PMAX, g.y - 7) : 28, g.z - Math.cos(toG + 1.2) * r); input.boost = false; }
+        input.fire = true; return;
+      }
       // keep ~24 from the general, circle him (dodges volleys + charges), stay inside the ring
       E.orb = (E.orb || 0) + 0.012;
       let tx = g.x - Math.sin(toG + 0.9) * 24, tz = g.z - Math.cos(toG + 0.9) * 24;
@@ -5512,7 +6091,7 @@ const Hangar = (() => {
       if (!E.mounted) { E.mounted = true; giveMachine(); } if (S.faller) { scene.remove(S.faller.crow.group); scene.remove(S.faller.drone); S.faller.gone = true; }
       lockdown(); startRun();
     } else if (what === 'sky') {
-      show(false); fogField(false); $('redTint').classList.remove('on'); Audio.sirenOff(); giveMachine();
+      hudOff(); show(false); fogField(false); $('redTint').classList.remove('on'); Audio.sirenOff(); giveMachine();
       const F = Free.F; F.broken = true; F.glass.visible = false; F.beam.visible = true;
       Object.assign(P, { fx: 0, fy: Free.RH + 6, fz: Free.SKY.z, hd: 0, vy: 6 }); setPhase('done'); Free.enterSky();
     }
@@ -5528,9 +6107,196 @@ const Hangar = (() => {
     if (G.sec === 'run') return 0.84 + 0.07 * clamp(E.u / RUN_L, 0, 1);
     return 0.91;
   }
-  return { build, enter, reset, step, update, camera: cam, auto, aimTarget, bulletHit, hbTarget, headbutt, respawn, skipTo, zoneIdx, progress, hudOff, cine: () => !!E.cine && (G.sec === 'field' || G.sec === 'breakout'),
+  return { ultTargets, killSoldier, hurtGeneral, clearShots, build, enter, reset, step, update, camera: cam, auto, aimTarget, bulletHit, hbTarget, headbutt, respawn, skipTo, zoneIdx, progress, hudOff, cine: () => !!E.cine && (G.sec === 'field' || G.sec === 'breakout'),
     track() { return G.sec === 'run' || G.sec === 'breakout' || (G.sec === 'field' && E.lock) ? 'rush' : 'hangar'; },
     get E() { return E; }, S, OBS, HC, GX, C, RUN_L, LINES };
+})();
+
+/* =====================================================================
+   v4.10 ULTIMATES
+   BIRD (no machine)   : FEATHER FURY  (Q / mobile ULT)   ~20 s charge. The bird zips around and smacks EVERY crow in the room.
+   FLATCRAFT (yellow)  : SHOCKWAVE     (Q / mobile ULT 1) ~20 s charge. Energy blast around the craft, knocks out all crows nearby.
+                         LOCK-ON BEAM  (E / mobile ULT 2) ~25 s charge. Beams lock onto every nearby target, follow them and kill them.
+   The General takes solid damage from craft ultimates but is never one-shot. Meters also fill faster from hits / takedowns.
+   Also: the flatcraft DASH is now a fast vertical LOOP (fire keeps working during it); the bird dash gets the same flip visual.
+   ===================================================================== */
+const Ult = (() => {
+  const U = { BIRD_T: 20, Q_T: 20, E_T: 25, BIRD_R: 28, BIRD_MAX: 10, SHOCK_R: 40, BEAM_R: 90, BEAM_MAX: 8, GEN_SHOCK: 9, GEN_BEAM: 11, LOCK_T: 0.45, BEAM_T: 0.8,
+    HIT_GEN: 2, HIT_KILL: 8, LOOP_T: 0.7, LOOP_R: 3.4 };
+  const S = { zip: null, shock: null, beam: null, loopT: -1, loopPrev: 0, readyMsg: '' };
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(0, 1.3, 0), _Y = new THREE.Vector3(0, 1, 0);
+  const add = m => { m.frustumCulled = false; scene.add(m); return m; };
+  const zipMat = new THREE.LineBasicMaterial({ color: 0xffe24a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x9ff8ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const shellMat = new THREE.MeshBasicMaterial({ color: 0x5fe8ff, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true); beamGeo.translate(0, 0.5, 0);
+  const lockMat = new THREE.MeshBasicMaterial({ color: 0xff3050, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false });
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xffc040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  let ring = null, shell = null; const beams = [];
+
+  const craft = () => P.machineT > 0 && G.free;
+  function blocked() {
+    if (G.state !== 'playing' || P.dead || G.sec === 'pixel' || G.sec === 'breakout') return true;
+    if ((G.sec === 'field' || G.sec === 'run') && Hangar.cine()) return true;
+    if (G.sec === 'sky' && (Sky.cine() || Sky.lockedOut())) return true;
+    if (G.sec === 'escape' && Transport.talking) return true;
+    return false;
+  }
+  // ---- targets in the current zone: {x,y,z (zone coords), w (world), gen, kill(how, dmg)}
+  function targets(R) {
+    const out = [];
+    if (!G.free) {   // corridor crows (s, x, y)
+      for (const cr of crows) if (cr.alive && cr.state !== 'hidden' && cr.mesh.group.visible) {
+        const d = Math.hypot(cr.s - P.s, cr.x - P.x, cr.y - P.y); if (d > R) continue;
+        out.push({ d, w: () => toWorld(cr.s, cr.x, cr.y, new THREE.Vector3()), alive: () => cr.alive, kill: () => { G.ultKills = (G.ultKills || 0) + 1; cr.hp = 0; killCrow(cr, 'ult'); } });
+      }
+    } else if (G.sec === 'field') out.push(...Hangar.ultTargets(R));
+    else if (G.sec === 'sky') out.push(...Sky.ultTargets(R));
+    return out.sort((a, b) => a.d - b.d);
+  }
+  const meterOf = k => P['ult' + k] || 0;
+  function gain(n) { if (craft()) { P.ultQ = Math.min(100, meterOf('Q') + n); P.ultE = Math.min(100, meterOf('E') + n); } else P.ultB = Math.min(100, meterOf('B') + n); }
+  function bubble(t) { Bubbles.say({ who: 'bird', id: 'bird', name: 'BIRD', text: t, dur: 1.3, anchor: out => birdW(out).add(_up) }); }
+  function flash(col, o = 0.6) { const f = $('whiteFlash'); f.style.background = col; f.style.transition = 'opacity .45s'; f.style.opacity = o; setTimeout(() => { f.style.opacity = 0; }, 80); setTimeout(() => { f.style.background = ''; f.style.transition = ''; }, 650); }
+  const busy = () => !!(S.zip || S.shock || S.beam);
+
+  // ---- BIRD: FEATHER FURY (zip around, hit every crow nearby at once)
+  function fireBird() {
+    const tg = targets(U.BIRD_R).slice(0, U.BIRD_MAX);
+    const start = birdW(new THREE.Vector3()), pts = [start.clone()];
+    if (tg.length) for (const t of tg) pts.push(t.w()); else for (let i = 1; i <= 4; i++) pts.push(start.clone().add(_a.set(Math.cos(i * 1.57) * 4, 1.5, Math.sin(i * 1.57) * 4)));
+    pts.push(start.clone());
+    const dur = clamp(0.25 + 0.1 * pts.length, 0.55, 1.05);
+    const geo = new THREE.BufferGeometry().setFromPoints(pts); geo.setDrawRange(0, 1);
+    S.zip = { t: 0, dur, pts, tg, hit: 0, line: add(new THREE.Line(geo, zipMat)) };
+    P.invuln = Math.max(P.invuln, dur + 0.25); P.ultB = 0; BB.ultLog.push({ k: 'bird', n: tg.length, sec: G.sec, t: +G.time.toFixed(2) });
+    Audio.play('dash'); Audio.play('birdSquawk'); flash('#fff2a8', 0.45); G.shake = Math.max(G.shake, 0.6); bubble(tg.length ? 'FEATHER FURY!' : 'FEATHER FURY! ...nobody?');
+    HUD.sys(`ULTIMATE · FEATHER FURY${tg.length ? ' — ' + tg.length + ' CROW' + (tg.length > 1 ? 'S' : '') : ''}`);
+  }
+  function stepZip(dt) {
+    const z = S.zip; z.t += dt; const k = Math.min(1, z.t / z.dur), n = z.pts.length - 1, f = k * n;
+    while (z.hit < z.tg.length && f >= z.hit + 1) { const t = z.tg[z.hit++]; if (t.alive()) { t.kill('ult'); burst(z.pts[z.hit], 0xffe24a, 26, 10, 0.45); Audio.play('headbutt'); } }
+    z.line.geometry.setDrawRange(0, Math.min(z.pts.length, Math.floor(f) + 2));
+    if (k >= 1) { z.end = (z.end || 0) + dt; zipMat.opacity = 0.95 * (1 - z.end / 0.3); if (z.end > 0.3) { scene.remove(z.line); z.line.geometry.dispose(); zipMat.opacity = 0.95; S.zip = null; } }
+  }
+  // visual override (called from updateVisuals): the bird streaks along the zip path, spinning
+  function visual(g) {
+    const z = S.zip; if (!z || z.t >= z.dur) return;
+    const n = z.pts.length - 1, f = Math.min(n - 1e-4, z.t / z.dur * n), i = Math.floor(f), u = f - i;
+    g.position.copy(z.pts[i]).lerp(z.pts[i + 1], u * u * (3 - 2 * u));
+    _a.subVectors(z.pts[i + 1], z.pts[i]); if (_a.lengthSq() > 1e-4) { g.lookAt(_b.copy(g.position).sub(_a)); }
+    g.rotateZ(z.t * 40); g.visible = true;
+    if (Math.random() < 0.8) burst(g.position, Math.random() < 0.5 ? 0xffe24a : 0xffffff, 2, 2, 0.3);
+  }
+
+  // ---- FLATCRAFT: SHOCKWAVE
+  function fireShock() {
+    const tg = targets(U.SHOCK_R); P.ultQ = 0;
+    for (const t of tg) t.kill('ult', U.GEN_SHOCK);
+    if (G.sec === 'field') Hangar.clearShots(); if (G.sec === 'sky') Sky.clearShots();
+    if (!ring) { ring = add(new THREE.Mesh(new THREE.TorusGeometry(1, 0.18, 8, 56), ringMat)); shell = add(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), shellMat)); }
+    S.shock = { t: 0, at: birdW(new THREE.Vector3()) };
+    BB.ultLog.push({ k: 'shock', n: tg.length, sec: G.sec, t: +G.time.toFixed(2) });
+    Audio.play('explode'); Audio.play('machineOn'); flash('#bff8ff', 0.7); G.shake = Math.max(G.shake, 1.1); bubble('SHOCKWAVE!');
+    HUD.sys(`ULTIMATE · SHOCKWAVE${tg.length ? ' — ' + tg.length + ' HIT' : ''}`);
+  }
+  function stepShock(dt) {
+    const s = S.shock; s.t += dt; const k = s.t / 0.6;
+    if (k >= 1) { ring.visible = shell.visible = false; S.shock = null; return; }
+    ring.visible = shell.visible = true; ring.position.copy(s.at); shell.position.copy(s.at);
+    ring.quaternion.setFromUnitVectors(_a.set(0, 0, 1), Free.U); ring.scale.setScalar(1 + k * U.SHOCK_R); shell.scale.setScalar(1 + k * U.SHOCK_R * 0.9);
+    ringMat.opacity = 0.9 * (1 - k); shellMat.opacity = 0.18 * (1 - k) * (1 - k);
+  }
+  // ---- FLATCRAFT: LOCK-ON BEAM
+  function fireBeam() {
+    const tg = targets(U.BEAM_R).slice(0, U.BEAM_MAX); P.ultE = 0;
+    for (const t of tg) { const m = beams.find(b => !b.visible) || (beams.push(add(new THREE.Mesh(beamGeo, lockMat))), beams[beams.length - 1]); m.visible = true; t.m = m; }
+    S.beam = { t: 0, tg, done: false };
+    BB.ultLog.push({ k: 'beam', n: tg.length, sec: G.sec, t: +G.time.toFixed(2) });
+    Audio.play('laserOn'); Audio.play('servo'); flash('#ffd9a0', 0.35); bubble(tg.length ? 'LOCK ON!' : 'LOCK ON! ...no targets.');
+    HUD.sys(`ULTIMATE · LOCK-ON BEAM — ${tg.length} TARGET${tg.length === 1 ? '' : 'S'}`);
+  }
+  function stepBeam(dt) {
+    const b = S.beam; b.t += dt;
+    const from = birdW(_a);
+    if (!b.done && b.t >= U.LOCK_T) { b.done = true; Audio.play('laser'); G.shake = Math.max(G.shake, 0.7); for (const t of b.tg) if (t.alive()) { const w = t.w(); burst(w, 0xfff4b0, 30, 10, 0.5); t.kill('ult', U.GEN_BEAM); } }
+    for (const t of b.tg) {
+      const m = t.m; if (!m) continue;
+      const w = t.lastW = (t.alive() || !t.lastW) ? t.w() : t.lastW;
+      _b.subVectors(w, from); const L0 = _b.length(); _b.normalize(); const L = Math.max(0.1, L0 - 2.2);
+      m.position.copy(from).addScaledVector(_b, 2.2); m.quaternion.setFromUnitVectors(_Y, _b);
+      const th = b.done ? 0.22 * (1 - (b.t - U.LOCK_T) / (U.BEAM_T - U.LOCK_T)) + 0.05 : 0.04 + 0.025 * Math.sin(b.t * 60);
+      m.scale.set(th, L, th); m.material = b.done ? beamMat : lockMat;
+    }
+    if (b.t >= U.BEAM_T) { for (const t of b.tg) if (t.m) t.m.visible = false; S.beam = null; }
+  }
+
+  // ---- flatcraft DASH = vertical loop (returns true while looping; sets P.vy and the pitch visual)
+  function loop(dt) {
+    if (P.dashT > 0 && S.loopPrev <= 0 && S.loopT < 0) { S.loopT = 0; G.loops = (G.loops || 0) + 1; Audio.play('servo'); }
+    S.loopPrev = P.dashT;
+    if (S.loopT < 0) { P.loopA = 0; return false; }
+    S.loopT += dt; const k = S.loopT / U.LOOP_T;
+    if (k >= 1) { S.loopT = -1; P.loopA = 0; P.vy = 0; return false; }
+    const w = Math.PI * 2 / U.LOOP_T; P.vy = U.LOOP_R * w * Math.sin(w * S.loopT); P.loopA = -Math.PI * 2 * k;
+    return true;
+  }
+
+  // ---- per-step: charge, input, autopilot, effects
+  function ready(k) { return meterOf(k) >= 100; }
+  function step(dt) {
+    const off = blocked(), cr = craft();
+    if (!off && !busy()) {
+      if (cr) { P.ultQ = Math.min(100, meterOf('Q') + 100 / U.Q_T * dt); P.ultE = Math.min(100, meterOf('E') + 100 / U.E_T * dt); }
+      else P.ultB = Math.min(100, meterOf('B') + 100 / U.BIRD_T * dt);
+    }
+    if (DEBUG.autoplay && !off && !busy()) auto(cr);
+    if (input.ult || input.ult2) {
+      const k = cr ? (input.ult ? 'Q' : 'E') : (input.ult ? 'B' : null);
+      if (k && !off && !busy() && ready(k)) { if (k === 'B') fireBird(); else if (k === 'Q') fireShock(); else fireBeam(); }
+      else if (k) Audio.play('deny');
+      input.ult = input.ult2 = false;
+    }
+    if (S.zip) stepZip(dt);
+    if (S.shock) stepShock(dt);
+    if (S.beam) stepBeam(dt);
+    if (P.dashT <= 0 && S.loopT < 0 && !cr) P.loopA = 0;
+    // "ready" toast once per charge
+    const msg = off ? '' : cr ? (ready('Q') ? 'Q' : '') + (ready('E') ? 'E' : '') : ready('B') ? 'B' : '';
+    if (msg && msg !== S.readyMsg) { const m = G.mode === 'mobile'; HUD.sys(cr ? (msg.includes('Q') && !S.readyMsg.includes('Q') ? (m ? 'SHOCKWAVE READY — TAP ULT 1' : 'SHOCKWAVE READY — PRESS Q') : (m ? 'LOCK-ON BEAM READY — TAP ULT 2' : 'LOCK-ON BEAM READY — PRESS E')) : (m ? 'FEATHER FURY READY — TAP ULT' : 'FEATHER FURY READY — PRESS Q')); Audio.play('ready'); }
+    S.readyMsg = msg;
+  }
+  function auto(cr) {
+    if (cr) {
+      if (ready('Q')) { const t = targets(U.SHOCK_R); if (t.length >= 3 || t.some(x => x.gen) || (t.length && Sky.defending())) input.ult = true; }
+      if (!input.ult && ready('E')) { const t = targets(U.BEAM_R); if (t.length >= 2 || t.some(x => x.gen)) input.ult2 = true; }
+    } else if (ready('B')) { const t = targets(U.BIRD_R); if (t.length >= 2) input.ult = true; }
+  }
+  // ---- HUD (bottom bar meters + mobile buttons)
+  let hudKey = '';
+  function hud() {
+    const show = G.state === 'playing' && G.sec !== 'pixel' && !blocked(), cr = craft();
+    const a = cr ? meterOf('Q') : meterOf('B'), b = meterOf('E');
+    const key = [show, cr, a | 0, b | 0, G.mode].join('|'); if (key === hudKey) return; hudKey = key;
+    const g1 = $('ultGrp'), g2 = $('ult2Grp'), m = G.mode === 'mobile';
+    g1.classList.toggle('on', show); g2.classList.toggle('on', show && cr);
+    $('ultLbl').textContent = cr ? (m ? 'SHOCK' : 'SHOCK Q') : (m ? 'ULT' : 'ULT Q'); $('ult2Lbl').textContent = m ? 'BEAM' : 'BEAM E';
+    $('ultFill').style.width = a.toFixed(0) + '%'; $('ult2Fill').style.width = b.toFixed(0) + '%';
+    g1.classList.toggle('ready', a >= 100); g2.classList.toggle('ready', b >= 100);
+    const t1 = $('tpUlt'), t2 = $('tpUlt2');
+    t1.classList.toggle('on', show && m); t2.classList.toggle('on', show && m && cr);
+    t1.classList.toggle('ready', a >= 100); t2.classList.toggle('ready', b >= 100);
+    t1.style.setProperty('--p', a.toFixed(0) + '%'); t2.style.setProperty('--p', b.toFixed(0) + '%');
+    t1.querySelector('span').textContent = cr ? 'ULT 1' : 'ULT';
+  }
+  function reset() {
+    if (S.zip) { scene.remove(S.zip.line); S.zip = null; } S.shock = null; if (ring) ring.visible = shell.visible = false;
+    if (S.beam) { for (const t of S.beam.tg) if (t.m) t.m.visible = false; S.beam = null; }
+    S.loopT = -1; P.loopA = 0; zipMat.opacity = 0.95;
+  }
+  BB.ultLog = [];
+  return { step, hud, reset, gain, visual, loop, targets, U, get busy() { return busy(); }, get zip() { return !!S.zip; },
+    fill() { P.ultB = P.ultQ = P.ultE = 100; } };
 })();
 
 /* =====================================================================
@@ -5562,6 +6328,7 @@ const CodeMode = (() => {
   function cpTo(s) { G.cpIdx = 0; while (G.cpIdx + 1 < CFG.CHECKPOINTS.length && s >= CFG.CHECKPOINTS[G.cpIdx + 1]) G.cpIdx++; }
   function skip() {   // jump to the start of the next zone
     const from = zone(), to = from + 1;
+    Bubbles.reset(); Transport.talking = false;
     input.flap = input.dash = input.fire = input.headbutt = false; clearShots(); clearSwarm(); Tut.flush();
     Object.assign(P, { health: Math.max(P.health, ST.maxHealth * 0.6), invuln: 1.5, dashT: 0, knock: 0, dead: false });
     if (to === 1) { killCrowsBefore(CFG.CHAMBER.s0); BB.jump(CFG.CHAMBER.s0 + 4, 0, 6); cpTo(P.s); }
