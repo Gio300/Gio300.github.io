@@ -557,6 +557,22 @@
   body.mobile #tpUlt.on,body.mobile #tpUlt2.on{display:flex}
   body.mobile #tpUlt.ready,body.mobile #tpUlt2.ready{opacity:1;color:#3a2a00;border-color:#fff3a0;background:radial-gradient(circle at 35% 30%,#fff6c2,#ffd21a 60%,#e89a00);animation:ultBtn .8s ease-in-out infinite}
   @keyframes ultBtn{50%{box-shadow:0 0 22px #ffe24a,0 0 0 3px rgba(255,226,74,.55)}}
+  /* v4.12 SUPER FORM: ring meter (stat bar) + ring around the mobile DASH button + golden glow while active */
+  #superGrp .sRing{position:relative;width:18px;height:18px;border-radius:50%;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle,#fff 52%,transparent 54%),conic-gradient(#ffb800 var(--sp,0%),rgba(120,130,145,.28) 0);margin-right:4px}
+  #superGrp .sRing svg{width:11px;height:11px;fill:#c98a00}
+  #superGrp.ready .sRing{background:radial-gradient(circle,#fff6c2 52%,transparent 54%),conic-gradient(#ffd21a 100%,#ffd21a 0);box-shadow:0 0 0 2px #fff3a0,0 0 12px #ffc400;animation:ultGlow .8s ease-in-out infinite}
+  #superGrp.ready .label{color:#b07a00 !important}
+  #superGrp.active .sRing{background:radial-gradient(circle,#fff2a0 52%,transparent 54%),conic-gradient(#ff7a00 var(--sp,0%),rgba(255,200,0,.3) 0);box-shadow:0 0 14px #ffb800}
+  #superGrp.active .label{color:#d35400 !important}
+  body.mobile .tpb.dash::before{content:'';position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
+    background:conic-gradient(#ffb800 var(--sp,0%),rgba(120,130,145,.22) 0);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
+  body.mobile .tpb.dash.superReady{box-shadow:0 0 18px #ffc400,0 0 0 3px rgba(255,226,74,.6);animation:ultBtn .8s ease-in-out infinite}
+  body.mobile .tpb.dash.superReady::after{content:'HOLD = SUPER';position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);font:800 8px/1 "Inter",sans-serif;letter-spacing:.06em;color:#b07a00;white-space:nowrap}
+  body.mobile .tpb.dash.superOn{background:radial-gradient(circle at 35% 30%,#fff6c2,#ffd21a 60%,#ff9a00);color:#5a2a00}
+  body.superForm #view::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px rgba(255,200,40,.55);z-index:5;animation:supGlow .5s ease-in-out infinite}
+  @keyframes supGlow{50%{box-shadow:inset 0 0 90px rgba(255,170,0,.7)}}
   /* v4.11 LOCK-ON: reticle on the target + small mobile LOCK button (bottom-left of the action cluster, nothing else moves) */
   #lockRet{position:absolute;left:0;top:0;width:56px;height:56px;pointer-events:none;z-index:6;display:none;will-change:transform}
   #lockRet.on{display:block}
@@ -683,12 +699,13 @@
           <div class="kgI"><div class="kcs"><span class="kc">CTRL</span><span class="kc">ALT</span></div><b>HEADBUTT / FIRE</b></div>
           <div class="kgI"><div class="kcs"><span class="kc sq">Q</span><span class="kc sq">E</span></div><b>ULTIMATES</b></div>
           <div class="kgI"><div class="kcs"><span class="kc sq">Z</span></div><b>LOCK-ON</b></div>
+          <div class="kgI"><div class="kcs"><span class="kc sq">C</span></div><b>SUPER</b></div>
           <div class="kgI"><div class="kcs"><span class="kc sq">P</span></div><b>PAUSE</b></div>
         </div><div class="kgBar"><div id="kgFill"></div></div></div>
         <div id="controls">
           <b>SPACE</b> flap · <b>ARROWS / A D</b> steer · <b>W S</b> up/down<br>
           <b>SHIFT/X</b> dash · <b>E</b> headbutt (near crow)<br>
-          <b>F</b> fire (in mech) · <b>Z</b> lock-on (hold = auto) · <b>P</b> pause · <b>M</b> mute
+          <b>F</b> fire (in mech) · <b>Z</b> lock-on (hold = auto) · <b>C</b> super (ring full) · <b>P</b> pause · <b>M</b> mute
         </div>
         <!-- Bottom stat bar inside the screen -->
         <div id="bottomBar">
@@ -699,6 +716,7 @@
           <div class="grp" id="chargeGrp"><i data-ic="battery" class="hi ch"></i><span class="label">CHARGE</span><div class="bar" id="chargeBar"><div id="chargeFill"></div></div></div>
           <div class="grp" id="machineGrp"><i data-ic="mech" class="hi mc"></i><span class="label">MECH</span><div class="bar" id="machineBar"><div id="machineFill"></div></div></div>
           <div class="grp ultG" id="ultGrp"><i data-ic="bolt" class="hi ul"></i><span class="label" id="ultLbl">ULT</span><div class="bar"><div class="uf" id="ultFill"></div></div></div>
+          <div class="grp" id="superGrp"><span class="sRing" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M11 2L4 11h5l-1 7 7-9h-5z"/></svg></span><span class="label" id="superLbl">SUPER</span></div>
           <div class="grp ultG" id="ult2Grp"><i data-ic="fire" class="hi ul"></i><span class="label" id="ult2Lbl">BEAM</span><div class="bar"><div class="uf" id="ult2Fill"></div></div></div>
         </div>
       </div>
@@ -834,7 +852,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.11 (2026-11-30)';
+const VERSION = 'BirdBox3D v4.12 (2026-12-01)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -854,6 +872,7 @@ const KEYBINDINGS = {
   down:        ['ArrowDown', 'KeyS'],              // tilts down + dives faster
   ult:         ['KeyQ'],                           // v4.10 ULTIMATE: bird FEATHER FURY / flatcraft SHOCKWAVE
   ult2:        ['KeyE'],                           // v4.10 flatcraft LOCK-ON BEAM
+  super:       ['KeyC'],                           // v4.12 SUPER FORM (when the ring is full; holding DASH works too)
   lock:        ['KeyZ'],                           // v4.11 LOCK-ON: tap = next crow (nearest-first), hold = clear (back to AUTO)
   pause:       ['KeyP', 'Escape'],
   mute:        ['KeyM'],
@@ -1499,6 +1518,9 @@ const Audio = (() => {
     tick() { const t = ctx.currentTime; tone(sfxBus, 'square', 1700, t, 0.03, 0.04); },
     coin() { const t = ctx.currentTime; tone(sfxBus, 'square', 988, t, 0.08, 0.08); tone(sfxBus, 'square', 1319, t + 0.08, 0.3, 0.08); },
     buy() { const t = ctx.currentTime; [0, 4, 7, 12].forEach((n, i) => tone(sfxBus, 'square', mtof(76 + n), t + i * 0.06, 0.1, 0.07)); noise(sfxBus, t, 0.2, 0.1, 'highpass', 6000); },
+    superOn() { const t = ctx.currentTime; [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => tone(sfxBus, 'square', mtof(72 + n), t + i * 0.05, 0.14, 0.07)); noise(sfxBus, t, 0.5, 0.12, 'highpass', 5000); },
+    superDash() { const t = ctx.currentTime; noise(sfxBus, t, 0.3, 0.35, 'bandpass', 600, { to: 6000, q: 3 }); tone(sfxBus, 'sawtooth', 300, t, 0.25, 0.06, { slideTo: 1400 }); },
+    chime() { const t = ctx.currentTime; [0, 7, 12, 16].forEach((n, i) => tone(sfxBus, 'sine', mtof(84 + n), t + i * 0.11, 0.6, 0.07)); },
     ui() { const t = ctx.currentTime; tone(sfxBus, 'square', 880, t, 0.08, 0.07); tone(sfxBus, 'square', 1320, t + 0.06, 0.1, 0.07); },
     // ---- v4.6 creature voices (procedural): crow squawks when crows get hurt, bird squawks/chirps for the player
     crowSquawk() {   // harsh "CAW-aw"
@@ -3059,7 +3081,8 @@ function onKey(code) {
       if (is('headbutt')) { if (Bubbles.skippable) { Bubbles.skip(); P.hbBuf = 0; } else input.headbutt = true; }   // v4.10: skip bubbles right on the key press
       if (is('fire')) input.fire = true;
       if (is('ult')) input.ult = true;
-      if (is('lock')) input.lockTap = true;   // v4.11 LOCK-ON (latched so a quick tap is never missed)
+      if (is('lock')) input.lockTap = true;
+      if (is('super')) input.superKey = true;   // v4.12 SUPER FORM   // v4.11 LOCK-ON (latched so a quick tap is never missed)
       if (G.mode === 'mobile' ? code === 'BtnUlt2' : is('ult2')) input.ult2 = true;   // (on mobile E is the HEADBUTT touch code)
       if (is('pause')) setState('paused');
       break;
@@ -3109,7 +3132,7 @@ function startLevel() {
   Object.assign(G, { levelTime: 0, trigIdx: 0, shake: 0, hits: 0, crowsDowned: 0, turretsDowned: 0, dyingT: 0, completeT: 0, cpIdx: 0, alarm: 0, alarmBase: 0, hbTarget: null, mechsUsed: 0, shotsFired: 0, bulletHits: 0, headbutts: 0, tutDone: {} });
   clearMachineStuff(); resetObstacles(); resetVent(); Sections.reset();
   bird.group.visible = true; bird.group.scale.setScalar(1);
-  spawnCrows(); spawnMechs(); clearShots(); Bubbles.reset(); P.ultB = P.ultQ = P.ultE = 0; if (typeof Ult !== 'undefined') Ult.reset(); if (typeof Lock !== "undefined") Lock.reset(); HUD.reset(); BB.hitLog.length = 0; BB.tutLog.length = 0; BB.sysLog.length = 0;
+  spawnCrows(); spawnMechs(); clearShots(); Bubbles.reset(); P.ultB = P.ultQ = P.ultE = 0; if (typeof Ult !== 'undefined') Ult.reset(); if (typeof Lock !== "undefined") Lock.reset(); if (typeof Super !== "undefined") Super.reset(); HUD.reset(); BB.hitLog.length = 0; BB.tutLog.length = 0; BB.sysLog.length = 0;
   $('whiteFlash').style.transition = 'none'; $('whiteFlash').style.opacity = 0;
   snapCamera();
 }
@@ -3203,6 +3226,7 @@ function crowInView(fx, fy, fz, m = 1.06) { Free.world(fx, fy, fz, _ivV).project
 function crowFair(fx, fy, fz) { const ok = crowAhead(fx, fz, 0.6) && crowInView(fx, fy, fz); if (!ok) BB.fairBlocked = (BB.fairBlocked || 0) + 1; return ok; }
 function birdW(out = new THREE.Vector3()) { return G.free ? Free.world(P.fx, P.fy, P.fz, out) : toWorld(P.s, P.x, P.y, out); }
 function damage(amount, sound = 'hurt', setInvuln = true, color = 0xff3050) {
+  if (typeof Super !== 'undefined' && Super.on && !P.dead) { Super.blocked(); return; }   // v4.12 SUPER FORM: invincible
   if (DEBUG.god) amount = 0;
   if (P.machineT > 0) amount *= CFG.MACHINE_DAMAGE_MULT;   // riding a mech = armour
   BB.hitLog.push([Math.round(P.s), sound, amount]);
@@ -3307,7 +3331,7 @@ function step(dt) {
   // v4.10 text bubbles: advance / auto-clear; HEADBUTT (Ctrl/Alt, mobile HEADBUTT) clears skippable bubbles
   if (Bubbles.skippable && input.headbutt) { Bubbles.skip(); input.headbutt = false; P.hbBuf = 0; }
   Bubbles.update(dt);
-  Ult.step(dt); Ult.hud(); Lock.step(dt);   // v4.11 LOCK-ON   // v4.10 ULTIMATES: meters / activation / effects
+  Ult.step(dt); Ult.hud(); Lock.step(dt); Super.step(dt);   // v4.11 LOCK-ON   // v4.10 ULTIMATES: meters / activation / effects
   G.levelTime += dt;
   Audio.zone(zoneTrack());
   if (DEBUG.autoplay) autopilot(dt); else readKeyboard();
@@ -3355,7 +3379,8 @@ function stepCommon(dt) {
       P.flapStreak = G.time - (P.lastFlapT || -9) < 0.3 ? (P.flapStreak || 0) + 1 : 0; P.lastFlapT = G.time; if (P.flapStreak >= 3) Audio.play('birdChirp');   // flapping hard
     } else deny();
   }
-  if (input.dash && P.dashCd <= 0) {
+  if (input.dash && P.dashCd <= 0 && Super.dash()) { /* v4.12 super dash: free, very fast, far */ }
+  else if (input.dash && P.dashCd <= 0) {
     if (P.stamina >= CFG.DASH_COST) { P.stamina -= CFG.DASH_COST; P.stamRest = 0; P.dashT = CFG.DASH_TIME; P.dashCd = CFG.DASH_COOLDOWN; Audio.play('dash'); Audio.play('birdChirp'); G.dashes = (G.dashes || 0) + 1; }
     else deny();
   }
@@ -3386,7 +3411,7 @@ function corridorMove(dt) {
   if (P.vy < -maxFall) P.vy = lerp(P.vy, -maxFall, 1 - Math.exp(-8 * dt));
   P.vy = Math.min(P.vy, CFG.MAX_RISE);
 
-  let fwd = ST.speed + (P.dashT > 0 ? ST.dash : 0) + (P.lungeT > 0 ? 10 : 0);
+  let fwd = ST.speed + (P.dashT > 0 ? ST.dash : 0) + (P.lungeT > 0 ? 10 : 0) + Super.boost();
   fwd *= Transport.slow();   // v4.10: the bird eases up while the transport guards talk
   if (P.knock > 0) fwd *= 0.15;
   if (P.grounded) { fwd = 0; P.vx *= 0.5; P.vy = 0; }
@@ -3404,7 +3429,8 @@ function corridorMove(dt) {
   if (P.y < hs) {
     P.y = hs; P.vy = Math.max(P.vy, 0);
     // touching the floor = STUCK (not near the teleporter, whose suction holds you up)
-    if (!P.grounded && toTele > 35) {
+    if (!P.grounded && P.superT > 0) { P.vy = CFG.FLAP_IMPULSE; P.y = hs + 0.1; }   // v4.12 super form bounces off the floor
+    else if (!P.grounded && toTele > 35) {
       P.grounded = true; P.getUp = 0; P.stuckT = CFG.GROUND_TIME; P.dashT = 0;
       Audio.play('thump'); G.shake = Math.max(G.shake, 0.35); burst(toWorld(P.s, P.x, 0.1), 0xc9ced6, 22, 5, 0.6);
       HUD.stuck(true); Tut.event('grounded'); HUD.sys('FUGITIVE GROUNDED — CONTAINMENT DRONES INBOUND'); G.groundings = (G.groundings || 0) + 1;
@@ -4349,7 +4375,7 @@ const Free = (() => {
       P.vy -= CFG.GRAVITY * (P.grace > 0 ? 0.3 : 1) * dt;
       if (P.vy < -CFG.GLIDE_FALL) P.vy = lerp(P.vy, -CFG.GLIDE_FALL, 1 - Math.exp(-8 * dt));
       P.vy = Math.min(P.vy, CFG.MAX_RISE);
-      let fwd = P.fv + (P.dashT > 0 ? ST.dash : 0);
+      let fwd = P.fv + (P.dashT > 0 ? ST.dash : 0) + Super.boost();
       if (P.grounded) { fwd = 0; P.fv = 0; P.vy = 0; }
       P.fx += Math.sin(P.hd) * fwd * dt; P.fz += Math.cos(P.hd) * fwd * dt; P.fy += P.vy * dt;
     },
@@ -4369,7 +4395,8 @@ const Free = (() => {
       const floor = 0;
       if (P.fy < floor + hs) {
         P.fy = floor + hs; P.vy = Math.max(P.vy, 0);
-        if (!P.grounded) {
+        if (!P.grounded && P.superT > 0) { P.vy = CFG.FLAP_IMPULSE; P.fy = floor + hs + 0.1; }   // v4.12 super form bounces off the floor
+        else if (!P.grounded) {
           P.grounded = true; P.getUp = 0; P.stuckT = CFG.GROUND_TIME; P.dashT = 0;
           Audio.play('thump'); G.shake = Math.max(G.shake, 0.35); burst(birdW(), 0xc9ced6, 22, 5, 0.6);
           HUD.stuck(true); Tut.event('grounded'); HUD.sys('FUGITIVE GROUNDED — CONTAINMENT DRONES INBOUND'); G.groundings = (G.groundings || 0) + 1;
@@ -6348,10 +6375,12 @@ function craftFly(dt, o = {}) {
   const inv = Ult.loop(dt);
   P.vx = turn * 9;
   P.strafe = lerp(P.strafe || 0, lk ? turn * Lock.C.STRAFE : 0, 1 - Math.exp(-6 * dt));
-  P.fx += Math.sin(P.hd) * P.fv * dt + Math.cos(P.hd) * P.strafe * dt; P.fz += Math.cos(P.hd) * P.fv * dt - Math.sin(P.hd) * P.strafe * dt; P.fy += P.vy * dt;
+  const sb = typeof Super !== 'undefined' ? Super.boost() : 0;   // v4.12 super dash burst
+  P.fx += Math.sin(P.hd) * (P.fv + sb) * dt + Math.cos(P.hd) * P.strafe * dt; P.fz += Math.cos(P.hd) * (P.fv + sb) * dt - Math.sin(P.hd) * P.strafe * dt; P.fy += P.vy * dt;
   P.wingT = 0;
   return { boost, turn, idle, inv };
 }
+const SEC_TARGETS = {};   // v4.12: zone -> (R) => targets (same shape as Ult.targets entries)
 const Ult = (() => {
   const U = { BIRD_T: 20, Q_T: 20, E_T: 25, BIRD_R: 28, BIRD_MAX: 10, SHOCK_R: 40, BEAM_R: 90, BEAM_MAX: 8, GEN_SHOCK: 9, GEN_BEAM: 11, LOCK_T: 0.45, BEAM_T: 0.8,
     HIT_GEN: 2, HIT_KILL: 8, INV_T: 1.75, INV_IN: 0.3, INV_OUT: 0.32 };
@@ -6384,6 +6413,7 @@ const Ult = (() => {
       }
     } else if (G.sec === 'field') out.push(...Hangar.ultTargets(R));
     else if (G.sec === 'sky') out.push(...Sky.ultTargets(R));
+    else if (SEC_TARGETS[G.sec]) out.push(...SEC_TARGETS[G.sec](R));   // v4.12 extra zones (level 2 demo)
     return out.sort((a, b) => a.d - b.d);
   }
   const meterOf = k => P['ult' + k] || 0;
@@ -6529,7 +6559,7 @@ const Ult = (() => {
     S.loopT = -1; P.loopA = 0; P.invA = 0; zipMat.opacity = 0.95;
   }
   BB.ultLog = [];
-  return { step, hud, reset, gain, visual, loop, targets, U, get busy() { return busy(); }, get zip() { return !!S.zip; },
+  return { step, hud, reset, gain, visual, loop, targets, blocked, U, get busy() { return busy(); }, get zip() { return !!S.zip; },
     fill() { P.ultB = P.ultQ = P.ultE = 100; } };
 })();
 
@@ -6663,6 +6693,93 @@ const Lock = (() => {
   return { step, steer, aim, draw, reset, list, C, L, get target() { return L.t ? L.t.o : null; }, get mode() { return L.mode; } };
 })();
 BB.Lock = Lock;
+
+/* =====================================================================
+   v4.12 SUPER FORM (bird + machine, computer + phone)
+   A ring around DASH (mobile) / the SUPER ring in the stat bar (computer) fills over ~28 s (+ a little per takedown).
+   Full ring + C (computer) or HOLD DASH (both) = glowing SUPER state: 5 very fast, far dashes (free, no cooldown wait),
+   anything the dash rams gets knocked back / taken down, and the bird is invincible for the whole form (max 12 s).
+   ===================================================================== */
+const Super = (() => {
+  const C = { FILL: 28, DUR: 12, DASHES: 5, DASH_T: 0.5, BOOST: 62, HIT_R: 4.6, HOLD: 0.42, KILL_GAIN: 4 };
+  const S = { holdT: 0, hitSet: null, last: 0, fx: [] };
+  const _v = new THREE.Vector3(), _u = new THREE.Vector3();
+  const playing = () => G.state === 'playing' && !P.dead;
+  // ---- visuals: golden aura shell + spikes around the bird, sparks while dashing
+  const auraMat = new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xfff6c0, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide });
+  const aura = new THREE.Group();
+  aura.add(new THREE.Mesh(new THREE.SphereGeometry(1.45, 18, 12), coreMat));
+  for (let i = 0; i < 10; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.1, 5), auraMat); const a = i / 10 * Math.PI * 2; sp.position.set(Math.cos(a) * 1.25, Math.sin(a) * 1.25, 0); sp.rotation.z = a - Math.PI / 2; aura.add(sp); }
+  aura.visible = false; aura.frustumCulled = false; scene.add(aura);
+  function start() {
+    P.superM = 0; P.superT = C.DUR; P.superN = C.DASHES; P.invuln = Math.max(P.invuln, 0.2);
+    G.supers = (G.supers || 0) + 1; BB.superLog.push({ ev: 'on', sec: G.sec, mach: P.machineT > 0, t: +G.time.toFixed(2) });
+    Audio.play('superOn'); G.shake = Math.max(G.shake, 0.5); burst(birdW(), 0xffd23a, 70, 12, 0.9);
+    const f = $('whiteFlash'); if (f) { f.style.background = '#ffe680'; f.style.opacity = 0.55; setTimeout(() => { f.style.opacity = 0; f.style.background = ''; }, 120); }
+    HUD.sys && HUD.sys('SUPER FORM — 5 HYPER DASHES · INVINCIBLE');
+  }
+  function stop(why) { if (!(P.superT > 0)) return; P.superT = 0; P.superN = 0; P.superDash = 0; BB.superLog.push({ ev: 'off', why, t: +G.time.toFixed(2) }); }
+  /** stepCommon dash hook: returns true when the press was used as a super dash */
+  function dash() {
+    if (!(P.superT > 0) || !(P.superN > 0)) return false;
+    P.superN--; P.dashT = C.DASH_T; P.superDash = C.DASH_T; P.dashCd = 0.14; S.hitSet = new Set();
+    G.dashes = (G.dashes || 0) + 1; G.superDashes = (G.superDashes || 0) + 1; Audio.play('superDash'); Audio.play('birdChirp');
+    BB.superLog.push({ ev: 'dash', left: P.superN, t: +G.time.toFixed(2) });
+    if (P.superN <= 0) P.superT = Math.min(P.superT, C.DASH_T + 0.6);   // last dash: the form ends right after it
+    return true;
+  }
+  const boost = () => (P.superDash > 0 ? C.BOOST * (P.machineT > 0 && G.free ? 0.8 : 1) : 0);
+  function blocked() { if (G.time - S.last > 0.25) { S.last = G.time; burst(birdW(), 0xfff2a0, 18, 6, 0.4); Audio.play('tick'); BB.superBlocked = (BB.superBlocked || 0) + 1; } }
+  function hits() {   // ram everything in reach during a super dash (knockback + takedown, the General just takes a chunk)
+    let n = 0;
+    for (const t of Ult.targets(C.HIT_R)) {
+      const key = t.o || t; if (S.hitSet.has(key)) continue; S.hitSet.add(key);
+      t.kill('super', 5); n++;
+    }
+    if (n) { G.superHits = (G.superHits || 0) + n; G.shake = Math.max(G.shake, 0.6); Audio.play('headbutt'); BB.superLog.push({ ev: 'hit', n, t: +G.time.toFixed(2) }); }
+  }
+  function step(dt) {
+    P.superDash = Math.max(0, (P.superDash || 0) - dt);
+    const live = playing() && G.sec !== 'pixel' && !Ult.blocked();
+    if (P.superT > 0) {
+      P.superT -= dt; P.invuln = Math.max(P.invuln, 0.05);
+      if (P.superDash > 0 && S.hitSet) hits();
+      if (P.superT <= 0 || !playing()) stop('time');
+    } else if (live) P.superM = Math.min(100, (P.superM || 0) + dt * 100 / C.FILL);
+    // activation: C (computer) / hold DASH (both)
+    const hd = held('dash'); S.holdT = hd ? S.holdT + dt : 0;
+    const want = input.superKey || S.holdT >= C.HOLD; input.superKey = false;
+    if (want && live && !(P.superT > 0) && (P.superM || 0) >= 100) { start(); S.holdT = -99; }
+    if (!hd && S.holdT < 0) S.holdT = 0;
+  }
+  // ---- per frame: aura + HUD ring
+  let hk = '';
+  function draw(dt) {
+    const on = P.superT > 0 && G.state === 'playing' && !P.dead;
+    aura.visible = on;
+    if (on) {
+      birdW(aura.position); aura.quaternion.copy(camera.quaternion); aura.rotateZ(G.time * 3);
+      const k = 1 + Math.sin(G.time * 14) * 0.08 + (P.superDash > 0 ? 0.35 : 0); aura.scale.setScalar(k * (P.machineT > 0 && G.free ? 1.8 : 1));
+      auraMat.opacity = 0.35 + (P.superDash > 0 ? 0.35 : 0); coreMat.opacity = 0.18 + Math.sin(G.time * 10) * 0.06;
+      if (P.superDash > 0 && Math.random() < 0.7) burst(aura.position, Math.random() < 0.5 ? 0xffd23a : 0xffffff, 3, 4, 0.35);
+    }
+    const m = Math.round(P.superM || 0), ready = m >= 100 && !on;
+    const key = [m, ready, on, P.superN || 0, G.mode, G.state === 'playing'].join('|'); if (key === hk) return; hk = key;
+    const pct = on ? Math.round((P.superN || 0) / C.DASHES * 100) : m;
+    const grp = $('superGrp'); if (grp) {
+      grp.classList.toggle('ready', ready); grp.classList.toggle('active', on);
+      grp.style.setProperty('--sp', pct + '%');
+      $('superLbl').textContent = on ? 'SUPER ×' + (P.superN || 0) : G.mode === 'mobile' ? 'SUPER' : 'SUPER C';
+    }
+    const db = document.querySelector('.tpb.dash'); if (db) { db.style.setProperty('--sp', pct + '%'); db.classList.toggle('superReady', ready); db.classList.toggle('superOn', on); }
+    document.body.classList.toggle('superForm', on);
+  }
+  function reset() { P.superM = 0; stop('reset'); P.superT = 0; P.superN = 0; P.superDash = 0; aura.visible = false; }
+  BB.superLog = [];
+  return { step, dash, boost, blocked, draw, reset, C, get on() { return P.superT > 0; }, fill() { P.superM = 100; } };
+})();
+BB.Super = Super;
 
 /* =====================================================================
    11d. DEVELOPER CODE MODE (v4.7) — tiny corner toggle (or the ` key in COMPUTER mode) turns on "code listening":
@@ -6817,7 +6934,7 @@ function frame(now) {
   const invA = (P.machineT > 0 && G.free && G.state === 'playing') ? (P.invA || 0) : 0;
   const ct = camTouchApply(Math.min(0.1, dtReal));   // v4.10 mobile drag-orbit / pinch-zoom (temporary offset)
   if (invA) camera.rotateZ(invA);
-  Lock.draw();   // v4.11 lock reticle (projected with the final camera)
+  Lock.draw(); Super.draw(dtReal);   // v4.11 lock reticle (projected with the final camera)
   if (!(G.sec === 'pixel' && Pixel.covers())) renderer.render(scene, camera);
   if (invA) camera.rotateZ(-invA);
   if (ct) camTouchRestore();
