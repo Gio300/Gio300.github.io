@@ -593,11 +593,16 @@
   .lvTile.hideoutTile small{color:#7a6ac0!important}
 
   /* v4.15 hideout: sim / shop / scanner UI (white, small type, no emoji) */
-  #simHud{position:absolute;left:10px;top:44px;display:none;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
+  #hoHud.simOn .hoTop{display:none}
+  #simHud{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:none;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;pointer-events:none;max-width:calc(100% - 16px);z-index:8}
   #simHud.on{display:flex}
-  #simHud .simBar{width:180px;height:8px;background:rgba(255,255,255,.85);border:1px solid #dfe5ec;border-radius:999px;overflow:hidden;box-shadow:0 2px 8px rgba(40,60,90,.1)}
+  #simHud .simHpRow{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);color:#3a4656;border:1px solid #dfe5ec;border-radius:999px;padding:4px 10px 4px 6px;box-shadow:0 2px 8px rgba(40,60,90,.1)}
+  #simHud .simBar{width:110px;height:8px;background:#e8ecf0;border:1px solid #dfe5ec;border-radius:999px;overflow:hidden}
   #simHud .simBar i{display:block;height:100%;width:100%;background:#e25555;border-radius:999px}
-  #simHud .simNote{max-width:240px;background:rgba(255,255,255,.92);border:1px solid #dfe5ec;border-radius:8px;padding:5px 8px;font:600 9px/1.35 "Inter",sans-serif;color:#3a4656;letter-spacing:.03em}
+  #simHud #simHp{font:800 10px/1 "Inter",sans-serif;letter-spacing:.08em;color:#3a4656}
+  #hoHud.simOn .hoHint,#hoHud.simOn .hoToast{display:none}
+  #hoHud .simNote{position:absolute;left:10px;bottom:14px;display:none;max-width:min(240px,70vw);background:rgba(255,255,255,.92);border:1px solid #dfe5ec;border-radius:8px;padding:5px 8px;font:600 9px/1.35 "Inter",sans-serif;color:#3a4656;letter-spacing:.03em;z-index:8}
+  #hoHud.simOn .simNote{display:block}
   #simPick,#hoShop,#simEnd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:8}
   #simPick.on,#hoShop.on,#simEnd.on{display:flex;pointer-events:auto}
   #simPick .box,#hoShop .box,#simEnd .box{background:rgba(255,255,255,.96);border:1px solid #dfe5ec;border-radius:14px;padding:16px 18px 14px;min-width:240px;max-width:86%;box-shadow:0 8px 28px rgba(40,60,90,.16);text-align:center}
@@ -608,6 +613,10 @@
   #simPick button svg,#hoShop button svg{width:12px;height:12px;color:#4a90e2}
   #simPick button:hover,#hoShop button:hover{background:#f4f7fb}
   #simPick button.ghost,#hoShop button.ghost{margin-top:8px;background:transparent;font-weight:700;color:#7a8594}
+  #simPick button.on{background:#3a4656;color:#fff;border-color:#3a4656}
+  #simPick button.on svg{color:#fff}
+  #simPick .lab{margin:2px 0 6px;font:700 8px/1 "Inter",sans-serif;letter-spacing:.14em;color:#7a8594}
+  #simPick .box{max-width:min(420px,92vw)}
   #bubbles .bub.crow{border-color:#2a2a30}
   #bubbles .bub.crow .who{color:#4a2030}
   /* v4.12 SUPER FORM: ring meter (stat bar) + ring around the mobile DASH button + golden glow while active */
@@ -911,7 +920,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.15 (2026-12-01)';
+const VERSION = 'BirdBox3D v4.16 (2026-12-01)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -1196,7 +1205,6 @@ const DEBUG = {
   resetSave: params.has('resetsave'),
   fixedRes: params.has('fixedres'),
   hideout: params.has('hideout'),   // v4.13 tests/debug only: open the hideout without beating level 1
-  rescue: params.has('rescue'),         // v4.15: run a placeholder scanner demo on hideout enter
 };
 
 const W = CFG.CORRIDOR_W, H = CFG.CORRIDOR_H;
@@ -2731,7 +2739,7 @@ function updateBullets(dt) {
     placeObj(b.mesh, b.s, b.x, b.y);
     let hit = b.life <= 0;
     if (!hit) for (const cr of crows) if (cr.alive && cr.state !== 'hidden' && Math.hypot(cr.x - b.x, cr.y - b.y, cr.s - b.s) < 1.4) {
-      hit = true; cr.hp -= CFG.BULLET_DMG; cr.flash = 0.15; G.bulletHits++;
+      hit = true; cr.hp -= CFG.BULLET_DMG * (ST.power || 1); cr.flash = 0.15; G.bulletHits++;
       if (cr.hp <= 0) killCrow(cr, 'shot'); else { Audio.play('shotHit'); Audio.play('crowSquawk'); }
       break;
     }
@@ -2926,7 +2934,9 @@ const Save = {
 Save.load();
 function computeStats() {
   const v = {}; for (const u of UPGRADES) v[u.id] = u.eff(Save.lvl(u.id));
-  ST = { maxHealth: v.maxHealth, stamina: v.stamina, regen: v.regen, dash: v.dash, headbutt: v.headbutt, mech: v.mech, speed: v.speed };
+  const bp = Math.min(80, Save.data.basePower || 0);
+  const power = 1 + bp * 0.005;
+  ST = { maxHealth: v.maxHealth, stamina: v.stamina, regen: v.regen, dash: v.dash, headbutt: v.headbutt * power, mech: v.mech, speed: v.speed, power, basePower: bp };
   BB.STATS = ST; return ST;
 }
 
@@ -5540,7 +5550,7 @@ const Sky = (() => {
     },
     bulletHit(p) {
       for (const c of S.crows) if (alive(c) && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z) < 1.7) {
-        c.hp -= CFG.BULLET_DMG; c.flash = 0.15; G.bulletHits++;
+        c.hp -= CFG.BULLET_DMG * (ST.power || 1); c.flash = 0.15; G.bulletHits++;
         if (c.st === 'patrol') spotted(c);
         if (c.hp <= 0) kill(c, 'shot'); else { Audio.play('shotHit'); Audio.play('crowSquawk'); }
         return true;
@@ -6350,7 +6360,7 @@ const Hangar = (() => {
   function bulletHit(p) {
     if (E.phase === 'boss') { const g = E.gen; if (g.st !== 'ko' && g.st !== 'down' && Math.hypot(g.x - p.x, g.y - p.y, g.z - p.z) < (g.shieldT > 0 ? 5.4 : 3)) { hurtGeneral(1, 'shot'); return true; } }
     for (const s of S.sold) if ((s.st === 'attack' || (s.st === 'watch' && E.phase === 'soldiers')) && Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) < 1.9) {
-      s.hp -= CFG.BULLET_DMG; s.flash = 0.15; G.bulletHits++; if (s.st === 'watch') s.st = 'attack';
+      s.hp -= CFG.BULLET_DMG * (ST.power || 1); s.flash = 0.15; G.bulletHits++; if (s.st === 'watch') s.st = 'attack';
       if (s.hp <= 0) killSoldier(s, 'shot'); else { Audio.play('shotHit'); Audio.play('crowSquawk'); }
       return true;
     }
@@ -6912,8 +6922,8 @@ BB.Super = Super;
       The commander cuts one off, orders the operation stopped, then a dramatic pull-back reveals the black tower
       (red dot + energy ball) linked to Crow City. Crows talk (speechSynthesis); the bird never speaks aloud.
    2) BIRD HIDEOUT: calm walkable 3D hub (no combat). Colored birds to talk to (text bubbles only), the wise bird SAGE,
-      a scanner pad (rescued birds teleport in and roam), a tech room with a crow-battle training sim,
-      a shop down the hall, and two captive crows (Giovanni, Jerry) in the yard.
+      a scanner pad (rescued birds hop through and roam), a tech room with a flight-training sim,
+      a shop down the hall, and two captive crows (Giovanni, Jerry) in the main hall.
       A round room with an open ceiling: stand in the light to fly up and out to LEVEL SELECT.
    ===================================================================== */
 const Story = (() => {
@@ -7312,63 +7322,79 @@ const Story = (() => {
   function wall(x0, x1, z0, z1, h, mat, g) { walls.push({ x0, x1, z0, z1 }); box(x1 - x0, h, z1 - z0, mat, (x0 + x1) / 2, h / 2, (z0 + z1) / 2, g); }
   function buildHide() {
     const g = groups.hide;
-    // v4.13 BIRDTOPIA BASE: a rundown hidden base in an underground cavern (same layout as v4.12; nothing relocated).
-    // Dim warm work lights, patched metal, tarps, crates, old pipes, camouflage netting and overgrowth. Trees + grass stay.
-    g.add(new THREE.HemisphereLight(0x9a9480, 0x2a2620, 0.75));
-    const amb = new THREE.AmbientLight(0x3a3630, 0.6); g.add(amb);
-    const crackL = new THREE.DirectionalLight(0xcfe0b0, 0.5); crackL.position.set(-10, 60, -20); g.add(crackL);
-    const grass = new THREE.Mesh(new THREE.CircleGeometry(70, 48), std(0x46592f, { r: 1 })); grass.rotation.x = -Math.PI / 2; g.add(grass);
-    for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 6 + (i * 37 % 50); const dp = new THREE.Mesh(new THREE.CircleGeometry(2 + (i % 4), 9), std(i % 3 ? 0x4a4234 : 0x3e4a30, { r: 1 })); dp.rotation.x = -Math.PI / 2; dp.position.set(Math.sin(a) * d, 0.012, Math.cos(a) * d); g.add(dp); }   // worn dirt / moss
-    const plate = std(0x6d6a62, { r: 0.9, m: 0.3 });
-    const path = new THREE.Mesh(new THREE.RingGeometry(14, 16.5, 48), plate); path.rotation.x = -Math.PI / 2; path.position.y = 0.02; g.add(path);   // the old ring walkway: worn steel plates
-    for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; const seam = box(0.08, 0.03, 2.5, std(0x3c3a36), Math.sin(a) * 15.25, 0.035, Math.cos(a) * 15.25, g); seam.rotation.y = a + Math.PI / 2; }
-    // the cavern: rock walls + a low rock dome overhead (we are underground)
-    const rockM = new THREE.MeshStandardMaterial({ color: 0x3a3530, roughness: 1, flatShading: true, side: THREE.BackSide });
-    const cave = new THREE.Mesh(new THREE.SphereGeometry(72, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), rockM); cave.scale.y = 0.48; g.add(cave);
-    { const pos = cave.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const k = 1 + (Math.sin(i * 12.9898) * 43758.5453 % 1) * 0.06; pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k, pos.getZ(i) * k); } cave.geometry.computeVertexNormals(); }
-    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283 + 0.2, d = 62 + (i % 3) * 3; const r = new THREE.Mesh(new THREE.DodecahedronGeometry(4 + (i % 4) * 1.5, 0), std(0x463f38, { r: 1 })); r.position.set(Math.sin(a) * d, 1.5, Math.cos(a) * d); r.rotation.set(i, i * 2, 0); g.add(r); }
-    // light shafts from cracks in the rock ceiling (overgrowth hangs through)
+    // v4.16 BIRDTOPIA BASE: a real underground installation — rock and steel
+    // ceiling and walls, rooms carved into the west wall and linked by halls.
+    // Keep the arrival hatch, EXIT bay, and BIRDTOPIA BASE sign.
+    g.add(new THREE.HemisphereLight(0xffe8c8, 0x4a4036, 1.45));
+    g.add(new THREE.AmbientLight(0xc8b49a, 1.05));
+    const keyL = new THREE.DirectionalLight(0xffe2b8, 1.15); keyL.position.set(12, 28, 10); g.add(keyL);
+    const fillL = new THREE.DirectionalLight(0xb8c8e0, 0.4); fillL.position.set(-18, 14, -8); g.add(fillL);
+    const crackL = new THREE.DirectionalLight(0xf0e6c8, 0.55); crackL.position.set(-8, 50, -16); g.add(crackL);
+    const floorTex = canvasTex(512, 512, (c, W, Hh) => {
+      c.fillStyle = '#585650'; c.fillRect(0, 0, W, Hh);
+      const pc = ['#62605a', '#55534e', '#6a6760', '#4e4c48', '#5c5a54'];
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+        c.fillStyle = pc[(i * 3 + j) % 5]; c.fillRect(i * 64 + 1, j * 64 + 1, 62, 62);
+        c.strokeStyle = '#3a3834'; c.lineWidth = 2; c.strokeRect(i * 64, j * 64, 64, 64);
+        c.fillStyle = '#2a2826'; c.fillRect(i * 64 + 8, j * 64 + 8, 3, 3); c.fillRect(i * 64 + 53, j * 64 + 8, 3, 3);
+        c.fillRect(i * 64 + 8, j * 64 + 53, 3, 3); c.fillRect(i * 64 + 53, j * 64 + 53, 3, 3);
+      }
+    });
+    srgb(floorTex); floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(14, 14);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(70, 48), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.42 }));
+    floor.rotation.x = -Math.PI / 2; g.add(floor);
+    const plate = std(0x7a766c, { r: 0.85, m: 0.35 });
+    const path = new THREE.Mesh(new THREE.RingGeometry(14, 16.5, 48), plate); path.rotation.x = -Math.PI / 2; path.position.y = 0.03; g.add(path);
+    for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; const seam = box(0.08, 0.03, 2.5, std(0x3c3a36), Math.sin(a) * 15.25, 0.04, Math.cos(a) * 15.25, g); seam.rotation.y = a + Math.PI / 2; }
+    // worn concrete patches (no grass lawn)
+    for (let i = 0; i < 18; i++) { const a = i * 2.4, d = 8 + (i * 37 % 46); const dp = new THREE.Mesh(new THREE.CircleGeometry(2.2 + (i % 4), 9), std(i % 3 ? 0x5a564c : 0x4a4842, { r: 1 })); dp.rotation.x = -Math.PI / 2; dp.position.set(Math.sin(a) * d, 0.02, Math.cos(a) * d); g.add(dp); }
+    // cavern: closer rock/steel ceiling so the main hall reads as underground, not a forest
+    const rockM = new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: 0.95, metalness: 0.08, flatShading: true, side: THREE.BackSide });
+    const cave = new THREE.Mesh(new THREE.SphereGeometry(64, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), rockM); cave.scale.y = 0.42; g.add(cave);
+    { const pos = cave.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const k = 1 + (Math.sin(i * 12.9898) * 43758.5453 % 1) * 0.05; pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k, pos.getZ(i) * k); } cave.geometry.computeVertexNormals(); }
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + 0.2, d = 58 + (i % 3) * 2.5; const r = new THREE.Mesh(new THREE.DodecahedronGeometry(4 + (i % 4) * 1.4, 0), std(0x524c44, { r: 1 })); r.position.set(Math.sin(a) * d, 2.0, Math.cos(a) * d); r.rotation.set(i, i * 2, 0); g.add(r); }
+    // steel ribs and grate lights across the ceiling
+    const ribM = std(0x6a6862, { r: 0.55, m: 0.55 });
+    for (let i = -3; i <= 3; i++) { const rib = box(52, 0.35, 0.7, ribM, 0, 21.5, i * 8, g); rib.rotation.z = i * 0.02; }
+    for (let i = -2; i <= 2; i++) box(0.55, 0.3, 44, ribM, i * 10, 21.2, 0, g);
     const shafts = [];
-    for (const [x, z, r] of [[0, -16, 4.5], [-20, 18, 2.2], [24, 16, 1.8]]) { const sh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r * 1.3, 34, 14, 1, true), basic(0xd8e6b0, { t: true, o: 0.07, add: true, ds: true })); sh.position.set(x, 17, z); g.add(sh); shafts.push(sh); }
-    // great tree (grows up toward the biggest crack)
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.6, 16, 10), std(0x5e4028)); trunk.position.set(0, 8, -16); g.add(trunk); walls.push({ x0: -2.4, x1: 2.4, z0: -18.4, z1: -13.6 });
-    const leaf = std(0x3f6a40, { r: 0.9 }); for (const [x, y, z, r] of [[0, 18, -16, 7], [-5, 15, -14, 4.5], [5, 15.5, -17, 5], [0, 14, -10.5, 4], [-3, 20, -19, 4.5], [4, 20, -13, 4]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), leaf); s.position.set(x, y, z); g.add(s); }
+    for (const [x, z, r] of [[0, -16, 3.2], [18, 8, 1.8], [-8, 16, 1.6]]) {
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 1.1, 28, 14, 1, true), basic(0xffe6b0, { t: true, o: 0.11, add: true, ds: true })); sh.position.set(x, 14, z); g.add(sh); shafts.push(sh);
+      const panel = box(2.4, 0.12, 2.4, std(0x8a8680, { m: 0.4, r: 0.5, e: 0xffd090, ei: 0.35 }), x, 22.4, z, g);
+    }
+    // rock/steel support pillar (Sage's landmark) — no forest canopy
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 2.05, 22, 10), std(0x5c5850, { r: 0.82, m: 0.28 })); col.position.set(0, 11, -16); g.add(col); walls.push({ x0: -2.2, x1: 2.2, z0: -18.2, z1: -13.8 });
+    for (const y of [3.2, 8.4, 14.2, 19.5]) box(3.6, 0.28, 3.6, std(0x3e3c38, { m: 0.62, r: 0.5 }), 0, y, -16, g);
     const stump = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 0.9, 12), std(0x6e4c2c)); stump.position.set(0, 0.45, -11); g.add(stump); walls.push({ x0: -1.3, x1: 1.3, z0: -12.3, z1: -9.7 });
-    // seep water pooled in an old basin (same spot as before)
-    const pond = new THREE.Mesh(new THREE.CircleGeometry(5, 28), std(0x24343a, { r: 0.15, m: 0.3 })); pond.rotation.x = -Math.PI / 2; pond.position.set(14, 0.03, 8); g.add(pond); walls.push({ x0: 10, x1: 18, z0: 4.5, z1: 11.5 });
-    const basinRim = new THREE.Mesh(new THREE.TorusGeometry(5, 0.3, 6, 28), std(0x5a5852, { m: 0.4 })); basinRim.rotation.x = Math.PI / 2; basinRim.position.set(14, 0.1, 8); g.add(basinRim);
-    // moss + fern tufts (no flower beds)
+    // industrial drainage grate (replaces the garden pond)
+    const drain = new THREE.Mesh(new THREE.CircleGeometry(3.4, 22), std(0x1a2228, { r: 0.2, m: 0.45 })); drain.rotation.x = -Math.PI / 2; drain.position.set(14, 0.04, 8); g.add(drain);
+    const basinRim = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.22, 6, 24), std(0x6a6862, { m: 0.5 })); basinRim.rotation.x = Math.PI / 2; basinRim.position.set(14, 0.12, 8); g.add(basinRim);
+    for (let i = -3; i <= 3; i++) box(0.1, 0.05, 6.6, std(0x8a8882, { m: 0.55 }), 14 + i * 0.85, 0.08, 8, g);
+    walls.push({ x0: 11.2, x1: 16.8, z0: 5.2, z1: 10.8 });
+    // a few moss tufts in corners only — not a lawn
     const fern = std(0x3d5e34, { r: 1 });
-    for (let i = 0; i < 60; i++) { const a = Math.random() * 6.283, d = 8 + Math.random() * 50; const x = Math.sin(a) * d, z = Math.cos(a) * d; if (Math.hypot(x - ROOM.x, z - ROOM.z) < 16 || (x < -28 && z > 8 && z < 26) || Math.hypot(x - EXIT.x, z - EXIT.z) < 9 || Math.hypot(x + 16, z - 6) < 5 || Math.hypot(x - 12, z - 22) < 5 || Math.abs(Math.hypot(x, z) - 15.25) < 2) continue;
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.7, 5), fern); f.position.set(x, 0.35, z); f.rotation.z = (Math.random() - 0.5) * 0.5; g.add(f); }
-    // a few scraggly trees left on the rim (darker, overgrown)
-    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283 + 0.15, d = 52 + (i % 3) * 3, x = Math.sin(a) * d, z = Math.cos(a) * d;
-      const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.75, 6, 7), std(0x4e3826)); tk.position.set(x, 3, z); g.add(tk);
-      const cr = new THREE.Mesh(new THREE.ConeGeometry(3.2, 7, 8), std(i % 2 ? 0x34573a : 0x3e6442)); cr.position.set(x, 8.5, z); g.add(cr); }
-    for (const [x, z] of [[-8, 14], [8, -6], [-12, -10], [22, 6], [-22, 10], [12, 20]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), std(0x4b7044)); b.position.set(x, 0.9, z); b.scale.y = 0.7; g.add(b); walls.push({ x0: x - 1.4, x1: x + 1.4, z0: z - 1.4, z1: z + 1.4 }); }
-    // dim work lamps on old poles around the walkway (bulbs + a few real lights)
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + 0.4, d = 40 + (i % 3) * 4; const fx = Math.sin(a) * d, fz = Math.cos(a) * d; if (fx < -18) continue; const f = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.7, 5), fern); f.position.set(fx, 0.35, fz); f.rotation.z = (i % 5 - 2) * 0.1; g.add(f); }
+    // warm work lamps around the walkway
     const lamps = [];
     for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + 0.3, x = Math.sin(a) * 17.5, z = Math.cos(a) * 17.5;
       box(0.15, 2.6, 0.15, std(0x3e3c38, { m: 0.5 }), x, 1.3, z, g); box(0.7, 0.08, 0.08, std(0x3e3c38, { m: 0.5 }), x, 2.6, z, g);
       const cage = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.3, 8, 1, true), std(0x2c2b28, { m: 0.6 })); cage.position.set(x, 2.5, z); g.add(cage);
-      const l = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), basic(0xffb85a)); l.position.set(x, 2.35, z); g.add(l); lamps.push(l);
-      if (i % 3 === 0) { const pl = new THREE.PointLight(0xffa850, 9, 16, 1.8); pl.position.set(x, 2.3, z); g.add(pl); l.userData.pl = pl; } }
-    for (const [x, z, i] of [[-30, -4, 7], [30, -8, 3.5]]) { const pl = new THREE.PointLight(0xffb060, i, 18, 1.8); pl.position.set(x, 5, z); g.add(pl); }
-    // old pipes along the walls and overhead, with joints + drips of vines
-    const pipeM = std(0x5b4f45, { m: 0.6, r: 0.6 }), rustM = std(0x7a4a2a, { r: 0.9 }), vineM = std(0x3a5a30, { r: 1 });
+      const l = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), basic(0xffd080)); l.position.set(x, 2.35, z); g.add(l); lamps.push(l);
+      if (i % 2 === 0) { const pl = new THREE.PointLight(0xffc070, 14, 20, 1.7); pl.position.set(x, 2.5, z); g.add(pl); l.userData.pl = pl; } }
+    for (const [x, z, i] of [[-22, -4, 16], [30, -8, 10], [8, 18, 9]]) { const pl = new THREE.PointLight(0xffc888, i, 22, 1.7); pl.position.set(x, 5.2, z); g.add(pl); }
+    const pipeM = std(0x6a6258, { m: 0.65, r: 0.5 }), rustM = std(0x7a4a2a, { r: 0.9 }), vineM = std(0x3a5a30, { r: 1 });
     const pipe = (x0, y0, z0, x1, y1, z1, r = 0.35) => { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = Math.hypot(dx, dy, dz); const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), pipeM); p.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); p.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / L, dy / L, dz / L)); g.add(p);
       for (let k = 1; k < L / 6; k++) { const j = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.35, r * 1.35, 0.4, 8), k % 3 ? pipeM : rustM); j.position.set(x0 + dx * k * 6 / L, y0 + dy * k * 6 / L, z0 + dz * k * 6 / L); j.quaternion.copy(p.quaternion); g.add(j); } return p; };
-    pipe(-50, 11, -30, 50, 11, -30, 0.5); pipe(-50, 12.2, -31, 50, 12.2, -31, 0.3); pipe(-45, 10, 30, 45, 10, 34, 0.45); pipe(-40, 13, -30, -40, 13, 30, 0.4); pipe(44, 12, -28, 44, 12, 26, 0.4);
-    pipe(-23, 0.4, -12, -23, 9, -30, 0.3); pipe(37, 0.4, 6, 44, 12, 6, 0.3);
-    for (let i = 0; i < 26; i++) { const x = -48 + i * 3.8 + (i % 3), h = 1.2 + (i * 7 % 5) * 0.6; const v = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, h, 4), vineM); v.position.set(x, 11 - h / 2, -30 + (i % 2) * 0.4); g.add(v); }
-    // patched-metal shacks, tarps and crate stacks out on the rim (away from paths and birds)
+    pipe(-50, 14, -26, 50, 14, -26, 0.5); pipe(-50, 15.2, -27, 50, 15.2, -27, 0.3); pipe(-40, 16, -26, -40, 16, 26, 0.4); pipe(40, 15, -24, 40, 15, 24, 0.4);
+    pipe(-23, 0.4, -12, -23, 12, -26, 0.3); pipe(37, 0.4, 6, 44, 14, 6, 0.3);
+    for (let i = 0; i < 16; i++) { const x = -44 + i * 5.4, h = 1.0 + (i * 7 % 4) * 0.5; const v = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, h, 4), rustM); v.position.set(x, 14 - h / 2, -26); g.add(v); }
     const metalTex = canvasTex(256, 256, (c, W, Hh) => { c.fillStyle = '#3e4042'; c.fillRect(0, 0, W, Hh);
       const pc = ['#45484a', '#383b3c', '#4b4944', '#3f4240']; for (let i = 0; i < 9; i++) { c.fillStyle = pc[i % 4]; c.fillRect((i % 3) * 86 + 2, Math.floor(i / 3) * 86 + 2, 82, 82); }
       c.fillStyle = 'rgba(122,72,38,.55)'; for (let i = 0; i < 14; i++) c.fillRect((i * 53) % W, (i * 97) % Hh, 4 + (i % 5) * 3, 30 + (i % 4) * 20);
       c.fillStyle = '#2f3132'; for (let x = 8; x < W; x += 28) for (let y = 8; y < Hh; y += 86) c.fillRect(x, y, 4, 4);
       c.fillStyle = 'rgba(140,140,120,.5)'; c.fillRect(150, 40, 60, 46); c.fillRect(30, 160, 70, 40); });
     srgb(metalTex); metalTex.wrapS = metalTex.wrapT = THREE.RepeatWrapping;
-    const metalM = new THREE.MeshStandardMaterial({ map: metalTex, roughness: 0.8, metalness: 0.35 });
+    const metalM = new THREE.MeshStandardMaterial({ map: metalTex, roughness: 0.75, metalness: 0.4 });
     const tarpM = [std(0x5c5a3a, { r: 1 }), std(0x4a4f3a, { r: 1 }), std(0x5e4a36, { r: 1 })].map(m => (m.side = THREE.DoubleSide, m));
     const crateTex = lbl => canvasTex(128, 128, (c, W, Hh) => { c.fillStyle = '#5b5536'; c.fillRect(0, 0, W, Hh); c.strokeStyle = '#3d3a24'; c.lineWidth = 8; c.strokeRect(4, 4, W - 8, Hh - 8); c.beginPath(); c.moveTo(6, 6); c.lineTo(W - 6, Hh - 6); c.stroke();
       if (lbl) { c.fillStyle = 'rgba(214,204,150,.85)'; c.font = '900 18px Inter, sans-serif'; c.textAlign = 'center'; c.fillText(lbl, W / 2, Hh / 2 + 6); } });
@@ -7378,21 +7404,14 @@ const Story = (() => {
     const shack = (x, z, w, d, h, rot) => { const sg = new THREE.Group(); sg.position.set(x, 0, z); sg.rotation.y = rot; g.add(sg);
       box(w, h, d, metalM, 0, h / 2, 0, sg); box(w + 0.8, 0.15, d + 0.8, metalM, 0, h + 0.1, 0, sg).rotation.z = 0.08;
       box(1.2, 2, 0.1, std(0x2a2826), 0, 1, d / 2 + 0.05, sg); box(w * 0.5, 0.3, 0.12, std(0x7a4a2a), -w * 0.2, h * 0.7, d / 2 + 0.06, sg);
-      const tp = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.8, 2.4), tarpM[(x | 0) % 3 < 0 ? 0 : (x | 0) % 3]); tp.position.set(w * 0.25, h - 0.6, d / 2 + 0.9); tp.rotation.x = -0.9; sg.add(tp);
+      const tp = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.8, 2.4), tarpM[(Math.abs(x | 0)) % 3]); tp.position.set(w * 0.25, h - 0.6, d / 2 + 0.9); tp.rotation.x = -0.9; sg.add(tp);
       const c = Math.cos(rot), s2 = Math.sin(rot), rx = Math.abs(w / 2 * c) + Math.abs(d / 2 * s2), rz = Math.abs(w / 2 * s2) + Math.abs(d / 2 * c); walls.push({ x0: x - rx, x1: x + rx, z0: z - rz, z1: z + rz }); };
-    shack(-8, 36, 8, 5, 4, 0.5); shack(26, 28, 7, 5, 3.6, -0.6); shack(8, 36, 6, 6, 3.4, 1.3); shack(40, -30, 7, 5, 3.6, -0.2); shack(-10, -38, 9, 5, 4, 0.1); shack(46, 10, 5, 6, 3.4, -1.5);
-    crates(-6, 30, 5, 0.3); crates(34, 18, 4, -0.4); crates(-42, -20, 6, 0.8); crates(16, -32, 5, 0.1); crates(6, 32, 3, 0.4);
-    for (const [x, z, w, d, ry] of [[-6, 30.5, 6, 4, 0.3], [-42, -20, 6, 4, 0.8]]) { const tp = new THREE.Mesh(new THREE.PlaneGeometry(w, d), tarpM[1]); tp.position.set(x, 3.3, z); tp.rotation.set(-Math.PI / 2 + 0.25, 0, ry); g.add(tp); }
-    // camouflage netting over the crate yards (the old birds-found netting is gone with the room)
-    const netTex = canvasTex(256, 256, (c, W, Hh) => { c.clearRect(0, 0, W, Hh); c.strokeStyle = 'rgba(70,82,52,.95)'; c.lineWidth = 3;
-      for (let i = -W; i < W * 2; i += 18) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + Hh, Hh); c.stroke(); c.beginPath(); c.moveTo(i, Hh); c.lineTo(i + Hh, 0); c.stroke(); }
-      const lc = ['rgba(62,84,46,.95)', 'rgba(92,86,52,.95)', 'rgba(48,60,40,.95)']; for (let i = 0; i < 70; i++) { c.fillStyle = lc[i % 3]; c.beginPath(); c.ellipse((i * 67) % W, (i * 131) % Hh, 9, 5, i, 0, 6.283); c.fill(); } });
-    srgb(netTex); netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping; netTex.repeat.set(3, 3);
-    const netM = new THREE.MeshStandardMaterial({ map: netTex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 });
-    for (const [x, y, z, w, d, rx] of [[-6, 5.2, 30, 12, 9, -0.1], [34, 4.8, 18, 10, 8, 0.1]]) {
-      const nt = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 8, 8), netM); const pos = nt.geometry.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, -Math.abs(Math.sin(pos.getX(i) * 0.5) * Math.cos(pos.getY(i) * 0.4)) * 1.2);
-      nt.rotation.x = -Math.PI / 2 + rx; nt.position.set(x, y, z); g.add(nt); }
+    // storage alcoves along the outer walls (not a forest village)
+    shack(22, 34, 8, 5, 4, 0.2); shack(38, 18, 6, 5, 3.6, -1.1); shack(40, -30, 7, 5, 3.6, -0.2); shack(-8, -38, 8, 5, 3.8, 0.15);
+    crates(20, 28, 5, 0.3); crates(34, 18, 4, -0.4); crates(16, -32, 5, 0.1); crates(6, 30, 3, 0.4);
+    for (const [x, z, w, d, ry] of [[20, 28.5, 6, 4, 0.3], [34, 18, 6, 4, -0.4]]) { const tp = new THREE.Mesh(new THREE.PlaneGeometry(w, d), tarpM[1]); tp.position.set(x, 3.3, z); tp.rotation.set(-Math.PI / 2 + 0.25, 0, ry); g.add(tp); }
     const perches = [];   // v4.15: rescues roam; perches array kept empty for older hooks
+
     // EXIT room: round walls, ceiling with an opening, light beam
     const segs = 16, wm = metalM;
     for (let i = 0; i < segs; i++) { const a = i / segs * Math.PI * 2; const da = Math.atan2(Math.sin(a - EXIT.gapA), Math.cos(a - EXIT.gapA)); if (Math.abs(da) < EXIT.gapW) continue;
@@ -7416,7 +7435,7 @@ const Story = (() => {
       const bs = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: 0x1a1810, emissiveIntensity: 1, emissiveMap: tex }));
       bs.position.set(sx, 3.1, sz); bs.rotation.y = Math.PI / 2 - 0.3; g.add(bs);
       box(0.12, 1.6, 0.12, std(0x3e3c38, { m: 0.5 }), sx - 0.5, 2.0, sz + 0.9, g); box(0.12, 1.6, 0.12, std(0x3e3c38, { m: 0.5 }), sx + 0.5, 2.0, sz - 0.9, g);
-      const sl = new THREE.PointLight(0xffb060, 5, 8, 1.8); sl.position.set(sx + 2.2, 4.4, sz - 0.6); g.add(sl);
+      const sl = new THREE.PointLight(0xffd090, 12, 16, 1.7); sl.position.set(sx + 2.2, 4.4, sz - 0.6); g.add(sl);
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), basic(0xffc070)); bulb.position.copy(sl.position); g.add(bulb);
       H_SIGN = bs; }
     // birds
@@ -7449,7 +7468,7 @@ const Story = (() => {
     S.saved = { fov: camera.fov, near: camera.near, far: camera.far };
     camera.near = 0.1; camera.far = 600; camera.fov = 62; camera.updateProjectionMatrix();
     groups.room.visible = groups.tower.visible = false; if (groups.fly) groups.fly.visible = false; groups.hide.visible = true;
-    sc.background = new THREE.Color(0x0e0c0a); sc.fog = new THREE.Fog(0x0e0c0a, 26, 100);   // v4.13 underground base
+    sc.background = new THREE.Color(0x1c1814); sc.fog = new THREE.Fog(0x2a241c, 42, 155);   // v4.16 brighter underground base
     setState('hideout'); document.body.classList.add('hideoutOn'); hudEl().classList.add('on');
     $('hoHint').innerHTML = G.mode === 'mobile' ? 'D-PAD move · FLAP hop · TALK near a bird · PAUSE leave'
       : `<b>${pairKeys('left', 'right')}</b> turn · <b>${pairKeys('up', 'down')}</b> walk · <b>${keysFor('flap', 1)}</b> hop · <b>${keysFor('headbutt', 2)}</b> talk · <b>${keysFor('pause', 1)}</b> leave`;
@@ -7462,7 +7481,6 @@ const Story = (() => {
       if (list.length > seen) { list.slice(seen).forEach(r => Base.queue(r)); BB.hideout.greets = (BB.hideout.greets || 0) + 1; }
       Base.updFound();
     }
-    if (DEBUG.rescue) setTimeout(() => { if (Base) Base.demoRescue(); }, 1200);
     Audio.playMusic('intro', 1.5); Audio.play('teleport');
     BB.hideout = Object.assign(BB.hideout || {}, { visits: ((BB.hideout && BB.hideout.visits) || 0) + 1, talks: (BB.hideout && BB.hideout.talks) || {}, inRoom: false, exited: false });
     S.log.push('hideout');
@@ -7534,7 +7552,7 @@ const Story = (() => {
     S.mode = null; document.body.classList.remove('hideoutOn'); const h = $('hoHud'); if (h) { h.classList.remove('on'); $('hoFade').classList.remove('on'); }
     const hb = $('tpHead'); if (hb) hb.querySelector('span').textContent = 'HEADBUTT';
     if (Base) Base.endIfSim(); groups.hide.visible = false; Bubbles.reset();
-    ['simHud','simPick','hoShop','simEnd'].forEach(id => { const e = $(id); if (e) e.classList.remove('on'); });
+    ['simHud','simPick','hoShop','simEnd'].forEach(id => { const e = $(id); if (e) e.classList.remove('on'); }); const hh = $('hoHud'); if (hh) hh.classList.remove('simOn');
     if (S.saved) { camera.fov = S.saved.fov; camera.near = S.saved.near; camera.far = S.saved.far; camera.updateProjectionMatrix(); }
     if (S.fromLevel) { S.fromLevel = false; G.completeT = 0; setState('complete'); seq('complete'); } else setState('levels');
   }
@@ -7556,7 +7574,7 @@ const Story = (() => {
     if (o.phase === 'in') {   // float down through the open ceiling
       const k = smooth(clamp(o.t / 1.6, 0, 1)); if (o.walkIn) { o.y = 0; o.x = lerp(EXIT.x, EXIT.x - 9, smooth(clamp(o.t / 2.4, 0, 1))); moving = true; } else o.y = lerp(9.5, 0, k);
       if (o.t > (o.walkIn ? 2.4 : 1.6)) { o.phase = 'play'; o.t = 0; o.x = o.walkIn ? EXIT.x - 9 : EXIT.x - 3.6; o.yaw = Math.PI / 2;
-        if (o.walkIn && !sageMet()) { const sg = H.friends[0], mg = H.friends.find(f => f.f.id === 'mango'); if (mg) { mg.x = 21; mg.z = -15; mg.tgt = null; } sg.x = o.x - 11; sg.z = o.z + 1.5; sg.yaw = -Math.PI / 2; sageCut(sg, -1); return; } toast(Save.data.hoSeen ? 'Back at Birdtopia Base' : 'Birdtopia Base · talk to SAGE by the great tree', 3.2); Save.data.hoSeen = 1; Save.save(); }
+        if (o.walkIn && !sageMet()) { const sg = H.friends[0], mg = H.friends.find(f => f.f.id === 'mango'); if (mg) { mg.x = 21; mg.z = -15; mg.tgt = null; } sg.x = o.x - 11; sg.z = o.z + 1.5; sg.yaw = -Math.PI / 2; sageCut(sg, -1); return; } toast(Save.data.hoSeen ? 'Back at Birdtopia Base' : 'Birdtopia Base · talk to SAGE by the pillar', 3.2); Save.data.hoSeen = 1; Save.save(); }
     } else if (o.phase === 'play') {
       const turn = (held('left') ? 1 : 0) - (held('right') ? 1 : 0), fwd = (held('up') ? 1 : 0) - (held('down') ? 0.6 : 0);
       o.yaw += turn * 2.6 * dt;
@@ -7587,11 +7605,21 @@ const Story = (() => {
       if (o.t > (o.how === 'exit' ? 2.0 : 1.2)) { endHideout(); return; }
     }
     if (Base) Base.update(dt, o, H);
-    // player bird pose
+    // player bird pose (v4.16: walk / bob / flap during intro + first-visit cutscenes; always flying in the sim)
+    const cutting = o.phase === 'sage' || o.phase === 'sci' || o.phase === 'shopcut' || o.phase === 'crows';
+    const walkCut = (o.phase === 'in' && o.walkIn) || moving;
     me.position.set(o.x, 0.88 + o.y, o.z); me.rotation.set(0, o.yaw, 0);
-    const flapW = o.y > 0.05 || (o.phase === 'in' && !o.walkIn) || o.phase === 'out' ? Math.sin(S.t * 28) * 0.9 : moving ? Math.sin(S.t * 14) * 0.25 : Math.sin(S.t * 2) * 0.05;
+    let flapW;
+    if (o.phase === 'sim') flapW = Math.sin(S.t * 22) * 0.85;
+    else if (o.y > 0.05 || (o.phase === 'in' && !o.walkIn) || o.phase === 'out') flapW = Math.sin(S.t * 28) * 0.9;
+    else if (cutting || walkCut) flapW = Math.sin(S.t * (walkCut ? 16 : 9)) * (walkCut ? 0.55 : 0.35);
+    else flapW = Math.sin(S.t * 2) * 0.05;
     H.me.wings.forEach(w => { w.pivot.rotation.z = flapW * w.sx; });
-    if (moving && o.y <= 0) me.position.y += Math.abs(Math.sin(S.t * 12)) * 0.12;
+    if (o.phase !== 'sim' && o.y <= 0 && (walkCut || cutting)) {
+      me.position.y += Math.abs(Math.sin(S.t * (walkCut ? 12 : 7))) * (walkCut ? 0.14 : 0.08);
+      me.rotation.x = Math.sin(S.t * (walkCut ? 11 : 5)) * (walkCut ? 0.14 : 0.07);
+      me.rotation.z = Math.sin(S.t * 3.4) * 0.05;
+    }
     // friends: idle wander, hop, face the player when close / talking
     for (const fr of H.friends) {
       const d = Math.hypot(o.x - fr.x, o.z - fr.z); let wantYaw = fr.yaw;
@@ -7600,9 +7628,12 @@ const Story = (() => {
       else if (!fr.f.home && !fr.f.fixed) { fr.wait -= dt; if (fr.wait <= 0) { fr.tgt = Base ? Base.roamTarget(fr) : { x: fr.hx + rand(-12, 12), z: fr.hz + rand(-12, 12) }; fr.wait = rand(3, 7); }
         if (fr.tgt) { const tx = fr.tgt.x - fr.x, tz = fr.tgt.z - fr.z, td = Math.hypot(tx, tz); if (td > 0.2) { fr.x += tx / td * 1.8 * dt; fr.z += tz / td * 1.8 * dt; wantYaw = Math.atan2(-tx, -tz); } else fr.tgt = null; } }
       fr.yaw += Math.atan2(Math.sin(wantYaw - fr.yaw), Math.cos(wantYaw - fr.yaw)) * Math.min(1, dt * 5);
-      fr.hop = Math.max(0, fr.hop - dt); if (Math.random() < dt * 0.15) fr.hop = 0.35;
-      fr.m.group.position.set(fr.x, fr.baseY + (fr.hop > 0 ? Math.sin(fr.hop / 0.35 * Math.PI) * 0.6 : 0), fr.z); fr.m.group.rotation.y = fr.yaw;
-      const ta = o.talking === fr ? Math.sin(S.t * 18) * 0.5 : fr.hop > 0 ? Math.sin(S.t * 30) * 0.8 : 0; fr.m.wings.forEach(w => { w.pivot.rotation.z = ta * w.sx; });
+      fr.hop = Math.max(0, fr.hop - dt); if (Math.random() < dt * (cutting ? 0.9 : 0.15)) fr.hop = 0.35;
+      fr.m.group.position.set(fr.x, fr.baseY + (fr.hop > 0 ? Math.sin(fr.hop / 0.35 * Math.PI) * 0.6 : 0) + Math.sin(S.t * 5 + fr.x) * 0.03, fr.z);
+      fr.m.group.rotation.y = fr.yaw;
+      fr.m.group.rotation.x = Math.sin(S.t * 4.2 + fr.z) * (cutting || fr.hop > 0 ? 0.08 : 0.03);
+      const ta = o.talking === fr || (o.cut && o.cut.fr === fr) ? Math.sin(S.t * 18) * 0.55 : fr.hop > 0 ? Math.sin(S.t * 30) * 0.8 : cutting ? Math.sin(S.t * 10) * 0.28 : 0;
+      fr.m.wings.forEach(w => { w.pivot.rotation.z = ta * w.sx; });
     }
     H.beam.material.opacity = 0.08 + Math.sin(S.t * 2.5) * 0.03; H.pad.rotation.z += dt * 0.6;
     // camera: behind + above the bird (inside the exit room when leaving / arriving: look up at the opening)
@@ -7644,17 +7675,21 @@ const Story = (() => {
   return { commander, fly, levelEnd, unlocked, hideout: () => start('hideout'), frame, key, skip, get mode() { return S.mode; }, ROOM, EXIT };
 })();
 /* =====================================================================
-   v4.15 HIDEOUT BASE — scanner + roaming rescues, tech room + training sim,
-   shop, captive crows Giovanni & Jerry. Built as a helper closed over Story API.
+   v4.16 HIDEOUT BASE — underground rooms + halls, training sim (open flight /
+   scroll drill / boss), shop, scanner rescues, Giovanni & Jerry.
+   Built as a helper closed over Story API.
    ===================================================================== */
 function createHideBase(api) {
   const { box, std, basic, canvasTex, srgb, sign, wall, walls, groups, makeFriend, toast, capt, fadeEl,
     rescued, meAnchor, WEATHER, sc, camera, clamp, lerp, smooth, rand, _a, _b, _c } = api;
-  const TECH = { x0: -52, x1: -30, z0: -14, z1: 4, h: 5.6, doorZ: -4, doorW: 3.4 };
-  const SHOP = { x0: -52, x1: -30, z0: 10, z1: 24, h: 5.2 };
-  const HALL = { x0: -41, x1: -35, z0: 4, z1: 10 };
+  const GATE = { x: -26, z0: -8.5, z1: 0.5, h: 5.6 };
+  const TECH = { x0: -56, x1: -36, z0: -16, z1: 6, h: 5.8, doorZ: -4, doorW: 9 };
+  const HALL = { x0: -36, x1: -26, z0: -8.5, z1: 0.5, h: 5.4 };
+  const HALL2 = { x0: -50, x1: -42, z0: 6, z1: 13, h: 5.2 };
+  const SHOP = { x0: -56, x1: -36, z0: 13, z1: 27, h: 5.5 };
   const SCAN = { x: -16, z: 6, r: 2.4 };
-  const TREE = { x: 12, z: 22 };   // Jerry's tree
+  const TREE = { x: 12, z: 22 };   // Jerry's hanging beam (was a tree)
+  const HO_BG = 0x1c1814, HO_FOG = 0x2a241c, HO_NEAR = 42, HO_FAR = 155;
   const CROW_MAT = new THREE.MeshStandardMaterial({ color: 0x1a1b20, roughness: 0.32, metalness: 0.45 });
   const QV = { male: false, pitch: 1.15, rate: 0.95 };
   const BV = { male: true, pitch: 0.95, rate: 0.92 };
@@ -7673,15 +7708,20 @@ function createHideBase(api) {
     { id: 'seed', name: 'LUCKY SEED', cost: 150, ic: 'regen', blurb: 'A snack. The dealer swears it is lucky.' },
   ];
   const DIFFS = {
-    easy:   { name: 'EASY',   n: 3, dmg: 8,  hp: 100, spd: 0.7, shock: 5.5, obs: 3 },
-    normal: { name: 'NORMAL', n: 5, dmg: 14, hp: 100, spd: 1.0, shock: 3.8, obs: 5 },
-    hard:   { name: 'HARD',   n: 8, dmg: 22, hp: 100, spd: 1.35, shock: 2.6, obs: 7 },
+    easy:   { name: 'EASY',   n: 3, dmg: 8,  hp: 100, spd: 0.7,  obs: 3, time: 32, bossHp: 18 },
+    normal: { name: 'NORMAL', n: 5, dmg: 14, hp: 100, spd: 1.0,  obs: 5, time: 42, bossHp: 28 },
+    hard:   { name: 'HARD',   n: 8, dmg: 22, hp: 100, spd: 1.35, obs: 7, time: 54, bossHp: 40 },
+  };
+  const MODES = {
+    arena:  { id: 'arena',  name: 'OPEN FLIGHT',  ic: 'grid',  blurb: 'Fly freely in a 3D grid and hunt simulated crows.' },
+    scroll: { id: 'scroll', name: 'SCROLL DRILL', ic: 'play',  blurb: 'Fly forward in place. Obstacles and crows come at you. Dodge and shoot.' },
+    boss:   { id: 'boss',   name: 'BOSS FIGHT',   ic: 'bolt',  blurb: 'A large simulated crow. Dodge its attacks and fire back.' },
   };
   const SCI_CUT = [
-    { s: 'quill', shot: 'two', text: 'Stop there. This door leads to my training hall.' },
-    { s: 'quill', shot: 'sage', text: 'It is a prototype simulation of a crow battle. The grid looks like light, but it hits like the real thing.' },
-    { s: 'quill', shot: 'sage', text: 'If your simulation health drops to zero, the program shuts off and you will be standing right back here. Your real lives are not at risk.' },
-    { s: 'quill', shot: 'two', text: 'Pick a difficulty when you are ready. Come back any time.' },
+    { s: 'quill', shot: 'two', text: 'Stop there. This gate leads to my training hall.' },
+    { s: 'quill', shot: 'sage', text: 'The program is a flight drill. You stay in the air the whole time — no walking, no cutscenes inside the grid.' },
+    { s: 'quill', shot: 'sage', text: 'Hits deal real damage to your simulation health. If that bar reaches zero the program shuts off and you will be standing right back here. Your real lives are not at risk.' },
+    { s: 'quill', shot: 'two', text: 'Pick a drill — open flight, a scrolling run, or a boss — and a difficulty. Training slowly raises your base power.' },
     { s: 'bird', shot: 'bird', text: 'I will give it a try.' },
   ];
   const SHOP_CUT = [
@@ -7708,42 +7748,42 @@ function createHideBase(api) {
     ['Birds belong in cages. You will see.', 'We will see about that.'],
   ];
 
-  let B = null, SIM = null, needSnap = false;
+  let B = null, SIM = null, needSnap = false, pickMode = 'scroll', pickDiff = 'normal';
 
   function inAABB(x, z, r) { return x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1; }
+  function inGate(x, z) { return x >= GATE.x - 1.2 && x <= GATE.x + 1.6 && z >= GATE.z0 && z <= GATE.z1; }
   function zoneOf(x, z) {
     if (SIM && SIM.on) return 'sim';
     if (inAABB(x, z, TECH)) return 'tech';
     if (inAABB(x, z, SHOP)) return 'shop';
-    if (inAABB(x, z, HALL)) return 'hall';
+    if (inAABB(x, z, HALL) || inAABB(x, z, HALL2)) return 'hall';
     return 'main';
   }
   function blocked(x, z) {
-    if (inAABB(x, z, TECH) || inAABB(x, z, SHOP) || inAABB(x, z, HALL)) return true;
+    if (inAABB(x, z, TECH) || inAABB(x, z, SHOP) || inAABB(x, z, HALL) || inAABB(x, z, HALL2)) return true;
+    if (x < GATE.x + 1.4) return true;
     if (Math.hypot(x - SCAN.x, z - SCAN.z) < SCAN.r + 1.2) return true;
-    if (Math.hypot(x - TREE.x, z - TREE.z) < 3.2) return true;
-    if (Math.hypot(x - 14, z - 8) < 6) return true;   // pond
-    if (Math.hypot(x - 30, z + 8) < 8) return true;   // exit
-    if (Math.hypot(x, z + 16) < 5) return true;       // great tree
+    if (Math.hypot(x - TREE.x, z - TREE.z) < 2.4) return true;
+    if (Math.hypot(x - 14, z - 8) < 4) return true;
+    if (Math.hypot(x - 30, z + 8) < 8) return true;
+    if (Math.hypot(x, z + 16) < 3.2) return true;
     if (Math.hypot(x, z) > 48) return true;
     return false;
   }
   function rustMat() {
     const tex = canvasTex(256, 256, (c, W, H) => {
-      c.fillStyle = '#4a3a32'; c.fillRect(0, 0, W, H);
-      const pc = ['#5a4034', '#3e322c', '#6a4a38', '#4c3c34'];
+      c.fillStyle = '#5a4a40'; c.fillRect(0, 0, W, H);
+      const pc = ['#6a5044', '#4e4238', '#7a5a48', '#5c4c44'];
       for (let i = 0; i < 16; i++) { c.fillStyle = pc[i % 4]; c.fillRect((i % 4) * 64, Math.floor(i / 4) * 64, 62, 62); }
-      c.fillStyle = 'rgba(122,72,38,.6)'; for (let i = 0; i < 22; i++) c.fillRect((i * 47) % W, (i * 89) % H, 6 + (i % 6) * 4, 16 + (i % 5) * 18);
+      c.fillStyle = 'rgba(122,72,38,.55)'; for (let i = 0; i < 22; i++) c.fillRect((i * 47) % W, (i * 89) % H, 6 + (i % 6) * 4, 16 + (i % 5) * 18);
       c.fillStyle = '#2a2624'; for (let x = 6; x < W; x += 32) for (let y = 6; y < H; y += 64) c.fillRect(x, y, 3, 3);
     });
     srgb(tex); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.4 });
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, metalness: 0.42 });
   }
 
-  function roomBox(R, h, mat, g, doors) {
-    const t = 0.45;
-    const skip = (side, a, b) => doors && doors.some(d => d.side === side && !(b < d.a || a > d.b));
-    // south, north, west, east walls in segments, leaving door gaps
+  function roomBox(R, h, mat, g, doors, floorCol) {
+    const t = 0.5;
     const segs = [
       { side: 's', x0: R.x0, x1: R.x1, z0: R.z0 - t, z1: R.z0 },
       { side: 'n', x0: R.x0, x1: R.x1, z0: R.z1, z1: R.z1 + t },
@@ -7755,41 +7795,34 @@ function createHideBase(api) {
         const gaps = (doors || []).filter(d => d.side === s.side).sort((a, b) => a.a - b.a);
         let z = s.z0;
         const cuts = [...gaps.map(d => [d.a, d.b]), [s.z1, s.z1]];
-        for (const [a, b] of cuts) {
-          if (a - z > 0.3) wall(s.x0, s.x1, z, a, h, mat, g);
-          z = b;
-        }
+        for (const [a, b] of cuts) { if (a - z > 0.3) wall(s.x0, s.x1, z, a, h, mat, g); z = b; }
       } else {
         const gaps = (doors || []).filter(d => d.side === s.side).sort((a, b) => a.a - b.a);
         let x = s.x0;
         const cuts = [...gaps.map(d => [d.a, d.b]), [s.x1, s.x1]];
-        for (const [a, b] of cuts) {
-          if (a - x > 0.3) wall(x, a, s.z0, s.z1, h, mat, g);
-          x = b;
-        }
+        for (const [a, b] of cuts) { if (a - x > 0.3) wall(x, a, s.z0, s.z1, h, mat, g); x = b; }
       }
     }
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.z1 - R.z0), std(0x3a3530, { r: 0.9, m: 0.25 }));
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.z1 - R.z0), std(floorCol || 0x6a6560, { r: 0.85, m: 0.3 }));
     fl.rotation.x = -Math.PI / 2; fl.position.set((R.x0 + R.x1) / 2, 0.03, (R.z0 + R.z1) / 2); g.add(fl);
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0 + 0.4, R.z1 - R.z0 + 0.4), mat);
     ceil.rotation.x = Math.PI / 2; ceil.position.set((R.x0 + R.x1) / 2, h, (R.z0 + R.z1) / 2); g.add(ceil);
   }
 
   function makeScientist() {
-    const c = { id: 'quill', name: 'QUILL', body: 0xe8e0d0, wing: 0xc8c0b0, belly: 0xfff8ee, beak: 0xd09040, scale: 1.05, x: TECH.x1 + 0.8, z: TECH.doorZ + 2.2, fixed: true, role: 'sci',
+    const c = { id: 'quill', name: 'QUILL', body: 0xe8e0d0, wing: 0xc8c0b0, belly: 0xfff8ee, beak: 0xd09040, scale: 1.05, x: GATE.x + 1.6, z: 1.6, fixed: true, role: 'sci',
       chat: ['The sim is ready. Step through when you want a round.', 'On my way.'] };
     const m = makeFriend(c);
-    // lab coat + tiny glasses
     box(1.15, 0.85, 0.7, std(0xf4f1ea, { r: 0.8 }), 0, -0.05, 0.05, m.group);
     for (const sx of [-1, 1]) { const gl = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.02, 6, 12), std(0xb0b8c0, { m: 0.7, r: 0.3 })); gl.position.set(0.52 * sx, 0.18, -0.28); gl.rotation.y = Math.PI / 2; m.group.add(gl); }
-    const clip = box(0.12, 0.18, 0.04, std(0xc0a040, { m: 0.7 }), 0.4, 0.15, -0.38, m.group);
+    box(0.12, 0.18, 0.04, std(0xc0a040, { m: 0.7 }), 0.4, 0.15, -0.38, m.group);
     return { f: c, m };
   }
   function makeDealer() {
-    const c = { id: 'barley', name: 'BARLEY', body: 0xd2a05a, wing: 0xb07e3a, belly: 0xffe8c0, beak: 0xe09030, scale: 1.08, x: (SHOP.x0 + SHOP.x1) / 2, z: SHOP.z1 - 2.6, fixed: true, role: 'shop',
+    const c = { id: 'barley', name: 'BARLEY', body: 0xd2a05a, wing: 0xb07e3a, belly: 0xffe8c0, beak: 0xe09030, scale: 1.08, x: (SHOP.x0 + SHOP.x1) / 2, z: SHOP.z1 - 1.6, fixed: true, role: 'shop',
       chat: ['Feathers on the counter. What will it be?', 'Just looking for now.'] };
     const m = makeFriend(c);
-    box(0.9, 0.3, 0.9, std(0x3a3a44, { r: 0.5 }), 0, 0.55, 0, m.group);   // visor brim
+    box(0.9, 0.3, 0.9, std(0x3a3a44, { r: 0.5 }), 0, 0.55, 0, m.group);
     box(0.7, 0.18, 0.7, std(0x2a2a32), 0, 0.72, 0, m.group);
     return { f: c, m };
   }
@@ -7804,122 +7837,135 @@ function createHideBase(api) {
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 12), CROW_MAT); body.position.y = 0.15; g.add(body);
     const beak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.32, 5), std(0x3a3a42, { m: 0.4 })); beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.15, -0.7); g.add(beak);
     for (const sx of [-1, 1]) { box(0.06, 0.16, 0.16, basic(0xffffff), 0.32 * sx, 0.28, -0.38, g); box(0.07, 0.09, 0.09, basic(0x000000), 0.34 * sx, 0.28, -0.42, g); }
-    // small outfit: vest + bow
     box(0.95, 0.55, 0.7, std(0x4a2030, { r: 0.6 }), 0, -0.15, 0.02, g);
     box(0.16, 0.1, 0.12, std(0xc9a227, { m: 0.6 }), 0, 0.05, -0.38, g);
     spikeHair(g);
-    for (const sx of [-1, 1]) { const w = box(0.7, 0.08, 0.4, CROW_MAT, 0.55 * sx, 0.1, 0.1, g); w.rotation.z = 0.3 * sx; }
+    const wings = [];
+    for (const sx of [-1, 1]) { const w = box(0.7, 0.08, 0.4, CROW_MAT, 0.55 * sx, 0.1, 0.1, g); w.rotation.z = 0.3 * sx; wings.push({ pivot: w, sx }); }
     for (const sx of [-1, 1]) box(0.07, 0.45, 0.07, std(0x2a2a30), 0.16 * sx, -0.55, 0, g);
-    const f = { id: 'gio', name: 'GIOVANNI', scale: 1, x: TREE.x - 2.6, z: TREE.z - 0.4, fixed: true, role: 'gio', crow: true,
-      chat: GIO_CHAT[0] };
-    return { f, m: { group: g, wings: [] }, hang: false };
+    const f = { id: 'gio', name: 'GIOVANNI', scale: 1, x: TREE.x - 2.6, z: TREE.z - 0.4, fixed: true, role: 'gio', crow: true, chat: GIO_CHAT[0] };
+    return { f, m: { group: g, wings }, hang: false };
   }
   function makeJerry() {
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.58, 14, 12), CROW_MAT); g.add(body);
     const beak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.34, 5), std(0x3a3a42, { m: 0.4 })); beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.05, -0.72); g.add(beak);
     for (const sx of [-1, 1]) { box(0.06, 0.16, 0.16, basic(0xffffff), 0.34 * sx, 0.16, -0.4, g); box(0.07, 0.09, 0.09, basic(0x000000), 0.36 * sx, 0.16, -0.44, g); }
-    // top hat
     const hat = new THREE.Group(); hat.position.set(0, 0.62, 0); g.add(hat);
     box(0.95, 0.08, 0.95, std(0x141416, { r: 0.45, m: 0.2 }), 0, 0, 0, hat);
     const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.55, 12), std(0x141416, { r: 0.45, m: 0.2 })); cyl.position.y = 0.3; hat.add(cyl);
-    box(0.72, 0.06, 0.72, std(0x6a1820), 0, 0.05, 0, hat);   // hat band
-    for (const sx of [-1, 1]) { const w = box(0.75, 0.08, 0.4, CROW_MAT, 0.58 * sx, 0.05, 0.1, g); w.rotation.z = 0.4 * sx; }
-    const f = { id: 'jerry', name: 'JERRY', scale: 1, x: TREE.x + 0.2, z: TREE.z + 0.2, fixed: true, role: 'jerry', crow: true, hang: true,
-      chat: JERRY_CHAT[0] };
-    return { f, m: { group: g, wings: [] }, hang: true };
+    box(0.72, 0.06, 0.72, std(0x6a1820), 0, 0.05, 0, hat);
+    const wings = [];
+    for (const sx of [-1, 1]) { const w = box(0.75, 0.08, 0.4, CROW_MAT, 0.58 * sx, 0.05, 0.1, g); w.rotation.z = 0.4 * sx; wings.push({ pivot: w, sx }); }
+    const f = { id: 'jerry', name: 'JERRY', scale: 1, x: TREE.x + 0.2, z: TREE.z + 0.2, fixed: true, role: 'jerry', crow: true, hang: true, chat: JERRY_CHAT[0] };
+    return { f, m: { group: g, wings }, hang: true };
   }
 
   function build(g, H) {
     const rust = rustMat(), dark = std(0x1a1816, { r: 0.9 }), wire = std(0x2a2a28, { m: 0.6, r: 0.5 });
-    // --- TECH ROOM (replaces the old birds-found room on the west side)
+    const steel = std(0x6a6862, { r: 0.55, m: 0.55 });
+    const rock = std(0x4a4540, { r: 0.95 });
+    // west wall of the main hall, rooms carved behind it
+    wall(-26.6, -25.4, -28, GATE.z0, 8.2, rust, g);
+    wall(-26.6, -25.4, GATE.z1, 30, 8.2, rust, g);
+    // rock cladding so the rooms read as built into the cavern wall
+    box(6, 9.5, 18, rock, GATE.x - 3.2, 4.6, -18, g);
+    box(6, 9.5, 28, rock, GATE.x - 3.2, 4.6, 16, g);
+    // monumental open gate
+    const gh = GATE.h, gz = (GATE.z0 + GATE.z1) / 2, gw = GATE.z1 - GATE.z0;
+    box(0.7, gh + 0.4, 0.7, steel, GATE.x, gh / 2, GATE.z0 - 0.15, g);
+    box(0.7, gh + 0.4, 0.7, steel, GATE.x, gh / 2, GATE.z1 + 0.15, g);
+    box(0.7, 0.5, gw + 1.6, steel, GATE.x, gh + 0.15, gz, g);
+    box(0.2, gh, 0.15, std(0xc9a227, { m: 0.6, r: 0.4, e: 0x403010, ei: 0.35 }), GATE.x + 0.35, gh / 2, GATE.z0, g);
+    box(0.2, gh, 0.15, std(0xc9a227, { m: 0.6, r: 0.4, e: 0x403010, ei: 0.35 }), GATE.x + 0.35, gh / 2, GATE.z1, g);
+    const gs = sign('TRAINING  ·  TECH', 5.2, 0.7, WEATHER); gs.position.set(GATE.x + 0.4, gh + 0.85, gz); gs.rotation.y = Math.PI / 2; g.add(gs);
+    const gl = new THREE.PointLight(0xffd090, 14, 22, 1.6); gl.position.set(GATE.x + 2.2, 3.6, gz); g.add(gl);
+    const gbulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), basic(0xffe0a0)); gbulb.position.copy(gl.position); g.add(gbulb);
+    // plate path into the gate
+    for (let i = 0; i < 6; i++) box(1.6, 0.05, 3.2, std(0x7a766c, { r: 0.85, m: 0.35 }), GATE.x + 2 + i * 1.6, 0.03, gz, g);
+
+    roomBox(HALL, HALL.h, rust, g, [
+      { side: 'e', a: HALL.z0, b: HALL.z1 },
+      { side: 'w', a: HALL.z0, b: HALL.z1 },
+    ], 0x6e6a64);
     roomBox(TECH, TECH.h, rust, g, [
-      { side: 'e', a: TECH.doorZ - TECH.doorW / 2, b: TECH.doorZ + TECH.doorW / 2 },
-      { side: 'n', a: HALL.x0, b: HALL.x1 },
-    ]);
-    // hallway
-    roomBox(HALL, 4.4, rust, g, [
-      { side: 's', a: HALL.x0, b: HALL.x1 },
-      { side: 'n', a: HALL.x0, b: HALL.x1 },
-    ]);
-    roomBox(SHOP, SHOP.h, rust, g, [{ side: 's', a: HALL.x0, b: HALL.x1 }]);
-    // facade plates left and right of the tech door (do not block the opening)
-    const doorLo = TECH.doorZ - TECH.doorW / 2, doorHi = TECH.doorZ + TECH.doorW / 2;
-    box(0.3, TECH.h, doorLo - TECH.z0, rust, TECH.x1 + 0.2, TECH.h / 2, (TECH.z0 + doorLo) / 2, g);
-    box(0.3, TECH.h, TECH.z1 - doorHi, rust, TECH.x1 + 0.2, TECH.h / 2, (doorHi + TECH.z1) / 2, g);
-    const frame = std(0x5a4030, { m: 0.3, r: 0.7 });
-    box(0.2, 3.4, 0.2, frame, TECH.x1 + 0.35, 1.7, doorLo - 0.1, g);
-    box(0.2, 3.4, 0.2, frame, TECH.x1 + 0.35, 1.7, doorHi + 0.1, g);
-    box(TECH.doorW + 0.6, 0.2, 0.2, frame, TECH.x1 + 0.35, 3.4, TECH.doorZ, g);
-    const ts = sign('TECH  ·  TRAINING', 4.6, 0.7, WEATHER); ts.position.set(TECH.x1 + 0.42, 4.1, TECH.doorZ); ts.rotation.y = Math.PI / 2; g.add(ts);
-    // interior: wires, black screens, dim amber work lamp (ONE point light)
+      { side: 'e', a: HALL.z0, b: HALL.z1 },
+      { side: 'n', a: HALL2.x0, b: HALL2.x1 },
+    ], 0x6a6862);
+    roomBox(HALL2, HALL2.h, rust, g, [
+      { side: 's', a: HALL2.x0, b: HALL2.x1 },
+      { side: 'n', a: HALL2.x0, b: HALL2.x1 },
+    ], 0x6e6a64);
+    roomBox(SHOP, SHOP.h, rust, g, [{ side: 's', a: HALL2.x0, b: HALL2.x1 }], 0x70685c);
+
+    // hallway lamps
+    const hl1 = new THREE.PointLight(0xffe0b0, 16, 16, 1.6); hl1.position.set((HALL.x0 + HALL.x1) / 2, 4.2, (HALL.z0 + HALL.z1) / 2); g.add(hl1);
+    const hl2 = new THREE.PointLight(0xffe0b0, 14, 14, 1.6); hl2.position.set((HALL2.x0 + HALL2.x1) / 2, 4.0, (HALL2.z0 + HALL2.z1) / 2); g.add(hl2);
     const midX = (TECH.x0 + TECH.x1) / 2, midZ = (TECH.z0 + TECH.z1) / 2;
+    // tech interior
     for (let i = 0; i < 8; i++) {
       const wx = TECH.x0 + 0.4, wz = TECH.z0 + 1.5 + i * 1.8;
       const wr = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 5.2, 5), wire);
-      wr.position.set(wx, 3.2, wz); wr.rotation.z = Math.PI / 2 + (i % 2 ? 0.15 : -0.1); g.add(wr);
+      wr.position.set(wx, 3.4, wz); wr.rotation.z = Math.PI / 2 + (i % 2 ? 0.15 : -0.1); g.add(wr);
     }
     for (let i = 0; i < 6; i++) {
-      const sx = TECH.x0 + 1.2 + (i % 3) * 6.2, sz = TECH.z0 + 2.2 + Math.floor(i / 3) * 8.5;
-      box(2.4, 1.8, 0.12, dark, sx, 2.4, (i < 3 ? TECH.z0 + 0.2 : TECH.z1 - 0.2), g);
-      const gl = box(2.1, 1.5, 0.04, basic(0x0a0c10), sx, 2.4, (i < 3 ? TECH.z0 + 0.28 : TECH.z1 - 0.28), g);
-      if (i === 0) gl.userData.flicker = true;
+      const sx = TECH.x0 + 1.2 + (i % 3) * 6.2, sz = i < 3 ? TECH.z0 + 0.22 : TECH.z1 - 0.22;
+      box(2.4, 1.8, 0.12, dark, sx, 2.5, sz, g);
+      const gls = box(2.1, 1.5, 0.04, basic(0x102030), sx, 2.5, sz + (i < 3 ? 0.08 : -0.08), g);
+      if (i === 0) gls.userData.flicker = true;
     }
-    // a floor grid hint in the middle of the tech room (the sim entrance plate)
-    const pad = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24), basic(0x1848a0, { t: true, o: 0.35, add: true, ds: true }));
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24), basic(0x1848a0, { t: true, o: 0.4, add: true, ds: true }));
     pad.rotation.x = -Math.PI / 2; pad.position.set(midX, 0.06, midZ - 1); g.add(pad);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.15, 28), basic(0x4ad0ff, { t: true, o: 0.7, ds: true }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.15, 28), basic(0x4ad0ff, { t: true, o: 0.75, ds: true }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(midX, 0.08, midZ - 1); g.add(ring);
-    const tl = new THREE.PointLight(0xffa060, 8, 16, 1.8); tl.position.set(midX, 4.4, midZ); g.add(tl);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), basic(0xffc070)); bulb.position.copy(tl.position); g.add(bulb);
+    const tl = new THREE.PointLight(0xffc070, 16, 20, 1.6); tl.position.set(midX, 4.6, midZ); g.add(tl);
+    const tlf = new THREE.PointLight(0xffe0b0, 8, 16, 1.8); tlf.position.set(midX + 4, 3.4, midZ - 4); g.add(tlf);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), basic(0xffe0a0)); bulb.position.copy(tl.position); g.add(bulb);
+    const ts = sign('TECH  ·  TRAINING', 4.6, 0.7, WEATHER); ts.position.set((HALL.x0 + HALL.x1) / 2, 4.6, HALL.z0 + 0.3); g.add(ts);
 
-    // --- SHOP: table, stands, cashier light
-    const tabX = (SHOP.x0 + SHOP.x1) / 2, tabZ = SHOP.z1 - 3.4;
-    box(6.5, 0.16, 2.2, std(0x6a4a2c, { r: 0.8 }), tabX, 1.15, tabZ, g);
-    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX - 2.8, 0.57, tabZ - 0.8, g);
-    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX + 2.8, 0.57, tabZ - 0.8, g);
-    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX - 2.8, 0.57, tabZ + 0.8, g);
-    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX + 2.8, 0.57, tabZ + 0.8, g);
-    const ss = sign('SHOP  ·  FEATHERS', 4.6, 0.7, WEATHER); ss.position.set((SHOP.x0 + SHOP.x1) / 2, 4.5, SHOP.z1 - 0.3); ss.rotation.y = Math.PI; g.add(ss);
+    // --- SHOP: counter with Barley clearly behind it
+    const tabX = (SHOP.x0 + SHOP.x1) / 2, tabZ = SHOP.z1 - 4.4;
+    // counter slab (shallow); front edge faces the shop, back edge leaves a gap for Barley
+    box(7.2, 0.18, 1.35, std(0x7a5a36, { r: 0.75 }), tabX, 1.18, tabZ, g);
+    box(7.2, 0.9, 0.18, std(0x5a3e28, { r: 0.8 }), tabX, 0.55, tabZ - 0.58, g);   // front apron
+    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX - 3.2, 0.57, tabZ - 0.5, g);
+    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX + 3.2, 0.57, tabZ - 0.5, g);
+    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX - 3.2, 0.57, tabZ + 0.5, g);
+    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX + 3.2, 0.57, tabZ + 0.5, g);
+    const ss = sign('SHOP  ·  FEATHERS', 4.6, 0.7, WEATHER); ss.position.set(tabX, 4.6, SHOP.z1 - 0.35); ss.rotation.y = Math.PI; g.add(ss);
     const stands = [];
     ITEMS.forEach((it, i) => {
-      const x = SHOP.x0 + 3.2 + (i % 5) * 3.8, z = SHOP.z0 + 3.2;
+      const x = SHOP.x0 + 3.2 + (i % 5) * 3.8, z = SHOP.z0 + 3.4;
       box(1.1, 0.9, 1.1, std(0x4a4842, { m: 0.3, r: 0.7 }), x, 0.45, z, g);
-      box(1.2, 0.08, 1.2, std(0x7a786e, { m: 0.4 }), x, 0.94, z, g);
-      const tok = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), std(0xd8c078, { m: 0.5, r: 0.35, e: 0x403010, ei: 0.4 }));
+      box(1.2, 0.08, 1.2, std(0x8a867c, { m: 0.4 }), x, 0.94, z, g);
+      const tok = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), std(0xd8c078, { m: 0.5, r: 0.35, e: 0x403010, ei: 0.55 }));
       tok.position.set(x, 1.35, z); g.add(tok);
       const pl = sign(it.name + '  ·  ' + it.cost, 2.2, 0.45, { bg: '#ffffff', line: '#dfe5ec', fg: '#3a4656' });
       pl.position.set(x, 1.85, z + 0.1); g.add(pl);
       stands.push({ it, x, z, tok, pl });
     });
-    const sl = new THREE.PointLight(0xffc070, 7, 14, 1.8); sl.position.set(tabX, 3.8, tabZ - 1); g.add(sl);
+    const sl = new THREE.PointLight(0xffd090, 16, 18, 1.6); sl.position.set(tabX, 4.0, tabZ - 1.6); g.add(sl);
+    const slf = new THREE.PointLight(0xffe8c0, 8, 14, 1.8); slf.position.set(tabX, 3.2, SHOP.z0 + 4); g.add(slf);
+    const sbulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), basic(0xffe0a0)); sbulb.position.copy(sl.position); g.add(sbulb);
 
-    // plate path from the ring walkway to the tech door
-    for (let i = 0; i < 6; i++) box(1.4, 0.04, 2.0, std(0x6d6a62, { r: 0.9, m: 0.3 }), TECH.x1 + 2 + i * 1.5, 0.025, TECH.doorZ, g);
-
-    // --- SCANNER pad in the main yard
+    // --- SCANNER pad in the main hall
     const sg = new THREE.Group(); sg.position.set(SCAN.x, 0, SCAN.z); g.add(sg);
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(SCAN.r, SCAN.r, 0.12, 28), std(0x3a3e44, { m: 0.55, r: 0.45 })); disc.position.y = 0.06; sg.add(disc);
     const halo = new THREE.Mesh(new THREE.RingGeometry(SCAN.r - 0.15, SCAN.r + 0.05, 28), basic(0x5ad0ff, { t: true, o: 0.8, ds: true })); halo.rotation.x = -Math.PI / 2; halo.position.y = 0.13; sg.add(halo);
-    // arch
     const arch = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.1, 8, 20, Math.PI), std(0x4a5058, { m: 0.6, r: 0.4 })); arch.rotation.z = Math.PI / 2; arch.position.y = 0.15; sg.add(arch);
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 3.6, 20, 1, true), basic(0x5ad0ff, { t: true, o: 0.0, add: true, ds: true })); beam.position.y = 1.9; sg.add(beam);
-    // console
     box(0.7, 1.1, 0.5, std(0x2e3238, { m: 0.4 }), 2.1, 0.55, 0.8, sg);
     box(0.6, 0.35, 0.08, basic(0x1a3040), 2.1, 1.15, 0.55, sg);
     const scn = sign('SCANNER', 2.0, 0.45, WEATHER); scn.position.set(0, 2.6, 0); sg.add(scn);
     const scl = new THREE.PointLight(0x6ad0ff, 0, 8, 1.8); scl.position.set(0, 2.2, 0); sg.add(scl);
 
-    // --- Jerry's tree + captives
-    const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.7, 7.2, 8), std(0x5a3e28)); tk.position.set(TREE.x, 3.6, TREE.z); g.add(tk);
-    walls.push({ x0: TREE.x - 0.9, x1: TREE.x + 0.9, z0: TREE.z - 0.9, z1: TREE.z + 0.9 });
-    const leaf = std(0x3a5a38, { r: 0.9 });
-    for (const [dx, y, dz, r] of [[0, 8.2, 0, 2.6], [-1.6, 7.4, 0.6, 1.8], [1.4, 7.6, -0.5, 1.7], [0.4, 6.6, 1.5, 1.5]]) {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), leaf); s.position.set(TREE.x + dx, y, TREE.z + dz); g.add(s);
-    }
-    const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 3.2, 6), std(0x5a3e28));
-    branch.position.set(TREE.x + 1.4, 6.0, TREE.z + 0.2); branch.rotation.z = Math.PI / 2 - 0.15; g.add(branch);
-    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.0, 5), std(0x8a7a5a)); rope.position.set(TREE.x + 2.5, 5.1, TREE.z + 0.2); g.add(rope);
+    // Jerry hangs from a steel beam, Giovanni stands below
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 7.4, 8), steel); post.position.set(TREE.x, 3.7, TREE.z); g.add(post);
+    walls.push({ x0: TREE.x - 0.8, x1: TREE.x + 0.8, z0: TREE.z - 0.8, z1: TREE.z + 0.8 });
+    box(5.2, 0.28, 0.4, steel, TREE.x + 1.2, 7.2, TREE.z, g);
+    box(0.4, 0.28, 3.2, steel, TREE.x, 7.2, TREE.z, g);
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.0, 5), std(0x8a7a5a)); rope.position.set(TREE.x + 2.5, 6.2, TREE.z + 0.2); g.add(rope);
+    const jpl = new THREE.PointLight(0xffc888, 7, 12, 1.8); jpl.position.set(TREE.x, 5.4, TREE.z - 2); g.add(jpl);
 
     const sci = makeScientist(), deal = makeDealer(), gio = makeGiovanni(), jer = makeJerry();
     const pack = (npc, x, z, yaw, baseY) => {
@@ -7927,18 +7973,17 @@ function createHideBase(api) {
       npc.m.group.position.set(x, baseY, z); npc.m.group.rotation.y = yaw || 0; g.add(npc.m.group);
       return npc;
     };
-    pack(sci, TECH.x1 + 1.1, TECH.doorZ + 2.4, -Math.PI / 2, 0.92);
-    pack(deal, tabX, tabZ + 0.7, Math.PI, 0.95);
+    pack(sci, GATE.x + 1.8, 2.1, -Math.PI / 2, 0.92);
+    // Barley fully behind the counter (back edge of the 1.35-deep slab is tabZ+0.675)
+    pack(deal, tabX, tabZ + 1.85, Math.PI, 0.95);
     pack(gio, TREE.x - 4.2, TREE.z - 2.2, Math.PI * 0.15, 0.7);
-    // Jerry hangs upside down from the branch
-    pack(jer, TREE.x + 2.5, TREE.z + 0.2, Math.PI, 4.05);
+    pack(jer, TREE.x + 2.5, TREE.z + 0.2, Math.PI, 5.15);
     jer.m.group.rotation.z = Math.PI; jer.m.group.rotation.y = 0.4;
 
     B = { rust, pad, ring, beam, halo, scl, arch, sg, stands, sci, deal, gio, jer, npcs: [sci, deal, gio, jer],
       midX, midZ, tabX, tabZ, screens: [], scanQ: [], scanOn: false };
     H.npcs = B.npcs;
     H.base = B;
-    // collect flicker screens
     g.traverse(o => { if (o.userData && o.userData.flicker) B.screens.push(o); });
     buildSim(g);
     return B;
@@ -7946,8 +7991,7 @@ function createHideBase(api) {
 
   function buildSim(parent) {
     const g = new THREE.Group(); g.visible = false; g.position.set(0, 220, 0); parent.add(g);
-    const W = 28, Hgt = 14, D = 28;
-    // glowing grid box (lines, cheap)
+    const W = 26, Hgt = 14, D = 40;
     const gridTex = canvasTex(512, 512, (c, Ww, Hh) => {
       c.fillStyle = '#07141c'; c.fillRect(0, 0, Ww, Hh);
       c.strokeStyle = '#4ae0ff'; c.lineWidth = 4;
@@ -7956,24 +8000,23 @@ function createHideBase(api) {
         c.beginPath(); c.moveTo(0, i * Hh / 16); c.lineTo(Ww, i * Hh / 16); c.stroke();
       }
     });
-    const gridMat = new THREE.MeshBasicMaterial({ map: srgb(gridTex), side: THREE.DoubleSide });
+    srgb(gridTex); gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping; gridTex.repeat.set(1, 1.4);
+    const gridMat = new THREE.MeshBasicMaterial({ map: gridTex, side: THREE.DoubleSide });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), gridMat);
     floor.rotation.x = -Math.PI / 2; g.add(floor);
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), gridMat);
     ceil.rotation.x = Math.PI / 2; ceil.position.y = Hgt; g.add(ceil);
-    for (const [rx, rz, px, pz] of [[Math.PI / 2, 0, 0, -D / 2], [Math.PI / 2, Math.PI, 0, D / 2], [Math.PI / 2, Math.PI / 2, -W / 2, 0], [Math.PI / 2, -Math.PI / 2, W / 2, 0]]) {
-      const wll = new THREE.Mesh(new THREE.PlaneGeometry(rx === Math.PI / 2 && Math.abs(pz) > 1 ? W : D, Hgt), gridMat);
+    for (const [rz, px, pz, ww] of [[0, 0, -D / 2, W], [Math.PI, 0, D / 2, W], [Math.PI / 2, -W / 2, 0, D], [-Math.PI / 2, W / 2, 0, D]]) {
+      const wll = new THREE.Mesh(new THREE.PlaneGeometry(ww, Hgt), gridMat);
       wll.position.set(px, Hgt / 2, pz); wll.rotation.y = rz; g.add(wll);
     }
-    const lines = floor;
-    // a few vertical edge bars
     const barM = basic(0x4ad8ff, { t: true, o: 0.55, add: true });
     for (const [x, z] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]]) {
       const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, Hgt, 0.12), barM); b.position.set(x, Hgt / 2, z); g.add(b);
     }
-    const amb = new THREE.AmbientLight(0x204060, 1.4); g.add(amb);
-    const hemi = new THREE.HemisphereLight(0x4ad0ff, 0x041018, 0.8); g.add(hemi);
-    SIM = { g, W, Hgt, D, lines, gridMat, floor, shots: [], orbs: [], crows: [], obs: [], shocks: [], on: false, t: 0, inv: 0, hp: 100, max: 100, diff: 'normal', reason: null, won: false };
+    g.add(new THREE.AmbientLight(0x204060, 1.5));
+    g.add(new THREE.HemisphereLight(0x4ad0ff, 0x041018, 0.9));
+    SIM = { g, W, Hgt, D, gridMat, floor, shots: [], orbs: [], crows: [], obs: [], shocks: [], on: false, t: 0, inv: 0, hp: 100, max: 100, diff: 'normal', mode: 'scroll', reason: null, won: false, boss: null };
   }
 
   function hudBits() {
@@ -7983,22 +8026,36 @@ function createHideBase(api) {
     }
     if (!$('simHud')) {
       const s = document.createElement('div'); s.id = 'simHud';
-      s.innerHTML = `<div class="hoPill" id="simTag"></div><div class="simBar"><i id="simBarI"></i></div><div class="hoPill" id="simHp"></div>
-        <div class="simNote">SIMULATION — damage is real in here. If SIM HP reaches 0 the program shuts off. Your real lives are not at risk.</div>`;
+      s.innerHTML = `<div class="hoPill" id="simTag"></div><div class="simHpRow"><div class="simBar"><i id="simBarI"></i></div><span id="simHp"></span></div>`;
       el.appendChild(s);
+      if (!$('simNote')) { const n = document.createElement('div'); n.className = 'simNote'; n.id = 'simNote';
+        n.textContent = 'Damage is real in here. If SIM HP reaches 0 the program shuts off. Real lives are not at risk. Training slowly raises base power.';
+        el.appendChild(n); }
     }
     if (!$('simPick')) {
       const p = document.createElement('div'); p.id = 'simPick';
-      p.innerHTML = `<div class="box"><h3>TRAINING SIMULATION</h3><p>A prototype crow-battle grid. Hits deal real damage to SIM HP only.</p>
-        <div class="row">${['easy','normal','hard'].map(k => `<button data-df="${k}">${icon('grid')}${DIFFS[k].name}</button>`).join('')}</div>
-        <button class="ghost" data-df="cancel">NOT NOW</button></div>`;
+      p.innerHTML = `<div class="box"><h3>TRAINING SIMULATION</h3>
+        <p>A flight drill. Hits deal real damage to SIM HP only. Training slowly raises your base power.</p>
+        <div class="lab">DRILL</div>
+        <div class="row" id="simModes">${['scroll','arena','boss'].map(k => `<button data-md="${k}">${icon(MODES[k].ic)}${MODES[k].name}</button>`).join('')}</div>
+        <div class="lab">DIFFICULTY</div>
+        <div class="row" id="simDiffs">${['easy','normal','hard'].map(k => `<button data-df="${k}">${DIFFS[k].name}</button>`).join('')}</div>
+        <div class="row"><button id="simGo">${icon('play')}START</button><button class="ghost" data-df="cancel">NOT NOW</button></div></div>`;
       el.appendChild(p);
+      const mark = () => {
+        p.querySelectorAll('[data-md]').forEach(b => b.classList.toggle('on', b.dataset.md === pickMode));
+        p.querySelectorAll('[data-df]').forEach(b => { if (b.dataset.df !== 'cancel') b.classList.toggle('on', b.dataset.df === pickDiff); });
+      };
       p.addEventListener('click', e => {
-        const b = e.target.closest('[data-df]'); if (!b) return;
-        p.classList.remove('on');
-        if (b.dataset.df === 'cancel') { api.getHo().picking = false; return; }
-        startSim(b.dataset.df);
+        const md = e.target.closest('[data-md]'); const df = e.target.closest('[data-df]'); const go = e.target.closest('#simGo');
+        if (md) { pickMode = md.dataset.md; mark(); return; }
+        if (df) {
+          if (df.dataset.df === 'cancel') { p.classList.remove('on'); api.getHo().picking = false; return; }
+          pickDiff = df.dataset.df; mark(); return;
+        }
+        if (go) { p.classList.remove('on'); startSim(pickDiff, pickMode); }
       });
+      mark();
     }
     if (!$('hoShop')) {
       const p = document.createElement('div'); p.id = 'hoShop';
@@ -8061,24 +8118,22 @@ function createHideBase(api) {
   }
   function queueScan(row) { B.scanQ.push(row); }
 
-  function startScan(row, dt) {
-    const o = api.getHo();
+  function startScan(row) {
     B.scanOn = { row, t: 0, fr: null, phase: 'beam' };
     B.beam.material.opacity = 0.55; B.scl.intensity = 10;
     Audio.play('teleport'); Audio.play('chime');
     toast('SCANNER · incoming', 2.2);
     const fr = addRoamer(row, SCAN.x, SCAN.z);
-    fr.x = SCAN.x; fr.z = SCAN.z; fr.yScan = 3.2; fr.baseY = 0.8;
+    fr.x = SCAN.x; fr.z = SCAN.z; fr.baseY = 0.8;
     B.scanOn.fr = fr;
     BB.hideout.scan = { id: row.id, started: true };
     Save.data.seenRescued = rescued().length; Save.save();
     updFound();
   }
 
-  // ---------- cutscenes (reuse sage-style shots; 'sage' = on the speaker)
-  function beginCut(kind, fr, lines, title, sub, voiceOf) {
+  function beginCut(kind, fr, lines, title, sub) {
     const o = api.getHo();
-    o.phase = kind; o.t = 0; o.cut = { kind, fr, lines, i: -1, lt: 0, shot: 'two', voiceOf };
+    o.phase = kind; o.t = 0; o.cut = { kind, fr, lines, i: -1, lt: 0, shot: 'two' };
     Bubbles.reset(); $('hoTalk').classList.remove('on');
     const hb = $('tpHead'); if (hb) hb.classList.remove('on');
     document.body.classList.add('storyOn'); capt(title, sub);
@@ -8106,7 +8161,7 @@ function createHideBase(api) {
     c.dur = clamp(1.8 + L.text.split(' ').length * 0.36, 2.4, 7.5);
     c.speaker = npc || c.fr;
     Bubbles.reset(); Bubbles.say({ who, id: L.s, name, text: L.text, anchor, dur: c.dur + 1, voice });
-    if (L.s === 'bird') Audio.play('birdChirp'); else if (npc) npc.hop = 0.3;
+    if (L.s === 'bird') Audio.play('birdChirp'); else if (npc) npc.hop = 0.35;
     if (BB.hideout[c.kind]) BB.hideout[c.kind].lines = c.i + 1;
   }
   function endCut(skipped) {
@@ -8122,50 +8177,106 @@ function createHideBase(api) {
   function showPicker() { hudBits(); const p = $('simPick'); if (p) p.classList.add('on'); api.getHo().picking = true; BB.hideout.picker = true; }
   function closePicker() { const p = $('simPick'); if (p) p.classList.remove('on'); api.getHo().picking = false; }
 
-  function startSim(diff) {
+  function simButtons(on) {
+    const fire = $('tpFire'), head = $('tpHead'), ctx = $('tpCtx'), dash = $('tpDash'), talk = $('hoTalk');
+    if (head) head.classList.remove('on');
+    if (talk) talk.classList.remove('on');
+    if (fire) fire.classList.toggle('on', !!on);
+    if (dash) dash.classList.toggle('on', !!on);
+    if (ctx) ctx.classList.toggle('has', !!on);
+    const hud = $('hoHud'); if (hud) hud.classList.toggle('simOn', !!on);
+  }
+
+  function gainPower(n) {
+    const before = Save.data.basePower || 0;
+    Save.data.basePower = Math.min(80, before + n);
+    const gained = Save.data.basePower - before;
+    if (gained > 0) { Save.save(); if (typeof computeStats === 'function') computeStats(); }
+    return gained;
+  }
+
+  function clearSimWorld() {
+    SIM.shots.forEach(s => SIM.g.remove(s.m)); SIM.shots = [];
+    SIM.orbs.forEach(s => SIM.g.remove(s.m)); SIM.orbs = [];
+    SIM.crows.forEach(c => SIM.g.remove(c.g)); SIM.crows = [];
+    SIM.obs.forEach(c => SIM.g.remove(c.m)); SIM.obs = [];
+    SIM.shocks.forEach(s => SIM.g.remove(s.m)); SIM.shocks = [];
+    if (SIM.boss) { SIM.g.remove(SIM.boss.g); SIM.boss = null; }
+  }
+
+  function startSim(diff, mode) {
     const o = api.getHo(); closePicker();
     const df = DIFFS[diff] || DIFFS.normal;
+    const md = MODES[mode] ? mode : 'scroll';
     o.savedPos = { x: o.x, y: o.y, z: o.z, yaw: o.yaw };
     if (o.cut) { Bubbles.reset(); Voice.stop(); capt(''); document.body.classList.remove('storyOn'); o.cut = null; }
     Save.data.sciMet = 1; Save.save();
     o.phase = 'sim'; o.t = 0;
     groups.hide.visible = true;
-    SIM.on = true; SIM.t = 0; SIM.inv = 0.8; SIM.hp = df.hp; SIM.max = df.hp; SIM.diff = diff; SIM.reason = null; SIM.won = false;
-    SIM.shots.length = 0; SIM.orbs.length = 0; SIM.crows.forEach(c => SIM.g.remove(c.g)); SIM.crows = [];
-    SIM.obs.forEach(c => SIM.g.remove(c.m)); SIM.obs = []; SIM.shocks = [];
-    // player local coords in the arena
-    SIM.px = 0; SIM.py = 4; SIM.pz = 8; SIM.vy = 0; SIM.yaw = Math.PI; SIM.fireCd = 0; SIM.dashT = 0;
-    for (let i = 0; i < df.n; i++) spawnCrow(i, df);
-    for (let i = 0; i < df.obs; i++) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3 + (i % 3), 0.6), basic(0xff4060, { t: true, o: 0.7, add: true }));
-      const ob = { m, x: rand(-10, 10), y: 2 + (i % 4), z: rand(-10, 10), a: rand(0, 6), r: 6 + i, spd: 0.5 + i * 0.1 };
-      m.position.set(ob.x, ob.y, ob.z); SIM.g.add(m); SIM.obs.push(ob);
+    SIM.on = true; SIM.t = 0; SIM.inv = 0.8; SIM.hp = df.hp; SIM.max = df.hp; SIM.diff = diff; SIM.mode = md;
+    SIM.reason = null; SIM.won = false; SIM.spawnT = 0.4; SIM.scroll = 11 * df.spd; SIM.power0 = Save.data.basePower || 0;
+    clearSimWorld();
+    if (SIM.floor && SIM.floor.material.map) SIM.floor.material.map.offset.set(0, 0);
+    SIM.px = 0; SIM.py = 4; SIM.pz = md === 'arena' ? 8 : 10; SIM.vy = 0; SIM.yaw = md === 'arena' ? Math.PI : 0; SIM.fireCd = 0; SIM.dashT = 0;
+    if (md === 'arena') {
+      for (let i = 0; i < df.n; i++) spawnCrow(i, df, 'orbit');
+      for (let i = 0; i < df.obs; i++) spawnObs(rand(-9, 9), 2 + (i % 4) * 1.6, rand(-12, 12), 0);
+    } else if (md === 'scroll') {
+      for (let i = 0; i < 3; i++) spawnCrow(i, df, 'dive', -16 - i * 6);
+    } else {
+      spawnBoss(df);
     }
-    hudBits(); $('simHud').classList.add('on'); updSimHud();
-    for (const id of ['tpFire', 'tpDash']) { const b = $(id); if (b) b.classList.add('on'); }
-    sc.background = new THREE.Color(0x02060c); sc.fog = new THREE.Fog(0x02060c, 18, 60);
+    hudBits(); $('simHud').classList.add('on'); const se = $('simEnd'); if (se) se.classList.remove('on');
+    const tz = $('hoToast'); if (tz) tz.classList.remove('on');
+    updSimHud();
+    simButtons(true);
+    sc.background = new THREE.Color(0x02060c); sc.fog = new THREE.Fog(0x02060c, 18, 70);
     Audio.play('superOn'); Audio.play('chime');
-    toast('SIMULATION · ' + df.name + ' — SIM HP ' + SIM.hp, 2.4);
-    BB.hideout.sim = { started: true, diff, ended: false, dmg: 0, kills: 0 };
-    // hide the hideout visually? the sim is at y=220; fog starts at 18 so the cave below is gone. Keep hide group on for perf? hide it.
     const me = api.getH() && api.getH().me && api.getH().me.group;
     groups.hide.children.forEach(ch => { if (ch !== SIM.g && ch !== me) ch.visible = false; });
     SIM.g.visible = true; if (me) me.visible = true;
-    if (api.snapCam) { /* camera snapped from cam() on first frame */ needSnap = true; }
+    BB.hideout.sim = { started: true, diff, mode: md, ended: false, dmg: 0, kills: 0 };
+    needSnap = true;
   }
-  function spawnCrow(i, df) {
+
+  function spawnCrow(i, df, kind, z0) {
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 10), CROW_MAT); g.add(body);
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.82, 10, 8), basic(0x4ad8ff, { t: true, o: 0.28, add: true })); g.add(halo);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.88, 10, 8), basic(0x6af0ff, { t: true, o: 0.5, add: true })); g.add(halo);
     const beak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 4), std(0x3a3a42)); beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0, -0.7); g.add(beak);
     SIM.g.add(g);
-    const a = i / df.n * 6.283;
-    SIM.crows.push({ g, a, r: 8 + (i % 3) * 2, y: 3 + (i % 4) * 1.6, spd: df.spd, hp: 3, fire: rand(0.8, 2.2), flash: 0 });
+    const a = (i || 0) / Math.max(1, df.n) * 6.283;
+    const crow = { g, a, r: 8 + ((i || 0) % 3) * 2, y: 3 + ((i || 0) % 4) * 1.6, spd: df.spd, hp: 3, fire: rand(0.6, 1.8), flash: 0, kind: kind || 'orbit' };
+    if (kind === 'dive') { crow.x = rand(-8, 8); crow.y = rand(2.2, 9); crow.z = z0 != null ? z0 : -18; g.position.set(crow.x, crow.y, crow.z); }
+    else g.position.set(Math.sin(a) * crow.r, crow.y, Math.cos(a) * crow.r);
+    SIM.crows.push(crow);
+    return crow;
   }
+  function spawnObs(x, y, z, vz) {
+    const h = 2.2 + rand(0, 2.5);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, h, 1.1), basic(0xff4060, { t: true, o: 0.75, add: true }));
+    m.position.set(x, y, z); SIM.g.add(m);
+    const ob = { m, x, y, z, h, vz: vz || 0, a: 0, kind: 'pillar' };
+    SIM.obs.push(ob);
+    return ob;
+  }
+  function spawnBoss(df) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1.8, 16, 12), CROW_MAT); g.add(body);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(2.15, 12, 10), basic(0xff4060, { t: true, o: 0.3, add: true })); g.add(halo);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9, 5), std(0x3a3a42)); beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.1, -2.1); g.add(beak);
+    for (const sx of [-1, 1]) { const w = box(2.4, 0.18, 1.1, CROW_MAT, 1.6 * sx, 0.2, 0.2, g); w.rotation.z = 0.35 * sx; }
+    SIM.g.add(g);
+    SIM.boss = { g, hp: df.bossHp, max: df.bossHp, x: 0, y: 5, z: -10, vx: 0, vy: 0, vz: 0, fire: 1.2, phase: 0, flash: 0, t: 0 };
+    g.position.set(0, 5, -10);
+    g.scale.setScalar(1);
+  }
+
   function updSimHud() {
     const tag = $('simTag'), hp = $('simHp'), bar = $('simBarI');
-    if (tag) tag.innerHTML = icon('grid') + '<b>SIMULATION · ' + (DIFFS[SIM.diff] || DIFFS.normal).name + '</b>';
-    if (hp) hp.innerHTML = '<b>SIM HP ' + Math.max(0, Math.round(SIM.hp)) + ' / ' + SIM.max + '</b>';
+    const md = MODES[SIM.mode] || MODES.scroll, df = DIFFS[SIM.diff] || DIFFS.normal;
+    if (tag) tag.innerHTML = icon(md.ic) + '<b>' + md.name + ' · ' + df.name + '</b>';
+    if (hp) hp.textContent = 'SIM HP ' + Math.max(0, Math.round(SIM.hp));
     if (bar) bar.style.width = (100 * Math.max(0, SIM.hp) / SIM.max) + '%';
   }
   function simHurt(n) {
@@ -8180,51 +8291,97 @@ function createHideBase(api) {
     if (!SIM.on) return;
     SIM.on = false; SIM.reason = reason; SIM.g.visible = false;
     groups.hide.children.forEach(ch => { if (ch !== SIM.g) ch.visible = true; });
-    sc.background = new THREE.Color(0x0e0c0a); sc.fog = new THREE.Fog(0x0e0c0a, 26, 100);
+    sc.background = new THREE.Color(HO_BG); sc.fog = new THREE.Fog(HO_FOG, HO_NEAR, HO_FAR);
     const o = api.getHo(); o.phase = 'play'; o.t = 0;
     o.x = B.midX + 2; o.z = B.midZ; o.y = 0; o.vy = 0; o.yaw = 0; needSnap = true;
     $('simHud').classList.remove('on');
-    for (const id of ['tpFire']) { const b = $(id); if (b) b.classList.remove('on'); }
+    simButtons(false);
+    const gained = Math.floor((Save.data.basePower || 0) - (SIM.power0 || 0));
+    if (reason === 'win') gainPower(1.4);
     const win = reason === 'win';
+    const extra = gained >= 1 || reason === 'win' ? ' Base power ' + Math.round(Save.data.basePower || 0) + '.' : '';
     const box = $('simEnd'); if (box) { $('seTitle').textContent = win ? 'SIMULATION COMPLETE' : 'SIMULATION ENDED';
-      $('seBody').textContent = win ? 'Grid offline. You are back in the tech room. Real lives unchanged.' : 'The program shut off. You are unharmed. Real lives unchanged.';
+      $('seBody').textContent = (win ? 'Grid offline. You are back in the tech room. Real lives unchanged.' : 'The program shut off. You are unharmed. Real lives unchanged.') + extra;
       box.classList.add('on'); setTimeout(() => box.classList.remove('on'), 2800); }
     toast(win ? 'SIMULATION COMPLETE — real lives unchanged' : 'SIMULATION ENDED — you are unharmed', 3.4);
     Audio.play(win ? 'checkpoint' : 'deny');
-    if (BB.hideout.sim) Object.assign(BB.hideout.sim, { ended: true, reason, hp: SIM.hp });
+    if (BB.hideout.sim) Object.assign(BB.hideout.sim, { ended: true, reason, hp: SIM.hp, power: Save.data.basePower || 0 });
     BB.hideout.simEnd = reason;
   }
 
-  function simUpdate(dt, o) {
-    const df = DIFFS[SIM.diff] || DIFFS.normal;
-    SIM.t += dt; SIM.inv = Math.max(0, SIM.inv - dt); SIM.fireCd = Math.max(0, SIM.fireCd - dt); SIM.dashT = Math.max(0, SIM.dashT - dt);
-    const turn = (held('left') ? 1 : 0) - (held('right') ? 1 : 0);
-    const fwd = (held('up') ? 1 : 0) - (held('down') ? 0.7 : 0);
-    SIM.yaw += turn * 2.4 * dt;
+  function firePlayer() {
+    if (SIM.fireCd > 0) return;
+    SIM.fireCd = 0.16; Audio.play('pew');
     const fx = -Math.sin(SIM.yaw), fz = -Math.cos(SIM.yaw);
-    const sp = 11 * df.spd * 0.85 + (SIM.dashT > 0 ? 14 : 0);
-    SIM.px += fx * fwd * sp * dt; SIM.pz += fz * fwd * sp * dt;
-    if (held('flap')) SIM.vy = Math.min(10, SIM.vy + 28 * dt);
-    SIM.vy -= 16 * dt; SIM.py = clamp(SIM.py + SIM.vy * dt, 0.8, SIM.Hgt - 1.2); if (SIM.py <= 0.8 && SIM.vy < 0) SIM.vy = 0;
-    const hw = SIM.W / 2 - 0.8, hd = SIM.D / 2 - 0.8;
-    SIM.px = clamp(SIM.px, -hw, hw); SIM.pz = clamp(SIM.pz, -hd, hd);
-    // fire
-    if (held('fire') && SIM.fireCd <= 0) {
-      SIM.fireCd = 0.18; Audio.play('pew');
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.7), basic(0xfff0a0));
-      m.position.set(SIM.px + fx * 1.2, SIM.py, SIM.pz + fz * 1.2); m.rotation.y = SIM.yaw; SIM.g.add(m);
-      SIM.shots.push({ m, vx: fx * 42, vy: 0, vz: fz * 42, life: 1.1 });
-    }
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.7), basic(0xfff0a0));
+    m.position.set(SIM.px + fx * 1.2, SIM.py, SIM.pz + fz * 1.2); m.rotation.y = SIM.yaw; SIM.g.add(m);
+    SIM.shots.push({ m, vx: fx * 46, vy: 0, vz: fz * 46, life: 1.15 });
+  }
+  function stepShots(dt) {
+    const pwr = (ST && ST.power) || 1;
     for (let i = SIM.shots.length - 1; i >= 0; i--) {
       const s = SIM.shots[i]; s.life -= dt; s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.m.position.z += s.vz * dt;
       let hit = false;
-      for (const c of SIM.crows) if (c.hp > 0 && Math.hypot(c.g.position.x - s.m.position.x, c.g.position.y - s.m.position.y, c.g.position.z - s.m.position.z) < 1.1) {
-        c.hp--; c.flash = 0.15; hit = true; Audio.play('shotHit'); if (c.hp <= 0) { c.g.visible = false; if (BB.hideout.sim) BB.hideout.sim.kills++; Audio.play('crowSquawk'); }
-        break;
-      }
+      const hitCrow = (c, rad, dmg) => {
+        if (c.hp <= 0) return false;
+        if (Math.hypot(c.g.position.x - s.m.position.x, c.g.position.y - s.m.position.y, c.g.position.z - s.m.position.z) >= rad) return false;
+        c.hp -= dmg; c.flash = 0.15; Audio.play('shotHit');
+        if (c.hp <= 0) { c.g.visible = false; if (BB.hideout.sim) BB.hideout.sim.kills++; Audio.play('crowSquawk'); gainPower(0.35); }
+        return true;
+      };
+      for (const c of SIM.crows) if (hitCrow(c, 1.1, pwr)) { hit = true; break; }
+      if (!hit && SIM.boss && SIM.boss.hp > 0 && hitCrow(SIM.boss, 2.4, pwr)) hit = true;
       if (hit || s.life <= 0) { SIM.g.remove(s.m); SIM.shots.splice(i, 1); }
     }
-    // crows
+  }
+  function stepOrbs(dt) {
+    for (let i = SIM.orbs.length - 1; i >= 0; i--) {
+      const s = SIM.orbs[i]; s.life -= dt; s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.m.position.z += s.vz * dt;
+      if (Math.hypot(s.m.position.x - SIM.px, s.m.position.y - SIM.py, s.m.position.z - SIM.pz) < 0.95) { simHurt(s.dmg); SIM.g.remove(s.m); SIM.orbs.splice(i, 1); continue; }
+      if (s.life <= 0 || s.m.position.z > SIM.D / 2 + 2) { SIM.g.remove(s.m); SIM.orbs.splice(i, 1); }
+    }
+  }
+  function crowShoot(c, df, spd) {
+    const dx = SIM.px - c.g.position.x, dy = SIM.py - c.g.position.y, dz = SIM.pz - c.g.position.z, L = Math.hypot(dx, dy, dz) || 1;
+    const om = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), basic(0xff4060, { t: true, o: 0.9, add: true }));
+    om.position.copy(c.g.position); SIM.g.add(om);
+    SIM.orbs.push({ m: om, vx: dx / L * spd, vy: dy / L * spd, vz: dz / L * spd, life: 2.4, dmg: df.dmg });
+  }
+  function posePlayer(o) {
+    o.x = SIM.g.position.x + SIM.px; o.y = SIM.g.position.y + SIM.py - 0.88; o.z = SIM.g.position.z + SIM.pz; o.yaw = SIM.yaw;
+    const me = api.getH() && api.getH().me && api.getH().me.group;
+    if (me) { me.visible = true; me.position.set(o.x, SIM.g.position.y + SIM.py, o.z); me.rotation.set(Math.sin(SIM.t * 10) * 0.08, SIM.yaw, Math.sin(SIM.t * 6) * 0.05); }
+    if (!SIM.plyLit) { SIM.plyLit = new THREE.PointLight(0xfff2d0, 3.2, 10, 1.6); SIM.g.add(SIM.plyLit); }
+    SIM.plyLit.position.set(SIM.px, SIM.py + 1.4, SIM.pz + 0.4);
+  }
+
+  function flyMove(dt, df, lockYaw) {
+    if (!lockYaw) {
+      const turn = (held('left') ? 1 : 0) - (held('right') ? 1 : 0);
+      SIM.yaw += turn * 2.4 * dt;
+    } else {
+      const strafe = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
+      SIM.px += strafe * (14 + (SIM.dashT > 0 ? 10 : 0)) * dt;
+    }
+    const fx = -Math.sin(SIM.yaw), fz = -Math.cos(SIM.yaw);
+    if (!lockYaw) {
+      const fwd = (held('up') ? 1 : 0) - (held('down') ? 0.7 : 0);
+      const sp = 11 * df.spd * 0.85 + (SIM.dashT > 0 ? 14 : 0);
+      SIM.px += fx * fwd * sp * dt; SIM.pz += fz * fwd * sp * dt;
+    }
+    if (held('flap')) SIM.vy = Math.min(11, SIM.vy + 30 * dt);
+    if (held('down') && lockYaw) SIM.vy = Math.max(-11, SIM.vy - 26 * dt);
+    SIM.vy -= (lockYaw ? 8 : 14) * dt;
+    SIM.py = clamp(SIM.py + SIM.vy * dt, 1.15, SIM.Hgt - 1.2);
+    if (SIM.py <= 1.15 && SIM.vy < 0) SIM.vy = 0;
+    const hw = SIM.W / 2 - 0.9, hd = SIM.D / 2 - 0.9;
+    SIM.px = clamp(SIM.px, -hw, hw);
+    if (!lockYaw) SIM.pz = clamp(SIM.pz, -hd, hd);
+    if (held('fire')) firePlayer();
+  }
+
+  function arenaUpdate(dt, df) {
+    flyMove(dt, df, false);
     let alive = 0;
     for (const c of SIM.crows) {
       if (c.hp <= 0) continue; alive++;
@@ -8232,61 +8389,118 @@ function createHideBase(api) {
       c.g.lookAt(SIM.px, SIM.py, SIM.pz);
       if (c.flash > 0) { c.flash -= dt; c.g.children[0].material.emissive = new THREE.Color(c.flash > 0 ? 0x334455 : 0x000000); }
       c.fire -= dt;
-      if (c.fire <= 0) {
-        c.fire = rand(1.6, 2.8) / c.spd;
-        const dx = SIM.px - c.g.position.x, dy = SIM.py - c.g.position.y, dz = SIM.pz - c.g.position.z, L = Math.hypot(dx, dy, dz) || 1;
-        const om = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), basic(0xff4060, { t: true, o: 0.9, add: true }));
-        om.position.copy(c.g.position); SIM.g.add(om);
-        SIM.orbs.push({ m: om, vx: dx / L * 16 * c.spd, vy: dy / L * 16 * c.spd, vz: dz / L * 16 * c.spd, life: 2.2, dmg: df.dmg });
-      }
+      if (c.fire <= 0) { c.fire = rand(1.5, 2.6) / c.spd; crowShoot(c, df, 16 * c.spd); }
     }
-    for (let i = SIM.orbs.length - 1; i >= 0; i--) {
-      const s = SIM.orbs[i]; s.life -= dt; s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.m.position.z += s.vz * dt;
-      if (Math.hypot(s.m.position.x - SIM.px, s.m.position.y - SIM.py, s.m.position.z - SIM.pz) < 0.9) { simHurt(s.dmg); SIM.g.remove(s.m); SIM.orbs.splice(i, 1); continue; }
-      if (s.life <= 0) { SIM.g.remove(s.m); SIM.orbs.splice(i, 1); }
-    }
-    // obstacles
     for (const ob of SIM.obs) {
-      ob.a += dt * ob.spd; ob.m.position.set(Math.sin(ob.a) * ob.r, ob.y, Math.cos(ob.a) * ob.r);
       if (Math.hypot(ob.m.position.x - SIM.px, ob.m.position.y - SIM.py, ob.m.position.z - SIM.pz) < 1.15) simHurt(Math.round(df.dmg * 0.7));
     }
-    // electric floor stripes
-    if (!SIM.nextShock) SIM.nextShock = df.shock;
-    SIM.nextShock -= dt;
-    if (SIM.nextShock <= 0) {
-      SIM.nextShock = df.shock;
-      const z = rand(-hd, hd);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(SIM.W - 1, 0.08, 1.6), basic(0x66f0ff, { t: true, o: 0.85, add: true, ds: true }));
-      m.position.set(0, 0.1, z); SIM.g.add(m);
-      SIM.shocks.push({ m, t: 0, z, hot: false });
-    }
-    for (let i = SIM.shocks.length - 1; i >= 0; i--) {
-      const s = SIM.shocks[i]; s.t += dt;
-      if (s.t > 0.45 && !s.hot) { s.hot = true; s.m.material.color.set(0xff3060); Audio.play('laser'); }
-      if (s.hot && SIM.py < 2.0 && Math.abs(SIM.pz - s.z) < 1.1) simHurt(df.dmg);
-      s.m.material.opacity = s.hot ? 0.9 : 0.4 + Math.sin(s.t * 20) * 0.2;
-      if (s.t > 1.15) { SIM.g.remove(s.m); SIM.shocks.splice(i, 1); }
-    }
     if (alive === 0 && SIM.crows.length) endSim('win');
-    o.x = SIM.g.position.x + SIM.px; o.y = SIM.g.position.y + SIM.py - 0.88; o.z = SIM.g.position.z + SIM.pz; o.yaw = SIM.yaw;
-    const me = api.getH() && api.getH().me && api.getH().me.group; if (me) { me.visible = true; me.position.set(o.x, SIM.g.position.y + SIM.py, o.z); me.rotation.set(0, SIM.yaw, 0); }
+  }
+
+  function scrollUpdate(dt, df) {
+    flyMove(dt, df, true);
+    SIM.pz = 10;
+    SIM.yaw = 0;
+    SIM.scroll = Math.min(22, SIM.scroll + dt * 0.35);
+    if (SIM.floor && SIM.floor.material.map) SIM.floor.material.map.offset.y -= (SIM.scroll / 40) * dt;
+    // incoming crows
+    SIM.spawnT -= dt;
+    if (SIM.spawnT <= 0 && SIM.t < df.time - 4) {
+      SIM.spawnT = Math.max(0.7, 1.7 / df.spd - SIM.t * 0.015);
+      spawnCrow(SIM.crows.length, df, 'dive', -18);
+      if (Math.random() < 0.7) {
+        const kind = Math.random();
+        if (kind < 0.5) spawnObs(rand(-8, 8), 1.2 + rand(0, 4), -18, SIM.scroll);
+        else {
+          const y = rand(2, 9), m = new THREE.Mesh(new THREE.BoxGeometry(SIM.W * 0.7, 0.35, 0.5), basic(0xff4060, { t: true, o: 0.8, add: true }));
+          m.position.set(rand(-3, 3), y, -18); SIM.g.add(m);
+          SIM.obs.push({ m, x: m.position.x, y, z: -18, vz: SIM.scroll, kind: 'bar', h: 0.4 });
+        }
+      }
+    }
+    for (const c of SIM.crows) {
+      if (c.hp <= 0) continue;
+      c.z += SIM.scroll * dt;
+      c.x += Math.sin(SIM.t * 2 + c.a) * 1.6 * dt;
+      c.g.position.set(c.x, c.y, c.z);
+      c.g.lookAt(SIM.px, SIM.py, SIM.pz);
+      if (c.flash > 0) { c.flash -= dt; c.g.children[0].material.emissive = new THREE.Color(c.flash > 0 ? 0x334455 : 0x000000); }
+      c.fire -= dt;
+      if (c.fire <= 0 && c.z < SIM.pz - 2) { c.fire = rand(1.2, 2.1) / c.spd; crowShoot(c, df, 18 * c.spd); }
+      if (Math.hypot(c.x - SIM.px, c.y - SIM.py, c.z - SIM.pz) < 1.15) simHurt(df.dmg);
+      if (c.z > 16) { c.hp = 0; c.g.visible = false; }
+    }
+    for (let i = SIM.obs.length - 1; i >= 0; i--) {
+      const ob = SIM.obs[i];
+      ob.z += (ob.vz || SIM.scroll) * dt; ob.m.position.z = ob.z;
+      const rad = ob.kind === 'bar' ? 0.7 : 1.1;
+      if (Math.hypot(ob.m.position.x - SIM.px, (ob.kind === 'bar' ? 0 : ob.m.position.y - SIM.py), ob.z - SIM.pz) < rad + (ob.kind === 'bar' && Math.abs(ob.m.position.y - SIM.py) < 0.8 ? 8 : 0) &&
+          (ob.kind !== 'bar' || Math.abs(ob.m.position.y - SIM.py) < 0.7) &&
+          (ob.kind !== 'bar' || Math.abs(ob.m.position.x - SIM.px) < 8)) {
+        if (ob.kind === 'bar') { if (Math.abs(ob.m.position.y - SIM.py) < 0.7 && Math.abs(ob.m.position.x - SIM.px) < SIM.W * 0.4) simHurt(Math.round(df.dmg * 0.8)); }
+        else if (Math.hypot(ob.m.position.x - SIM.px, ob.m.position.y - SIM.py, ob.z - SIM.pz) < 1.2) simHurt(Math.round(df.dmg * 0.7));
+      }
+      if (ob.z > 16) { SIM.g.remove(ob.m); SIM.obs.splice(i, 1); }
+    }
+    if (SIM.t >= df.time) endSim('win');
+  }
+
+  function bossUpdate(dt, df) {
+    flyMove(dt, df, false);
+    const b = SIM.boss; if (!b || b.hp <= 0) { if (b && b.hp <= 0) endSim('win'); return; }
+    b.t += dt; b.fire -= dt;
+    // hover weave, periodic charge
+    const charge = Math.floor(b.t / 5) % 2 === 1;
+    if (charge) {
+      const dx = SIM.px - b.x, dy = SIM.py - b.y, dz = SIM.pz - b.z, L = Math.hypot(dx, dy, dz) || 1;
+      b.x += dx / L * 10 * df.spd * dt; b.y += dy / L * 6 * dt; b.z += dz / L * 10 * df.spd * dt;
+    } else {
+      b.x = Math.sin(b.t * 0.7) * 7; b.y = 5 + Math.sin(b.t * 1.3) * 1.6; b.z = -8 + Math.cos(b.t * 0.5) * 3;
+    }
+    b.g.position.set(b.x, b.y, b.z); b.g.lookAt(SIM.px, SIM.py, SIM.pz);
+    b.g.children[1].material.opacity = 0.22 + Math.sin(b.t * 6) * 0.1;
+    if (b.flash > 0) { b.flash -= dt; b.g.children[0].material.emissive = new THREE.Color(b.flash > 0 ? 0x552020 : 0x000000); }
+    if (b.fire <= 0) {
+      b.fire = charge ? 0.7 / df.spd : 1.15 / df.spd;
+      const n = charge ? 1 : 5;
+      for (let k = 0; k < n; k++) {
+        const spr = (k - (n - 1) / 2) * 0.22;
+        const dx = SIM.px - b.x, dy = SIM.py - b.y, dz = SIM.pz - b.z, L = Math.hypot(dx, dy, dz) || 1;
+        const om = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), basic(0xff4060, { t: true, o: 0.9, add: true }));
+        om.position.set(b.x, b.y, b.z); SIM.g.add(om);
+        const spd = 14 * df.spd;
+        SIM.orbs.push({ m: om, vx: (dx / L + spr) * spd, vy: dy / L * spd, vz: dz / L * spd, life: 2.6, dmg: df.dmg });
+      }
+    }
+    if (Math.hypot(b.x - SIM.px, b.y - SIM.py, b.z - SIM.pz) < 2.4) simHurt(df.dmg);
+  }
+
+  function simUpdate(dt, o) {
+    const df = DIFFS[SIM.diff] || DIFFS.normal;
+    SIM.t += dt; SIM.inv = Math.max(0, SIM.inv - dt); SIM.fireCd = Math.max(0, SIM.fireCd - dt); SIM.dashT = Math.max(0, SIM.dashT - dt);
+    gainPower(dt * 0.02);
+    if (SIM.mode === 'scroll') scrollUpdate(dt, df);
+    else if (SIM.mode === 'boss') bossUpdate(dt, df);
+    else arenaUpdate(dt, df);
+    if (!SIM.on) return;
+    stepShots(dt); stepOrbs(dt);
+    posePlayer(o);
     updSimHud();
   }
 
   function tryTalkSpecial(fr) {
-    const o = api.getHo();
     if (fr.f.role === 'sci') {
       if (!Save.data.sciMet) { beginCut('sci', fr, SCI_CUT, 'QUILL', 'THE SCIENTIST BIRD'); return true; }
       showPicker(); return true;
     }
     if (fr.f.role === 'shop') {
       if (!Save.data.shopMet) { beginCut('shopcut', fr, SHOP_CUT, 'BARLEY', 'THE DEALER'); return true; }
-      return false;   // normal chat
+      return false;
     }
     if (fr.f.role === 'gio' || fr.f.role === 'jerry') {
       if (!Save.data.crowCut) { beginCut('crows', B.gio, CROW_CUT, 'CAPTIVE CROWS', 'GIOVANNI  ·  JERRY'); return true; }
-      const pack = fr.f.role === 'gio' ? GIO_CHAT : JERRY_CHAT;
-      fr.f.chat = pack[fr.talkN % pack.length];
+      const packL = fr.f.role === 'gio' ? GIO_CHAT : JERRY_CHAT;
+      fr.f.chat = packL[fr.talkN % packL.length];
       return false;
     }
     return false;
@@ -8300,6 +8514,7 @@ function createHideBase(api) {
   }
   function nearScan(o) { return Math.hypot(o.x - SCAN.x, o.z - SCAN.z) < SCAN.r + 1.4; }
   function nearSimPad(o) { return Math.hypot(o.x - B.midX, o.z - (B.midZ - 1)) < 2.6 && zoneOf(o.x, o.z) === 'tech'; }
+  function nearGate(o) { return inGate(o.x, o.z) || (o.x < GATE.x + 4 && o.z > GATE.z0 - 2 && o.z < GATE.z1 + 2 && o.x > GATE.x - 2); }
 
   let offer = null;
   function closeShop() { const p = $('hoShop'); if (p) p.classList.remove('on'); offer = null; }
@@ -8335,7 +8550,7 @@ function createHideBase(api) {
       if (is('pause') || code === 'BtnStart') { endSim('leave'); return true; }
       if (is('dash') && SIM.dashT <= 0) { SIM.dashT = 0.28; Audio.play('dash'); }
       if (is('flap')) Audio.play('flap');
-      return true;   // fire/move handled by held() in simUpdate
+      return true;
     }
     if (o.picking) {
       if (is('pause') || code === 'BtnStart') { closePicker(); return true; }
@@ -8349,7 +8564,6 @@ function createHideBase(api) {
     }
     if (o.phase !== 'play') return false;
     if (is('headbutt') || code === 'Enter' || code === 'NumpadEnter') {
-      if (nearScan(o) && !o.near) { demoRescue(); return true; }
       if (nearSimPad(o) && Save.data.sciMet) { showPicker(); return true; }
       const st = nearStand(o);
       if (st && !o.near) { if (!Save.data.shopMet) { beginCut('shopcut', B.deal, SHOP_CUT, 'BARLEY', 'THE DEALER'); return true; } openShop(st); return true; }
@@ -8362,7 +8576,7 @@ function createHideBase(api) {
     if (!Save.data.crowCut && Math.hypot(o.x - TREE.x, o.z - TREE.z) < 7.5) {
       beginCut('crows', B.gio, CROW_CUT, 'CAPTIVE CROWS', 'GIOVANNI  ·  JERRY'); return;
     }
-    if (!Save.data.sciMet && zoneOf(o.x, o.z) === 'tech') {
+    if (!Save.data.sciMet && (zoneOf(o.x, o.z) === 'tech' || zoneOf(o.x, o.z) === 'hall' || nearGate(o))) {
       beginCut('sci', B.sci, SCI_CUT, 'QUILL', 'THE SCIENTIST BIRD'); return;
     }
     if (!Save.data.shopMet && zoneOf(o.x, o.z) === 'shop') {
@@ -8370,10 +8584,36 @@ function createHideBase(api) {
     }
   }
 
+  function poseNpcs(dt, o) {
+    if (!B) return;
+    const cutting = o.phase === 'sci' || o.phase === 'shopcut' || o.phase === 'crows' || o.phase === 'sage';
+    for (const npc of B.npcs) {
+      if (npc.hang) {
+        npc.m.group.position.set(npc.x, npc.baseY + Math.sin(G.time * 1.6) * 0.1, npc.z);
+        npc.m.group.rotation.y = 0.4 + Math.sin(G.time * 1.4) * 0.18;
+        npc.m.group.rotation.z = Math.PI + Math.sin(G.time * 2.1) * 0.08;
+        if (npc.m.wings) npc.m.wings.forEach(w => { w.pivot.rotation.z = (0.4 + Math.sin(G.time * 8) * (cutting ? 0.35 : 0.12)) * w.sx; });
+        continue;
+      }
+      if (cutting || Math.hypot(o.x - npc.x, o.z - npc.z) < 8) {
+        const wy = Math.atan2(-(o.x - npc.x), -(o.z - npc.z));
+        npc.yaw += Math.atan2(Math.sin(wy - npc.yaw), Math.cos(wy - npc.yaw)) * Math.min(1, dt * 4);
+      }
+      npc.hop = Math.max(0, npc.hop - dt);
+      if (cutting && Math.random() < dt * 0.9) npc.hop = 0.32;
+      const bob = (npc.hop > 0 ? Math.sin(npc.hop / 0.35 * Math.PI) * 0.45 : 0) + Math.sin(G.time * 5 + npc.x) * 0.04;
+      npc.m.group.position.set(npc.x, npc.baseY + bob, npc.z);
+      npc.m.group.rotation.y = npc.yaw;
+      npc.m.group.rotation.x = Math.sin(G.time * 4.5 + npc.z) * (cutting || npc.hop > 0 ? 0.08 : 0.03);
+      const ta = npc.hop > 0 || (o.cut && o.cut.speaker === npc) ? Math.sin(G.time * 16) * 0.55 : cutting ? Math.sin(G.time * 10) * 0.25 : Math.sin(G.time * 3) * 0.08;
+      if (npc.m.wings) npc.m.wings.forEach(w => { w.pivot.rotation.z = ta * w.sx; });
+    }
+  }
+
   function update(dt, o, H) {
     if (!B) return;
     hudBits();
-    // scanner queue
+    poseNpcs(dt, o);
     if (!B.scanOn && B.scanQ.length && o.phase === 'play') startScan(B.scanQ.shift());
     if (B.scanOn) {
       const s = B.scanOn; s.t += dt; const fr = s.fr;
@@ -8389,12 +8629,8 @@ function createHideBase(api) {
         }
       } else { B.scanOn = null; B.beam.material.opacity = 0; B.scl.intensity = 0; }
     } else if (B.beam) { B.beam.material.opacity = Math.max(0, B.beam.material.opacity - dt * 0.8); B.scl.intensity = B.beam.material.opacity * 16; }
-    // flicker a screen
-    if (B.screens[0]) B.screens[0].material.color.set(Math.sin(G.time * 7) > 0.7 ? 0x143050 : 0x0a0c10);
-    // shop tokens spin
+    if (B.screens[0]) B.screens[0].material.color.set(Math.sin(G.time * 7) > 0.7 ? 0x245070 : 0x102030);
     if (B.stands) B.stands.forEach((s, i) => { s.tok.rotation.y += dt * 1.2; s.tok.position.y = 1.35 + Math.sin(G.time * 2 + i) * 0.08; });
-    // Jerry gently sways
-    if (B.jer) B.jer.m.group.rotation.y = 0.4 + Math.sin(G.time * 1.4) * 0.12;
     if (o.phase === 'sim') { simUpdate(dt, o); return; }
     if (o.phase === 'sci' || o.phase === 'shopcut' || o.phase === 'crows') {
       const c = o.cut; if (c) { c.lt += dt; if (c.lt > c.dur) nextCut(); }
@@ -8402,20 +8638,18 @@ function createHideBase(api) {
     }
     if (o.phase === 'play') {
       maybeCuts(o);
-      // zone toasts
       const z = zoneOf(o.x, o.z);
       if (z !== o.zone) {
         o.zone = z;
         if (z === 'tech') toast('TECH ROOM · training simulation', 2.2);
         if (z === 'shop') toast('SHOP · spend feathers', 2.2);
+        if (z === 'hall') toast('HALLWAY', 1.6);
         BB.hideout.zone = z;
       }
-      // interact prompts (when not already talking)
       if (!o.talking && !o.picking && !($('hoShop') && $('hoShop').classList.contains('on'))) {
         const tk = $('hoTalk');
         if (!o.near) {
-          if (nearScan(o)) { tk.classList.add('on'); tk.innerHTML = `${icon('scan')}<span>TEST SCAN</span>${G.mode === 'mobile' ? '' : `<kbd>${keysFor('headbutt', 1)}</kbd>`}`; }
-          else if (nearSimPad(o) && Save.data.sciMet) { tk.classList.add('on'); tk.innerHTML = `${icon('grid')}<span>START SIM</span>${G.mode === 'mobile' ? '' : `<kbd>${keysFor('headbutt', 1)}</kbd>`}`; }
+          if (nearSimPad(o) && Save.data.sciMet) { tk.classList.add('on'); tk.innerHTML = `${icon('grid')}<span>START SIM</span>${G.mode === 'mobile' ? '' : `<kbd>${keysFor('headbutt', 1)}</kbd>`}`; }
           else if (nearStand(o) && zoneOf(o.x, o.z) === 'shop') { const st = nearStand(o); tk.classList.add('on'); tk.innerHTML = `${icon(st.it.ic)}<span>${st.it.name} · ${st.it.cost}</span>${G.mode === 'mobile' ? '' : `<kbd>${keysFor('headbutt', 1)}</kbd>`}`; }
         }
       }
@@ -8424,20 +8658,30 @@ function createHideBase(api) {
 
   function cam(o) {
     if (o.phase === 'sim') {
-      const fx = -Math.sin(SIM.yaw), fz = -Math.cos(SIM.yaw);
-      _a.set(SIM.g.position.x + SIM.px - fx * 11, SIM.g.position.y + SIM.py + 5.5, SIM.g.position.z + SIM.pz - fz * 11);
-      _b.set(SIM.g.position.x + SIM.px + fx * 2, SIM.g.position.y + SIM.py + 0.4, SIM.g.position.z + SIM.pz + fz * 2);
+      const gx = SIM.g.position.x, gy = SIM.g.position.y, gz = SIM.g.position.z;
+      if (SIM.mode === 'scroll') {
+        _a.set(gx + SIM.px, gy + SIM.py + 0.9, gz + SIM.pz + 2.6);
+        _b.set(gx + SIM.px, gy + SIM.py + 0.15, gz + SIM.pz - 16);
+      } else if (SIM.mode === 'boss') {
+        const bx = SIM.boss ? SIM.boss.x : 0, by = SIM.boss ? SIM.boss.y : 5, bz = SIM.boss ? SIM.boss.z : -8;
+        _a.set(gx + SIM.px, gy + SIM.py + 3.2, gz + SIM.pz + 6.2);
+        _b.set(gx + (SIM.px + bx) / 2, gy + (SIM.py + by) / 2 + 0.4, gz + bz);
+      } else {
+        const fx = -Math.sin(SIM.yaw), fz = -Math.cos(SIM.yaw);
+        _a.set(gx + SIM.px - fx * 11, gy + SIM.py + 5.2, gz + SIM.pz - fz * 11);
+        _b.set(gx + SIM.px + fx * 2, gy + SIM.py + 0.4, gz + SIM.pz + fz * 2);
+      }
       return true;
     }
     if (o.phase === 'sci' || o.phase === 'shopcut' || o.phase === 'crows') {
       const c = o.cut, fr = (c && (c.speaker || c.fr)) || B.sci;
       const mx = (o.x + fr.x) / 2, mz = (o.z + fr.z) / 2, ax = fr.x - o.x, az = fr.z - o.z, al = Math.hypot(ax, az) || 1, ux = ax / al, uz = az / al, sx = uz, sz = -ux;
       const sh = (c && c.shot) || 'two';
-      const fy = fr.hang ? 4.2 : 1.8;
+      const fy = fr.hang ? 5.3 : 1.8;
       if (sh === 'sage' || sh === 'gio') { _a.set(o.x - ux * 3.2 + sx * 3.4, fy + 1.2, o.z - uz * 3.2 + sz * 3.4); _b.set(fr.x, fy + 0.2, fr.z); }
-      else if (sh === 'jerry') { _a.set(fr.x + 3.4, 5.2, fr.z + 4.2); _b.set(fr.x, 4.0, fr.z); }
+      else if (sh === 'jerry') { _a.set(fr.x + 3.4, 6.4, fr.z + 4.2); _b.set(fr.x, 5.1, fr.z); }
       else if (sh === 'bird') { _a.set(fr.x - ux * 2.2 - sx * 2.2, 2.6, fr.z - uz * 2.2 - sz * 2.2); _b.set(o.x, 1.4, o.z); }
-      else { _a.set(mx + sx * 7.5, (fr.hang ? 5.2 : 3.0), mz + sz * 7.5); _b.set(mx, fr.hang ? 3.4 : 1.7, mz); }
+      else { _a.set(mx + sx * 7.5, (fr.hang ? 5.6 : 3.0), mz + sz * 7.5); _b.set(mx, fr.hang ? 3.8 : 1.7, mz); }
       o.yaw = Math.atan2(-ux, -uz);
       return true;
     }
@@ -8460,8 +8704,8 @@ function createHideBase(api) {
   }
 
   return {
-    TECH, SHOP, HALL, SCAN, TREE, ITEMS, DEMO, DIFFS,
-    build, update, key, cam, placeRescued, rescue, demoRescue, tryTalkSpecial, updFound, endSim,
+    TECH, SHOP, HALL, HALL2, GATE, SCAN, TREE, ITEMS, DEMO, DIFFS, MODES,
+    build, update, key, cam, placeRescued, rescue, demoRescue, tryTalkSpecial, updFound, startSim, endSim,
     zoneOf, roamTarget, nearScan, get sim() { return SIM; }, get B() { return B; }, get _snap() { return needSnap; }, set _snap(v) { needSnap = !!v; },
     endIfSim() { if (SIM && SIM.on) endSim('leave'); },
   };
