@@ -557,6 +557,29 @@
   body.mobile #tpUlt.on,body.mobile #tpUlt2.on{display:flex}
   body.mobile #tpUlt.ready,body.mobile #tpUlt2.ready{opacity:1;color:#3a2a00;border-color:#fff3a0;background:radial-gradient(circle at 35% 30%,#fff6c2,#ffd21a 60%,#e89a00);animation:ultBtn .8s ease-in-out infinite}
   @keyframes ultBtn{50%{box-shadow:0 0 22px #ffe24a,0 0 0 3px rgba(255,226,74,.55)}}
+  /* v4.11 LOCK-ON: reticle on the target + small mobile LOCK button (bottom-left of the action cluster, nothing else moves) */
+  #lockRet{position:absolute;left:0;top:0;width:56px;height:56px;pointer-events:none;z-index:6;display:none;will-change:transform}
+  #lockRet.on{display:block}
+  #lockRet svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 3px rgba(0,0,0,.55))}
+  #lockRet .br{fill:none;stroke:#ff4d3d;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;transform-origin:32px 32px;animation:lkSpin 3s linear infinite}
+  #lockRet .rg{fill:none;stroke:#ffd0c8;stroke-width:2;stroke-dasharray:5 4}
+  #lockRet .tk{stroke:#ff4d3d;stroke-width:3;stroke-linecap:round}
+  #lockRet .dt{fill:#fff}
+  #lockRet.man .br{stroke:#ffd21a}#lockRet.man .tk{stroke:#ffd21a}
+  #lockRet.acq .br{animation:lkIn .35s ease-out}
+  #lockRet b{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;font:800 10px/1 "Inter","Segoe UI",sans-serif;letter-spacing:.08em;color:#fff;background:rgba(200,40,30,.85);padding:2px 5px;border-radius:4px;white-space:nowrap}
+  #lockRet.man b{background:rgba(190,140,0,.9)}
+  @keyframes lkSpin{to{transform:rotate(90deg)}}
+  @keyframes lkIn{from{transform:scale(1.9);opacity:.2}to{transform:scale(1);opacity:1}}
+  #lockMsg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:900 13px/1 "Inter","Segoe UI",sans-serif;letter-spacing:.14em;color:#fff;background:rgba(20,24,32,.72);border:2px solid #ff4d3d;padding:5px 10px;border-radius:6px;pointer-events:none;z-index:7;display:none}
+  #lockMsg.on{display:block}
+  #tpLock{display:none}
+  body.mobile #tpLock{position:absolute;left:4%;bottom:0;top:auto;width:21%;aspect-ratio:1;height:auto;border-radius:50%;padding:0;gap:0;font-size:8px;letter-spacing:.04em;color:#7a2a22;border:2px solid rgba(220,70,55,.5);background:#fff1ee;opacity:.9}
+  body.mobile #tpLock.on{display:flex}
+  body.mobile #tpLock svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+  body.mobile #tpLock.has{color:#fff;background:#e2463a;border-color:#ffb3a8}
+  body.mobile #tpLock.man{background:#d9a300;border-color:#fff0a0}
+  body.mobile #tpLock.down{transform:scale(.92)}
   /* v4.10 compass: signal bars + top-edge marker */
   #compass .cb{display:flex;gap:2px;align-items:flex-end;height:clamp(7px,1.2cqw,12px)}
   #compass .cb i{display:block;width:clamp(3px,.45cqw,5px);background:rgba(255,255,255,.3);border-radius:1px}
@@ -659,12 +682,13 @@
           <div class="kgI"><div class="kcs"><span class="kc mid">SHIFT</span></div><b>DASH</b></div>
           <div class="kgI"><div class="kcs"><span class="kc">CTRL</span><span class="kc">ALT</span></div><b>HEADBUTT / FIRE</b></div>
           <div class="kgI"><div class="kcs"><span class="kc sq">Q</span><span class="kc sq">E</span></div><b>ULTIMATES</b></div>
+          <div class="kgI"><div class="kcs"><span class="kc sq">Z</span></div><b>LOCK-ON</b></div>
           <div class="kgI"><div class="kcs"><span class="kc sq">P</span></div><b>PAUSE</b></div>
         </div><div class="kgBar"><div id="kgFill"></div></div></div>
         <div id="controls">
           <b>SPACE</b> flap · <b>ARROWS / A D</b> steer · <b>W S</b> up/down<br>
           <b>SHIFT/X</b> dash · <b>E</b> headbutt (near crow)<br>
-          <b>F</b> fire (in mech) · <b>P</b> pause · <b>M</b> mute
+          <b>F</b> fire (in mech) · <b>Z</b> lock-on (hold = auto) · <b>P</b> pause · <b>M</b> mute
         </div>
         <!-- Bottom stat bar inside the screen -->
         <div id="bottomBar">
@@ -701,6 +725,7 @@
            <button class="tpb act dash" data-key="KeyX" data-hold="1"><i data-ic="dash"></i><span>DASH</span></button>
            <button class="tpb act ult" id="tpUlt" data-key="BtnUlt" aria-label="Ultimate"><i data-ic="bolt"></i><span>ULT</span></button>
            <button class="tpb act ult" id="tpUlt2" data-key="BtnUlt2" aria-label="Ultimate 2"><i data-ic="fire"></i><span>ULT 2</span></button>
+           <button class="tpb act lock" id="tpLock" data-key="BtnLock" aria-label="Lock on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="4"/></svg><span>LOCK</span></button>
            <div class="tpCtx" id="tpCtx">
              <button class="tpb act head" id="tpHead" data-key="KeyE" data-hold="1"><i data-ic="headbutt"></i><span>HEADBUTT</span></button>
              <button class="tpb act fire" id="tpFire" data-key="KeyF" data-hold="1"><i data-ic="fire"></i><span>FIRE</span></button>
@@ -809,7 +834,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.10 (2026-11-30)';
+const VERSION = 'BirdBox3D v4.11 (2026-11-30)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -829,6 +854,7 @@ const KEYBINDINGS = {
   down:        ['ArrowDown', 'KeyS'],              // tilts down + dives faster
   ult:         ['KeyQ'],                           // v4.10 ULTIMATE: bird FEATHER FURY / flatcraft SHOCKWAVE
   ult2:        ['KeyE'],                           // v4.10 flatcraft LOCK-ON BEAM
+  lock:        ['KeyZ'],                           // v4.11 LOCK-ON: tap = next crow (nearest-first), hold = clear (back to AUTO)
   pause:       ['KeyP', 'Escape'],
   mute:        ['KeyM'],
   confirm:     ['Enter', 'NumpadEnter', 'Space'],  // menus: start / continue / buy
@@ -1596,7 +1622,7 @@ function readKeyboard() {
   input.left = held('left'); input.right = held('right'); input.up = held('up'); input.down = held('down');
 }
 // MOBILE touch buttons send these fixed codes (independent of KEYBINDINGS)
-const TOUCH_CODES = { flap: 'Space', dash: 'KeyX', headbutt: 'KeyE', fire: 'KeyF', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', pause: 'BtnStart', mute: 'KeyM', ult: 'BtnUlt', ult2: 'BtnUlt2' };
+const TOUCH_CODES = { flap: 'Space', dash: 'KeyX', headbutt: 'KeyE', fire: 'KeyF', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', pause: 'BtnStart', mute: 'KeyM', ult: 'BtnUlt', lock: 'BtnLock', ult2: 'BtnUlt2' };
 /** Is this key code bound to the action (keyboard binding or touch button)? */
 // v4.9: in COMPUTER mode only KEYBINDINGS count (old letter keys X/E/F are no longer bound); MOBILE touch codes unchanged
 const touchOk = () => G.mode === 'mobile' || !G.mode;
@@ -3033,6 +3059,7 @@ function onKey(code) {
       if (is('headbutt')) { if (Bubbles.skippable) { Bubbles.skip(); P.hbBuf = 0; } else input.headbutt = true; }   // v4.10: skip bubbles right on the key press
       if (is('fire')) input.fire = true;
       if (is('ult')) input.ult = true;
+      if (is('lock')) input.lockTap = true;   // v4.11 LOCK-ON (latched so a quick tap is never missed)
       if (G.mode === 'mobile' ? code === 'BtnUlt2' : is('ult2')) input.ult2 = true;   // (on mobile E is the HEADBUTT touch code)
       if (is('pause')) setState('paused');
       break;
@@ -3082,7 +3109,7 @@ function startLevel() {
   Object.assign(G, { levelTime: 0, trigIdx: 0, shake: 0, hits: 0, crowsDowned: 0, turretsDowned: 0, dyingT: 0, completeT: 0, cpIdx: 0, alarm: 0, alarmBase: 0, hbTarget: null, mechsUsed: 0, shotsFired: 0, bulletHits: 0, headbutts: 0, tutDone: {} });
   clearMachineStuff(); resetObstacles(); resetVent(); Sections.reset();
   bird.group.visible = true; bird.group.scale.setScalar(1);
-  spawnCrows(); spawnMechs(); clearShots(); Bubbles.reset(); P.ultB = P.ultQ = P.ultE = 0; if (typeof Ult !== 'undefined') Ult.reset(); HUD.reset(); BB.hitLog.length = 0; BB.tutLog.length = 0; BB.sysLog.length = 0;
+  spawnCrows(); spawnMechs(); clearShots(); Bubbles.reset(); P.ultB = P.ultQ = P.ultE = 0; if (typeof Ult !== 'undefined') Ult.reset(); if (typeof Lock !== "undefined") Lock.reset(); HUD.reset(); BB.hitLog.length = 0; BB.tutLog.length = 0; BB.sysLog.length = 0;
   $('whiteFlash').style.transition = 'none'; $('whiteFlash').style.opacity = 0;
   snapCamera();
 }
@@ -3280,7 +3307,7 @@ function step(dt) {
   // v4.10 text bubbles: advance / auto-clear; HEADBUTT (Ctrl/Alt, mobile HEADBUTT) clears skippable bubbles
   if (Bubbles.skippable && input.headbutt) { Bubbles.skip(); input.headbutt = false; P.hbBuf = 0; }
   Bubbles.update(dt);
-  Ult.step(dt); Ult.hud();   // v4.10 ULTIMATES: meters / activation / effects
+  Ult.step(dt); Ult.hud(); Lock.step(dt);   // v4.11 LOCK-ON   // v4.10 ULTIMATES: meters / activation / effects
   G.levelTime += dt;
   Audio.zone(zoneTrack());
   if (DEBUG.autoplay) autopilot(dt); else readKeyboard();
@@ -3781,6 +3808,14 @@ const Transport = (() => {
     T.built = true;
   };
   const _w = new THREE.Vector3(), _b = new THREE.Vector3(), _f = makeFrame();
+  // v4.11: every security crow turns (yaw) to look at the bird — on its post, while walking into place, during the cutscene
+  function faceBird(gd, dt, rate) {
+    birdW(_b); frameAt(gd.s, _f, false); _w.copy(_b).sub(gd.g.position);
+    const lx = _w.dot(_f.R), lz = -_w.dot(_f.F);   // in the guard's frame (z = backwards)
+    const want = Math.atan2(lx, lz);
+    gd.yaw += (Math.atan2(Math.sin(want - gd.yaw), Math.cos(want - gd.yaw))) * Math.min(1, dt * rate);
+    _q.setFromEuler(_e.set(0, gd.yaw, 0)); gd.g.quaternion.multiply(_q);
+  }
   T.update = dt => {
     if (!T.built) return;
     T.stepTalk(dt);
@@ -3806,11 +3841,7 @@ const Transport = (() => {
       gd.hop = Math.max(0, gd.hop - dt * 1.6);
       const hopY = Math.sin(gd.hop * Math.PI) * 1.2;
       placeObj(gd.g, gd.s, gd.lx, gd.ly + 2.45 + Math.sin(gd.t * 2) * 0.05 + hopY);
-      frameAt(gd.s, _f, false); _w.copy(_b).sub(gd.g.position);
-      const lx = _w.dot(_f.R), lz = -_w.dot(_f.F);   // in the guard's frame (z = backwards)
-      const want = Math.atan2(lx, lz);
-      gd.yaw += (Math.atan2(Math.sin(want - gd.yaw), Math.cos(want - gd.yaw))) * Math.min(1, dt * 4);
-      _q.setFromEuler(_e.set(0, gd.yaw, 0)); gd.g.quaternion.multiply(_q);
+      faceBird(gd, dt, 4);
       const wf = gd.hop > 0 ? Math.sin(gd.t * 30) * 0.9 : (Math.sin(gd.t * 1.3) > 0.92 ? Math.sin(gd.t * 25) * 0.5 : 0.1);
       gd.wings.forEach(w => { w.piv.rotation.z = wf * w.sx; });
     }
@@ -3855,7 +3886,7 @@ const Transport = (() => {
       gd.s = lerp(c.from.s, c.to.s, k); gd.lx = lerp(c.from.lx, c.to.lx, k); gd.ly = lerp(c.from.ly, c.to.ly, k);
       const hop = k > 0 && k < 1 ? Math.abs(Math.sin(k * Math.PI * 4)) * 1.1 : 0;
       placeObj(gd.g, gd.s, gd.lx, gd.ly + 2.45 + hop + Math.sin(gd.t * 2) * 0.05);
-      gd.yaw = Math.PI; _q.setFromEuler(_e.set(0, gd.yaw, 0)); gd.g.quaternion.multiply(_q);   // face the bird
+      faceBird(gd, dt, 8);   // v4.11: keep looking at the bird while stepping in / talking
       const wf = hop > 0.2 ? Math.sin(gd.t * 30) * 0.9 : (T.cut && T.cut.line > 0 && Math.sin(gd.t * 9) > 0.3 ? 0.6 : 0.1);
       gd.wings.forEach(w => { w.piv.rotation.z = wf * w.sx; });
       return;
@@ -4365,7 +4396,7 @@ const Free = (() => {
       let dir;
       const under = G.sec === 'room' && !F.broken && Math.hypot(P.fx - SKY.x, P.fz - SKY.z) < 26;
       if (under) dir = new THREE.Vector3(SKY.x - P.fx + rand(-2, 2), RH - P.fy, SKY.z - P.fz + rand(-2, 2)).normalize();   // auto-aim at the skylight
-      else { const t = G.sec === 'sky' ? Sky.aimTarget() : G.sec === 'field' ? Hangar.aimTarget() : null; dir = t ? new THREE.Vector3(t.x - P.fx, t.y - (P.fy - 0.5), t.z - P.fz).normalize() : new THREE.Vector3(Math.sin(P.hd), 0.12, Math.cos(P.hd)).normalize(); }
+      else { const t = Lock.aim() || (G.sec === 'sky' ? Sky.aimTarget() : G.sec === 'field' ? Hangar.aimTarget() : null); dir = t ? new THREE.Vector3(t.x - P.fx, t.y - (P.fy - 0.5), t.z - P.fz).normalize() : new THREE.Vector3(Math.sin(P.hd), 0.12, Math.cos(P.hd)).normalize(); }
       const side = new THREE.Vector3(Math.cos(P.hd), 0, -Math.sin(P.hd));
       for (const o of [-0.6, 0.6]) {
         const m = new THREE.Mesh(bulletGeo, bulletMat); m.add(new THREE.Mesh(bulletGlowGeo, bulletGlowMat)); scene.add(m);
@@ -5269,6 +5300,14 @@ const Sky = (() => {
     if (G.hbTarget) input.headbutt = true;
   }
   const api = {
+    // v4.11 LOCK-ON: hunters (alert / attacking crows) in the hunt, and the incoming waves in the charger defense
+    lockList() {
+      if (E.phase !== 'hunt' && E.phase !== 'defense') return [];
+      const out = [];
+      for (const c of S.crows) if (alive(c) && (c.st === 'attack' || c.st === 'alert' || (c.st === 'def' && c.t >= 0)))
+        out.push({ o: c, alive: () => alive(c) && c.st !== 'search' && c.st !== 'patrol', w: v => crowPos(c, v), threat: c.diveT > 0 ? 0.6 : c.role === 'charger' ? 0.85 : 1 });
+      return out;
+    },
     ultTargets, clearShots, DISTRICTS, W: W_, DEF, hitJammer,
     lockedOut() { return G.sec === 'sky' && E.phase === 'defIntro'; },
     defending() { return G.sec === 'sky' && E.phase === 'defense'; },
@@ -5965,7 +6004,7 @@ const Hangar = (() => {
   function ultTargets(R) {   // v4.10 ultimates: soldiers + the General (damage, never a one-shot)
     const out = [];
     const add = (o, gen) => { const d = Math.hypot(o.x - P.fx, o.y - P.fy, o.z - P.fz); if (d > R) return;
-      out.push({ d, gen, w: () => W3(o.x, o.y, o.z, new THREE.Vector3()), alive: () => gen ? o.st !== 'ko' && o.st !== 'down' : o.st === 'watch' || o.st === 'attack',
+      out.push({ d, gen, o, w: () => W3(o.x, o.y, o.z, new THREE.Vector3()), alive: () => gen ? o.st !== 'ko' && o.st !== 'down' : o.st === 'watch' || o.st === 'attack',
         kill: (how, dmg) => { if (gen) { hurtGeneral(dmg || 8, 'ult'); if (o.st !== 'ko' && !o.fp) { o.st = 'idle'; o.chargeT = Math.max(o.chargeT || 0, 2.5); } } else { G.ultKills = (G.ultKills || 0) + 1; killSoldier(o, 'ult'); } } }); };
     if (E.phase === 'boss' && E.gen && E.gen.st !== 'ko' && E.gen.st !== 'down' && !E.cine) add(E.gen, true);
     if (E.phase === 'soldiers' || E.phase === 'boss') for (const s of S.sold) if (s.st === 'attack' || (s.st === 'watch' && E.phase === 'soldiers')) add(s, false);
@@ -6271,7 +6310,9 @@ const Hangar = (() => {
     if (G.sec === 'run') return 0.84 + 0.07 * clamp(E.u / RUN_L, 0, 1);
     return 0.91;
   }
-  return { ultTargets, killSoldier, hurtGeneral, clearShots, build, enter, reset, step, update, camera: cam, auto, aimTarget, bulletHit, hbTarget, headbutt, respawn, skipTo, zoneIdx, progress, hudOff, cine: () => !!E.cine && (G.sec === 'field' || G.sec === 'breakout'),
+  // v4.11 LOCK-ON: the General (boss + full power) and attacking / ringside soldiers; not during cinematics
+  function lockList() { return E.cine ? [] : ultTargets(1e9).map(t => ({ o: t.o, gen: t.gen, alive: t.alive, w: v => W3(t.o.x, t.o.y + (t.gen ? 1.2 : 0.3), t.o.z, v), threat: t.gen ? 0.75 : t.o.st === 'attack' ? 0.9 : 1.15 })); }
+  return { lockList, ultTargets, killSoldier, hurtGeneral, clearShots, build, enter, reset, step, update, camera: cam, auto, aimTarget, bulletHit, hbTarget, headbutt, respawn, skipTo, zoneIdx, progress, hudOff, cine: () => !!E.cine && (G.sec === 'field' || G.sec === 'breakout'),
     track() { return G.sec === 'run' || G.sec === 'breakout' || (G.sec === 'field' && E.lock) ? 'rush' : 'hangar'; },
     get E() { return E; }, S, OBS, HC, GX, C, RUN_L, LINES };
 })();
@@ -6292,17 +6333,22 @@ const CRAFT = { CRUISE: 34, BOOST: 58, TURN: 2.9, VERT: 15 };
 function craftFly(dt, o = {}) {
   const boost = (held('flap') || input.boost) && !o.cine;
   const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  P.hd += turn * CRAFT.TURN * dt;
+  // v4.11 LOCK-ON: while a crow is locked the nose stays on it, LEFT/RIGHT strafe (orbit), the craft holds a fighting distance; FLAP boost = free steering
+  const lk = !o.cine && !boost && typeof Lock !== 'undefined' ? Lock.steer() : null;
+  if (lk) { const dA = Math.atan2(Math.sin(lk.yaw - P.hd), Math.cos(lk.yaw - P.hd)); P.hd += dA * (1 - Math.exp(-Lock.C.FACE * dt)); Lock.L.faced = Math.abs(dA); }
+  else P.hd += turn * CRAFT.TURN * dt;
   const anyIn = input.left || input.right || input.up || input.down || boost || P.dashT > 0 || P.invA;
   P.craftIdleT = anyIn || (DEBUG.autoplay && !P.autoHover) || o.cine ? 0 : (P.craftIdleT || 0) + dt;
   const idle = P.craftIdleT > 0.35; P.craftIdle = idle;
   const hold = !!DEBUG.autoplay && !!P.autoHover;   // autopilot brake-to-hover (it still steers / climbs)
-  const tgt = idle || hold ? 0 : (boost ? CRAFT.BOOST : CRAFT.CRUISE) * (input.down && !input.up ? 0.75 : 1) * (P.invA ? 1.12 : 1) * (o.mult || 1);
+  let tgt = idle || hold ? 0 : (boost ? CRAFT.BOOST : CRAFT.CRUISE) * (input.down && !input.up ? 0.75 : 1) * (P.invA ? 1.12 : 1) * (o.mult || 1);
+  if (lk && !idle) tgt = clamp((lk.d - Lock.C.DIST) * 1.6, -12, CRAFT.CRUISE * (o.mult || 1));   // close in / back off to the fighting distance
   P.fv = lerp(P.fv || 0, tgt, 1 - Math.exp(-(idle ? 2.0 : 2.4) * dt));
   P.vy = lerp(P.vy, idle ? 0 : input.up ? CRAFT.VERT : input.down ? -CRAFT.VERT : 0, 1 - Math.exp(-5 * dt));
   const inv = Ult.loop(dt);
   P.vx = turn * 9;
-  P.fx += Math.sin(P.hd) * P.fv * dt; P.fz += Math.cos(P.hd) * P.fv * dt; P.fy += P.vy * dt;
+  P.strafe = lerp(P.strafe || 0, lk ? turn * Lock.C.STRAFE : 0, 1 - Math.exp(-6 * dt));
+  P.fx += Math.sin(P.hd) * P.fv * dt + Math.cos(P.hd) * P.strafe * dt; P.fz += Math.cos(P.hd) * P.fv * dt - Math.sin(P.hd) * P.strafe * dt; P.fy += P.vy * dt;
   P.wingT = 0;
   return { boost, turn, idle, inv };
 }
@@ -6488,6 +6534,137 @@ const Ult = (() => {
 })();
 
 /* =====================================================================
+   v4.11 LOCK-ON (machine fights: General ring + full power, the 12 soldiers, sky hunt hunters, charger defense waves)
+   AUTO   : the craft picks the nearest / most threatening crow IN FRONT and keeps its nose on it (reticle on the target).
+            While locked: LEFT/RIGHT strafe = orbit the target, UP/DOWN climb/descend, the craft holds a fighting distance,
+            hold FLAP = boost (free steering, to break away / reposition). No input = hover facing the target.
+   MANUAL : Z (computer) / LOCK button (mobile) = cycle to the next crow, nearest-first.
+            Long press (0.5 s) or a press with no crows around = clear the lock, back to AUTO.
+   Shots (FIRE + autopilot fire) aim at the locked target. The autopilot keeps its own steering (lock = aim + reticle only).
+   ===================================================================== */
+const Lock = (() => {
+  const C = { R_AUTO: 75, R_MAN: 120, CONE: 1.15, KEEP: 2.1, LONG: 0.5, FACE: 9.0, STRAFE: 20, DIST: 17, GRACE: 0.7 };
+  const L = { mode: 'auto', t: null, hold: -1, longDone: false, grace: 0, msgT: 0, presses: 0, cycles: 0, clears: 0, faced: 0, lockT: 0 };
+  const _v = new THREE.Vector3(); let lid = 0;
+  const on = () => P.machineT > 0 && G.free && G.state === 'playing' && !P.dead;
+  function list() {
+    if (!on()) return [];
+    const raw = G.sec === 'field' ? Hangar.lockList() : G.sec === 'sky' ? Sky.lockList() : [];
+    const out = [];
+    for (const e of raw) {
+      if (!e.alive()) continue;
+      const o = e.o, dx = o.x - P.fx, dz = o.z - P.fz, d = Math.hypot(dx, o.y - P.fy, dz);
+      const da = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd)));
+      out.push(Object.assign(e, { d, da }));
+    }
+    return out;
+  }
+  const same = (a, b) => a && b && a.o === b.o;
+  function autoPick(ls) {
+    let best = null, bs = 1e9, cur = null;
+    for (const e of ls) {
+      if (same(e, L.t)) cur = e;
+      if (e.d > C.R_AUTO || e.da > C.CONE) continue;
+      const s = e.d * (e.threat || 1) * (1 + e.da * 0.6);
+      if (s < bs) { bs = s; best = e; }
+    }
+    if (cur && cur.d < C.R_AUTO * 1.3 && cur.da < C.KEEP) {   // hysteresis: keep the current target unless something is clearly closer / scarier
+      const cs = cur.d * (cur.threat || 1) * (1 + cur.da * 0.6);
+      if (!best || cs < bs * 1.45) return cur;
+    }
+    return best;
+  }
+  function clear(why) {
+    L.mode = 'auto'; L.t = null; L.grace = C.GRACE; L.clears++; flash('LOCK: AUTO'); BB.lockLog.push({ ev: 'clear', why, t: +G.time.toFixed(2) });
+  }
+  // cycle: nearest-first through crows not yet picked this round (crows move, so a plain sorted index would bounce back); full round = start again
+  let seen = new Set(), seenT = 0;
+  function cycle() {
+    const ls = list().filter(e => e.d <= C.R_MAN).sort((a, b) => a.d - b.d);
+    if (!ls.length) { clear('none'); return; }
+    if (L.mode !== 'manual' || G.time - seenT > 4) seen = new Set();
+    if (L.t) seen.add(L.t.o);
+    let n = ls.find(e => !seen.has(e.o));
+    if (!n) { seen = new Set(L.t ? [L.t.o] : []); n = ls.find(e => !seen.has(e.o)) || ls[0]; }
+    seen.add(n.o); seenT = G.time;
+    const from = L.t ? ls.findIndex(e => same(e, L.t)) : -1;
+    L.mode = 'manual'; L.t = n; L.grace = 0; L.cycles++; L.lockT = 0; flash('LOCK ' + (ls.indexOf(n) + 1) + '/' + ls.length);
+    n.o._lid = n.o._lid || ++lid; Audio.play('ui'); BB.lockLog.push({ ev: 'cycle', from, i: ls.indexOf(n), id: n.o._lid, n: ls.length, d: +n.d.toFixed(1), t: +G.time.toFixed(2) });
+  }
+  function flash(s) { L.msgT = 1.2; L.msg = s; }
+  function step(dt) {
+    L.msgT = Math.max(0, L.msgT - dt); L.grace = Math.max(0, L.grace - dt);
+    const h = held('lock'), tap = !!input.lockTap; input.lockTap = false;
+    if (h || tap) {
+      if (L.hold < 0) { L.hold = 0; L.longDone = false; L.presses++; }
+      else if (h) L.hold += dt;
+      if (!L.longDone && L.hold >= C.LONG) { L.longDone = true; clear('long'); }
+    } else if (L.hold >= 0) { if (!L.longDone && on()) cycle(); L.hold = -1; }
+    if (!on()) { L.t = null; L.mode = 'auto'; return; }
+    const ls = list();
+    if (L.mode === 'manual') {
+      const cur = ls.find(e => same(e, L.t));
+      if (cur && cur.d < C.R_MAN * 1.25) L.t = cur; else { L.mode = 'auto'; L.t = null; }
+    }
+    if (L.mode === 'auto') { const n = L.grace > 0 ? null : autoPick(ls); if (!same(n, L.t)) L.lockT = 0; L.t = n; }
+    if (L.t) { L.lockT += dt; const k = G.sec + '/' + (G.sec === 'sky' ? Sky.E.phase : Hangar.E.phase); BB.lockStat[k] = +((BB.lockStat[k] || 0) + dt).toFixed(2); }
+  }
+  /** craftFly hook: returns the bearing to face (and distance) when the lock drives the nose, else null */
+  function steer() {
+    if (!L.t || !on() || DEBUG.autoplay) return null;
+    const o = L.t.o, dx = o.x - P.fx, dz = o.z - P.fz;
+    return { yaw: Math.atan2(dx, dz), d: Math.hypot(dx, dz), dy: o.y - P.fy };
+  }
+  /** shots aim at the locked target (with lead) when it is in the front half */
+  function aim() {
+    if (!L.t || !on()) return null;
+    const o = L.t.o, dx = o.x - P.fx, dz = o.z - P.fz, d = Math.hypot(dx, o.y - P.fy, dz);
+    const da = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - P.hd), Math.cos(Math.atan2(dx, dz) - P.hd)));
+    if (da > 1.25) return null;
+    const tt = d / (CFG.BULLET_SPEED * 0.8);
+    return { x: o.x + (o.vx || 0) * tt, y: o.y + (L.t.gen ? 1.2 : 0) + (o.vy || 0) * tt, z: o.z + (o.vz || 0) * tt };
+  }
+  // ---- reticle (DOM, projected each frame; custom SVG brackets)
+  let el = null, lbl = null, msgEl = null;
+  function mk() {
+    const view = document.getElementById('view'); if (!view) return false;
+    el = document.createElement('div'); el.id = 'lockRet';
+    el.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><g class="br"><path d="M6 20V6h14M44 6h14v14M58 44v14H44M20 58H6V44"/></g><circle cx="32" cy="32" r="13" class="rg"/><path d="M32 13v8M32 43v8M13 32h8M43 32h8" class="tk"/><circle cx="32" cy="32" r="2.4" class="dt"/></svg><b></b>';
+    lbl = el.querySelector('b'); view.appendChild(el);
+    msgEl = document.createElement('div'); msgEl.id = 'lockMsg'; view.appendChild(msgEl);
+    return true;
+  }
+  function draw() {
+    if (!el && !mk()) return;
+    const show = !!(L.t && on() && !(G.sec === 'pixel'));
+    msgEl.classList.toggle('on', L.msgT > 0 && on()); if (L.msgT > 0) msgEl.textContent = L.msg;
+    btn();
+    if (!show) { if (el.classList.contains('on')) el.classList.remove('on'); L.vis = false; return; }
+    camera.updateMatrixWorld(); L.t.w(_v); _v.project(camera);
+    const view = el.parentNode, vw = view.clientWidth, vh = view.clientHeight;
+    if (_v.z > 1 || _v.z < -1) { el.classList.remove('on'); L.vis = false; return; }
+    const x = (_v.x + 1) / 2 * vw, y = (1 - _v.y) / 2 * vh;
+    const sz = Math.round(clamp(900 / Math.max(6, L.t.d), 34, 84) * (G.mode === 'mobile' ? 0.8 : 1));
+    el.style.width = el.style.height = sz + 'px';
+    el.style.transform = 'translate(' + Math.round(x - sz / 2) + 'px,' + Math.round(y - sz / 2) + 'px)';
+    el.classList.add('on'); el.classList.toggle('man', L.mode === 'manual'); el.classList.toggle('acq', L.lockT < 0.35);
+    lbl.textContent = (L.mode === 'manual' ? 'LOCK ' : 'AUTO ') + Math.round(L.t.d) + 'm';
+    L.vis = true; L.sx = x / vw; L.sy = y / vh;
+  }
+  let bk = '';
+  function btn() {   // mobile LOCK button: shown only while riding a machine
+    const b = document.getElementById('tpLock'); if (!b) return;
+    const k = (on() && G.mode === 'mobile' ? 1 : 0) + '|' + L.mode + '|' + (L.t ? 1 : 0);
+    if (k === bk) return; bk = k;
+    b.classList.toggle('on', on() && G.mode === 'mobile'); b.classList.toggle('man', L.mode === 'manual'); b.classList.toggle('has', !!L.t);
+  }
+  function reset() { L.mode = 'auto'; L.t = null; L.hold = -1; L.grace = 0; }
+  BB.lockLog = []; BB.lockStat = {};
+  return { step, steer, aim, draw, reset, list, C, L, get target() { return L.t ? L.t.o : null; }, get mode() { return L.mode; } };
+})();
+BB.Lock = Lock;
+
+/* =====================================================================
    11d. DEVELOPER CODE MODE (v4.7) — tiny corner toggle (or the ` key in COMPUTER mode) turns on "code listening":
    the game keeps running, the D-pad turns black (MOBILE) and a tiny CODE label shows the input dots.
    UP UP DOWN DOWN LEFT RIGHT LEFT RIGHT FLAP DASH = skip to the start of the NEXT ZONE of Level 1
@@ -6640,6 +6817,7 @@ function frame(now) {
   const invA = (P.machineT > 0 && G.free && G.state === 'playing') ? (P.invA || 0) : 0;
   const ct = camTouchApply(Math.min(0.1, dtReal));   // v4.10 mobile drag-orbit / pinch-zoom (temporary offset)
   if (invA) camera.rotateZ(invA);
+  Lock.draw();   // v4.11 lock reticle (projected with the final camera)
   if (!(G.sec === 'pixel' && Pixel.covers())) renderer.render(scene, camera);
   if (invA) camera.rotateZ(-invA);
   if (ct) camTouchRestore();
