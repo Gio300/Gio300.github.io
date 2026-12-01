@@ -5851,7 +5851,7 @@ const Hangar = (() => {
     if (E.cine) { document.body.classList.add('cine'); input.left = input.right = input.up = input.down = false; HUD.sys('TRAINING FIELD — HOSTILES ON STATION'); }
     BB.hangar = { phases: ['intro'] };
   }
-  function setPhase(ph) { E.phase = ph; E.pt = 0; BB.hangar && BB.hangar.phases.push(ph); }
+  function setPhase(ph) { E.phase = ph; E.pt = 0; E.noKill = 0; E.soldStall = 0; BB.hangar && BB.hangar.phases.push(ph); }
 
   // ---------------- cutscene (intro): camera-controlled ----------------
   const smooth = t => t * t * (3 - 2 * t);
@@ -6138,7 +6138,7 @@ const Hangar = (() => {
   }
   function killSoldier(s, how) {
     if (s.st === 'fall' || s.st === 'gone') return;
-    s.st = 'fall'; s.vy = 4; G.crowsDowned++; E.kills++; E.soldStall = 0; if (how !== 'ult') Ult.gain(Ult.U.HIT_KILL);
+    s.st = 'fall'; s.vy = 4; G.crowsDowned++; E.kills++; E.soldStall = 0; E.noKill = 0; if (how !== 'ult') Ult.gain(Ult.U.HIT_KILL);
     const w = W3(s.x, s.y, s.z, new THREE.Vector3()); burst(w, 0x222222, 40, 9, 0.8); burst(w, 0xff8a00, 30, 10, 0.6);
     Audio.play('crowSquawk'); Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90); G.shake = Math.max(G.shake, 0.4);
     const n = S.sold.filter(o => o.st !== 'fall' && o.st !== 'gone').length;
@@ -6301,7 +6301,9 @@ const Hangar = (() => {
     if (P.machineT <= 0 && !P.dead) giveMachine();
     rocket(dt); clampArena(); if (G.sec !== 'field') return;
     if (E.phase === 'boss') { ringClamp(dt); stepGeneral(dt); if (E.gen.st === 'down' && (E.koT = (E.koT || 0) + dt) > 2.4) { setPhase('soldiers'); S.ring.visible = false; Tut.show('SOLDIERS ATTACK! Beat them all: {FIRE}, {DASH} through them, or {HB}.', 'swarm', 3.5); } }
-    else if (E.phase === 'soldiers') { if (E.gen.st === 'ko') stepGeneral(dt); { const alive = S.sold.filter(s => s.st === 'attack').length; E.soldStall = alive && alive <= 2 ? (E.soldStall || 0) + dt : 0; } if (S.sold.every(s => s.st === 'gone' || s.st === 'fall')) { setPhase('open'); Audio.play('door'); HUD.sys('BLAST DOOR F-1 OPEN — PATH CLEAR'); Tut.show('The way ahead is OPEN — fly through the big door!', 'tip', 3); E.lockAt = 1.2; } }
+    else if (E.phase === 'soldiers') { if (E.gen.st === 'ko') stepGeneral(dt); { const alive = S.sold.filter(s => s.st === 'attack').length; E.soldStall = alive && alive <= 2 ? (E.soldStall || 0) + dt : 0;
+      // v4.14 fail-safe: with only 1-2 soldiers left and none downed for 45 s, they give up and crash out (the fight can never soft-lock)
+      const left = S.sold.filter(s => s.st === 'attack' || s.st === 'watch').length; E.noKill = left && left <= 2 ? (E.noKill || 0) + dt : 0; if (E.noKill > 45) { E.noKill = 0; for (const s of S.sold) if (s.st === 'attack' || s.st === 'watch') { s.st = 'fall'; s.vy = 4; s.vx = s.vx || 0; s.vz = s.vz || 0; G.crowsDowned++; E.kills++; } Audio.play('crowSquawk'); HUD.sys && HUD.sys('THE LAST SOLDIERS RETREAT'); } } if (S.sold.every(s => s.st === 'gone' || s.st === 'fall')) { setPhase('open'); Audio.play('door'); HUD.sys('BLAST DOOR F-1 OPEN — PATH CLEAR'); Tut.show('The way ahead is OPEN — fly through the big door!', 'tip', 3); E.lockAt = 1.2; } }
     else if (E.phase === 'open') { if (!E.lock && E.pt > E.lockAt) lockdown(); }
     if (E.phase === 'boss' || E.phase === 'soldiers') stepSoldiers(dt);
     stepShots(dt);
