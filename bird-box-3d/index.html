@@ -890,7 +890,7 @@ fillIcons();
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.13 (2026-12-01)';
+const VERSION = 'BirdBox3D v4.14 (2026-12-01)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -6109,8 +6109,11 @@ const Hangar = (() => {
         s.swoopCd -= dt; if (s.swoopCd <= 0) { s.swoopT = 1.1; s.swoopCd = rand(3.5, 6); }
         s.swoopT = Math.max(0, s.swoopT - dt);
         // v4.10 FAIR CROWS: orbit only the FRONT arc of the bird (about +-65 deg of his heading) so they stay on screen
-        const a = P.hd + 1.15 * Math.sin(G.time * 0.7 + s.i * 1.9), rad = s.swoopT > 0 ? 2 : 9 + 3 * Math.sin(G.time * 0.8 + s.i);
-        tx = P.fx + Math.sin(a) * rad; ty = P.fy + 1.5 + Math.sin(G.time * 1.2 + s.i) * 2; tz = P.fz + Math.cos(a) * rad; sp = s.swoopT > 0 ? 26 : 22;
+        // v4.14 phone-stuck fix: the soldier's target height was always "bird + 1.5", the bird chased it upward -> both pinned at the ceiling (AH-2) forever.
+        // Height is now kept in a reachable band, and a stall breaker makes the last soldiers slow down and hold in front of the bird if none fell for 20 s.
+        const stall = (E.soldStall || 0) > 20;
+        const a = stall ? P.hd + 0.35 * Math.sin(G.time * 0.5 + s.i) : P.hd + 1.15 * Math.sin(G.time * 0.7 + s.i * 1.9), rad = s.swoopT > 0 && !stall ? 2 : stall ? 14 : 9 + 3 * Math.sin(G.time * 0.8 + s.i);
+        tx = P.fx + Math.sin(a) * rad; ty = clamp(P.fy + (stall ? 0 : 1.5), 4, AH - 12) + Math.sin(G.time * 1.2 + s.i) * (stall ? 0.6 : 2); tz = P.fz + Math.cos(a) * rad; sp = stall ? 9 : s.swoopT > 0 ? 26 : 22;
         s.yaw = Math.atan2(P.fx - s.x, P.fz - s.z);
         s.fireCd -= dt; const dB = Math.hypot(P.fx - s.x, P.fy - s.y, P.fz - s.z);
         if (s.fireCd <= 0 && dB < 45 && dB > 4 && crowInView(s.x, s.y, s.z, 0.98)) { s.fireCd = rand(2.8, 4.4); fireOrb(s.x, s.y - 0.4, s.z, P.fx, P.fy, P.fz, 24, HC.SOLDIER_ORB_DMG); Audio.play('pew'); }
@@ -6135,7 +6138,7 @@ const Hangar = (() => {
   }
   function killSoldier(s, how) {
     if (s.st === 'fall' || s.st === 'gone') return;
-    s.st = 'fall'; s.vy = 4; G.crowsDowned++; E.kills++; if (how !== 'ult') Ult.gain(Ult.U.HIT_KILL);
+    s.st = 'fall'; s.vy = 4; G.crowsDowned++; E.kills++; E.soldStall = 0; if (how !== 'ult') Ult.gain(Ult.U.HIT_KILL);
     const w = W3(s.x, s.y, s.z, new THREE.Vector3()); burst(w, 0x222222, 40, 9, 0.8); burst(w, 0xff8a00, 30, 10, 0.6);
     Audio.play('crowSquawk'); Audio.play('headbutt'); setTimeout(() => Audio.play('explode'), 90); G.shake = Math.max(G.shake, 0.4);
     const n = S.sold.filter(o => o.st !== 'fall' && o.st !== 'gone').length;
@@ -6298,7 +6301,7 @@ const Hangar = (() => {
     if (P.machineT <= 0 && !P.dead) giveMachine();
     rocket(dt); clampArena(); if (G.sec !== 'field') return;
     if (E.phase === 'boss') { ringClamp(dt); stepGeneral(dt); if (E.gen.st === 'down' && (E.koT = (E.koT || 0) + dt) > 2.4) { setPhase('soldiers'); S.ring.visible = false; Tut.show('SOLDIERS ATTACK! Beat them all: {FIRE}, {DASH} through them, or {HB}.', 'swarm', 3.5); } }
-    else if (E.phase === 'soldiers') { if (E.gen.st === 'ko') stepGeneral(dt); if (S.sold.every(s => s.st === 'gone' || s.st === 'fall')) { setPhase('open'); Audio.play('door'); HUD.sys('BLAST DOOR F-1 OPEN — PATH CLEAR'); Tut.show('The way ahead is OPEN — fly through the big door!', 'tip', 3); E.lockAt = 1.2; } }
+    else if (E.phase === 'soldiers') { if (E.gen.st === 'ko') stepGeneral(dt); { const alive = S.sold.filter(s => s.st === 'attack').length; E.soldStall = alive && alive <= 2 ? (E.soldStall || 0) + dt : 0; } if (S.sold.every(s => s.st === 'gone' || s.st === 'fall')) { setPhase('open'); Audio.play('door'); HUD.sys('BLAST DOOR F-1 OPEN — PATH CLEAR'); Tut.show('The way ahead is OPEN — fly through the big door!', 'tip', 3); E.lockAt = 1.2; } }
     else if (E.phase === 'open') { if (!E.lock && E.pt > E.lockAt) lockdown(); }
     if (E.phase === 'boss' || E.phase === 'soldiers') stepSoldiers(dt);
     stepShots(dt);
@@ -6394,7 +6397,7 @@ const Hangar = (() => {
       let t = null, bd = 1e9; for (const s of S.sold) if (s.st === 'attack' || s.st === 'watch') { const d = Math.hypot(s.x - P.fx, s.y - P.fy, s.z - P.fz) + (s.st === 'watch' ? 40 : 0); if (d < bd) { bd = d; t = s; } }
       if (!t) return;
       const toT = Math.atan2(t.x - P.fx, t.z - P.fz), dT = Math.hypot(t.x - P.fx, t.z - P.fz);
-      steer(t.x, t.y, t.z);
+      steer(t.x, clamp(t.y, 4, AH - 12), t.z);   // v4.14: never chase a soldier into the ceiling
       const aim = Math.atan2(Math.sin(toT - P.hd), Math.cos(toT - P.hd));
       input.fire = Math.abs(aim) < 0.55; input.boost = dT > 30; if (dT < 10 && P.fv > 18) input.down = input.down || false;
       if (G.hbTarget) input.headbutt = true;
@@ -6911,19 +6914,20 @@ const Story = (() => {
 
   // ------------------------------------------------------------------ crows for the control room
   function legs(m, h = 0.9) { const mat = std(0x2a2a30); for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, h, 6), mat); l.position.set(0.22 * sx, -0.55 - h / 2, 0); m.group.add(l); const f = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.34), mat); f.position.set(0.22 * sx, -0.55 - h, 0.1); m.group.add(f); } }
+  const CROW_BLACK = new THREE.MeshStandardMaterial({ color: 0x1a1b20, roughness: 0.32, metalness: 0.45 });   // v4.14: own charcoal body (was the shared crowMat -> red tint)
   function makeCommander() {
-    const m = makeCrowMesh(true); m.drone.visible = false; legs(m, 1.0);
+    const m = makeCrowMesh(true); m.drone.visible = false; legs(m, 1.0); m.body.material = CROW_BLACK;
     const dark = std(0x111114, { r: 0.5 }), red = basic(0xff2030), gold = std(0xc9a227, { m: 0.8, r: 0.3 });
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.56, 0.32, 18), dark); cap.position.set(0, 0.72, 0.02); m.group.add(cap);
     const brim = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.5), dark); brim.position.set(0, 0.58, 0.38); m.group.add(brim);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(0.565, 0.565, 0.08, 18), gold); band.position.set(0, 0.62, 0.02); m.group.add(band);
     const badge = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), red); badge.position.set(0, 0.74, 0.56); m.group.add(badge);
-    const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 1.1, 14, 1, true), std(0x1a0d10, { r: 0.8 })); coat.position.y = -0.55; coat.material.side = THREE.DoubleSide; m.group.add(coat);
+    const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 1.1, 14, 1, true), std(0x16171b, { r: 0.55, m: 0.3 })); coat.position.y = -0.55; coat.material.side = THREE.DoubleSide; m.group.add(coat);
     for (const sx of [-1, 1]) { const pad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.55), gold); pad.position.set(0.55 * sx, 0.25, 0); m.group.add(pad); }
     m.group.scale.setScalar(2.4); return m;
   }
   function makeWorker(col) {
-    const m = makeCrowMesh(false); m.drone.visible = false; legs(m, 0.8);
+    const m = makeCrowMesh(false); m.drone.visible = false; legs(m, 0.8); m.body.material = CROW_BLACK;
     const set = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 16, Math.PI), std(0x30343c)); set.position.set(0, 0.25, 0); set.rotation.y = Math.PI / 2; m.group.add(set);
     const mic = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), basic(col)); mic.position.set(0.45, -0.05, 0.35); m.group.add(mic);
     m.group.scale.setScalar(1.35); return m;
@@ -6962,12 +6966,12 @@ const Story = (() => {
   }
   function buildRoom() {
     const g = groups.room;
-    g.add(new THREE.AmbientLight(0x5a6680, 1.5)); g.add(new THREE.HemisphereLight(0x9fb4d8, 0x200810, 0.9));
-    const rim = new THREE.DirectionalLight(0xff6070, 0.9); rim.position.set(0, 8, -9); g.add(rim);
-    const fill = new THREE.DirectionalLight(0xd8e4ff, 0.8); fill.position.set(4, 10, 14); g.add(fill);
-    const red = new THREE.PointLight(0xff2030, 2.2, 40); red.position.set(0, 9, 2); g.add(red);
+    g.add(new THREE.AmbientLight(0x8a96b4, 3.0)); g.add(new THREE.HemisphereLight(0xb8c8e8, 0x2a2430, 1.4));   // v4.14 brighter
+    const rim = new THREE.DirectionalLight(0xb8c8ff, 1.2); rim.position.set(0, 8, -9); g.add(rim);
+    const fill = new THREE.DirectionalLight(0xe4ecff, 1.4); fill.position.set(4, 10, 14); g.add(fill);
+    const red = new THREE.PointLight(0xff2030, 0.9, 30); red.position.set(0, 9, 2); g.add(red);
     const blue = new THREE.PointLight(0x4ff3ff, 1.6, 30); blue.position.set(0, 5, -6); g.add(blue);
-    const key = new THREE.SpotLight(0xffe0d0, 1.4, 40, 0.5, 0.6); key.position.set(0, 14, 6); key.target.position.set(0, 2, -3); g.add(key, key.target);
+    const key = new THREE.SpotLight(0xfff0e4, 2.4, 40, 0.55, 0.6); key.position.set(0, 14, 6); key.target.position.set(0, 2, -3); g.add(key, key.target);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), std(0x0c0f15, { r: 0.4, m: 0.4 })); floor.rotation.x = -Math.PI / 2; g.add(floor);
     for (let i = -4; i <= 4; i++) box(0.08, 0.02, 40, basic(0xff2030, { t: true, o: 0.35 }), i * 4, 0.01, 0, g);
     box(36, 14, 0.6, std(0x10141c), 0, 7, -10.5, g); box(0.6, 14, 30, std(0x0d1118), -15, 7, 4, g); box(0.6, 14, 30, std(0x0d1118), 15, 7, 4, g);
@@ -6992,10 +6996,11 @@ const Story = (() => {
   let T = null;
   function buildTower() {
     const g = groups.tower;
-    g.add(new THREE.AmbientLight(0x5a2a34, 1.6)); g.add(new THREE.HemisphereLight(0xff9a9a, 0x200608, 0.7));
-    const moon = new THREE.DirectionalLight(0xff8a8a, 0.8); moon.position.set(-60, 120, 80); g.add(moon);
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(900, 40), std(0x0b0709, { r: 1 })); ground.rotation.x = -Math.PI / 2; g.add(ground);
-    const black = std(0x08080a, { r: 0.35, m: 0.7 });
+    g.add(new THREE.AmbientLight(0x7a6474, 3.0)); g.add(new THREE.HemisphereLight(0xffc4c4, 0x2a1418, 1.2));   // v4.14 brighter tower shot
+    const moon = new THREE.DirectionalLight(0xffc0c0, 1.5); moon.position.set(-60, 120, 80); g.add(moon);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(900, 40), std(0x2a2026, { r: 1 })); ground.rotation.x = -Math.PI / 2; g.add(ground);
+    const black = std(0x34323c, { r: 0.45, m: 0.35 });   // v4.14: readable dark steel (was near-black 0x08080a, metal 0.7)
+    const up = new THREE.SpotLight(0xffb0a0, 3.2, 420, 0.35, 0.5, 0.6); up.position.set(30, 4, 110); up.target.position.set(0, 120, 0); g.add(up, up.target);
     const tw = new THREE.Mesh(new THREE.CylinderGeometry(5, 15, 170, 8), black); tw.position.y = 85; g.add(tw);
     for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(5.6 + i * 1.6, 5.9 + i * 1.6, 0.8, 8, 1, true), basic(0xff2030, { t: true, o: 0.7, ds: true })); r.position.y = 150 - i * 24; g.add(r); }
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(8, 4.5, 8, 8), black); crown.position.y = 172; g.add(crown);
@@ -7011,7 +7016,7 @@ const Story = (() => {
     const links = [];
     for (let i = 0; i < 70; i++) {
       const a = -1.25 + (i / 70) * 2.5 + (Math.random() - 0.5) * 0.05, d = 140 + Math.random() * 260, h = 18 + Math.random() * 70, w = 8 + Math.random() * 12;
-      const mat = new THREE.MeshStandardMaterial({ color: 0x15151a, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.9, roughness: 0.8 });
+      const mat = new THREE.MeshStandardMaterial({ color: 0x2c2c36, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 1.1, roughness: 0.8 });
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat); b.position.set(Math.sin(a) * d, h / 2, Math.cos(a) * d); g.add(b);
       if (i % 7 === 0) { const p0 = new THREE.Vector3(0, 120, 0), p1 = new THREE.Vector3(b.position.x, h, b.position.z); const len = p0.distanceTo(p1);
         const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, len, 5, 1, true), basic(0xff3040, { t: true, o: 0.55, add: true })); ln.position.copy(p0).add(p1).multiplyScalar(0.5); ln.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p0).normalize()); g.add(ln); links.push(ln); }
@@ -7026,8 +7031,8 @@ const Story = (() => {
     { who: 'crow', id: 'w1', name: 'CROW WORKER', text: 'A yellow bird broke out of containment. He stole a drive with a kill code.', voice: V1, anchor: head(R.w1, 1.6), shot: 1, dur: 4.6 },
     { who: 'crow', id: 'w2', name: 'CROW WORKER', text: 'He plans to use it on the Source, the tower that powers all crow tech and links to Crow City.', voice: V2, anchor: head(R.w2, 1.6), shot: 2, dur: 5.2 },
     { who: 'crow', id: 'w2', name: 'CROW WORKER', text: 'If that bird gets in, a bird could actually—', voice: V2, anchor: head(R.w2, 1.6), shot: 2, dur: 2.4 },
-    { who: 'general', id: 'cmd', name: 'COMMANDER CROW', text: 'Enough. We all know he\'s a bird.', voice: VC, anchor: head(R.cmd, 3.0), shot: 3, dur: 3.0 },
-    { who: 'general', id: 'cmd', name: 'COMMANDER CROW', text: 'But if that kill code reaches the Source, every crow system goes dark. This operation must be stopped.', voice: VC, anchor: head(R.cmd, 3.0), shot: 4, dur: 5.6 },
+    { who: 'general', id: 'cmd', name: 'COMMANDER CROW', text: 'Yes, I know what\'s going to happen.', voice: VC, anchor: head(R.cmd, 3.0), shot: 3, dur: 3.0 },
+    { who: 'general', id: 'cmd', name: 'COMMANDER CROW', text: 'We know everything will go dark. If that kill code reaches the Source, every crow system shuts down. This operation must be stopped.', voice: VC, anchor: head(R.cmd, 3.0), shot: 4, dur: 6.2 },
     { who: 'general', id: 'cmd', name: 'COMMANDER CROW', text: 'Seal every route to the tower. Find that bird.', voice: VC, anchor: head(R.cmd, 3.0), shot: 4, dur: 3.6 },
   ];
   const CMD = { INTRO: 3.2, OUTRO: 9.5 };
@@ -7037,7 +7042,7 @@ const Story = (() => {
     S.saved = { fov: camera.fov, near: camera.near, far: camera.far };
     camera.near = 0.1; camera.far = 2000; camera.fov = 50; camera.updateProjectionMatrix();
     groups.room.visible = true; groups.tower.visible = false; groups.hide.visible = false;
-    sc.background = new THREE.Color(0x05060a); sc.fog = new THREE.Fog(0x05060a, 20, 60);
+    sc.background = new THREE.Color(0x0e1320); sc.fog = new THREE.Fog(0x0e1320, 34, 110);
     R.cmd.group.rotation.y = Math.PI; S.turn = 0;
     setState('story'); document.body.classList.add('storyOn');
     capt('CROW COMMAND', 'CONTROL ROOM · MINUTES LATER');
@@ -7048,7 +7053,7 @@ const Story = (() => {
   function nextLine() {
     S.li++; S.lt = 0; Bubbles.reset();
     if (S.li >= S.lines.length) { S.phase = 'out'; S.t = 0; Bubbles.reset(); Voice.stop(); groups.room.visible = false; groups.tower.visible = true;
-      sc.background = new THREE.Color(0x12060a); sc.fog = new THREE.Fog(0x12060a, 300, 1100); capt('THE SOURCE', 'CROWTECH POWER CORE · LINKED TO CROW CITY'); Audio.play('teleport'); BB.story.phase = 'tower'; return; }
+      sc.background = new THREE.Color(0x2a1824); sc.fog = new THREE.Fog(0x2a1824, 420, 1600); capt('THE SOURCE', 'CROWTECH POWER CORE · LINKED TO CROW CITY'); Audio.play('teleport'); BB.story.phase = 'tower'; return; }
     const L = S.lines[S.li]; S.shot = L.shot; Bubbles.say(L); BB.story.lines = S.li + 1;
     if (L.id === 'cmd') Audio.play('crowCaw'); else Audio.play('crowSquawk');
   }
@@ -7056,7 +7061,7 @@ const Story = (() => {
     S.t += dt; const t = S.t;
     // animation
     for (const w of [R.w1, R.w2]) w.group.position.y += Math.sin(G.time * 3 + w.group.position.x) * 0.002;
-    R.red.intensity = 1.6 + Math.sin(G.time * 5) * 0.8;
+    R.red.intensity = 0.7 + Math.sin(G.time * 5) * 0.3;
     const wantTurn = S.li >= 4 ? 1 : 0; S.turn = lerp(S.turn, wantTurn, 1 - Math.exp(-3 * dt)); R.cmd.group.rotation.y = Math.PI * (1 - S.turn) + (S.li >= 4 ? 0 : Math.sin(G.time * 0.6) * 0.06);
     R.w1.group.rotation.y = lerp(R.w1.group.rotation.y, S.li >= 4 ? 0.9 : 0.5, 1 - Math.exp(-2 * dt)); R.w2.group.rotation.y = lerp(R.w2.group.rotation.y, S.li >= 4 ? -0.9 : -0.5, 1 - Math.exp(-2 * dt));
     if (S.phase === 'intro') {
@@ -7141,13 +7146,20 @@ const Story = (() => {
     box(4, 0.4, 14, std(0x3a3630, { r: 1 }), 0, -DEP - 0.2, -HW - 7.5, g); box(0.5, 4.5, 14, wallM, -2.2, -DEP + 2.25, -HW - 7.5, g); box(0.5, 4.5, 14, wallM, 2.2, -DEP + 2.25, -HW - 7.5, g); box(4.8, 0.5, 14, wallM, 0, -DEP + 4.6, -HW - 7.5, g);
     const cw = new THREE.PointLight(0xffa850, 10, 18, 1.6); cw.position.set(0, -DEP + 3.4, -HW - 8); g.add(cw);
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 4.2), basic(0x6a4220)); glow.position.set(0, -DEP + 2.1, -HW - 14.2); g.add(glow);
+    // v4.14 landing bay = base interior: plank + plate floor, wall lights, two friends waiting to cheer
+    const plank = std(0x6a4a2c, { r: 0.9 }), plateM = std(0x55524c, { m: 0.5, r: 0.6 });
+    for (let i = 0; i < 7; i++) box(HW * 2 - 0.4, 0.06, 1.6, i % 2 ? plank : plateM, 0, -DEP + 0.03, -HW + 1 + i * 2, g);
+    for (const sx of [-1, 1]) { for (const zz of [-4, 3]) { const wl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.5, 0.9), basic(0xffc070)); wl.position.set(sx * (HW - 0.05), -DEP + 3.2, zz); g.add(wl); } box(0.3, 4, 0.3, std(0x6a4a2c), sx * (HW - 0.3), -DEP + 2, -HW + 0.5, g); }
+    const bay = new THREE.PointLight(0xffb868, 9, 20, 1.6); bay.position.set(0, -DEP + 4.5, -2); g.add(bay);
+    const cheer = [makeFriend(FRIENDS[1]), makeFriend(FRIENDS[4])];
+    cheer.forEach((c, i) => { c.group.position.set(i ? 3.6 : -3.6, -DEP + 0.88, -5.2); c.group.rotation.y = i ? -0.5 : 0.5; c.group.rotation.y += Math.PI; g.add(c.group); });
     // the yellow bird on the birdcraft
     const me = makeBird(); g.add(me.group);
     const { drone, rotors } = makeDrone(); for (const k of ['ring', 'beam']) if (drone.userData[k]) { drone.remove(drone.userData[k]); drone.userData[k] = null; }
     drone.traverse(o => { if (o.isMesh && o.material && o.material.color && o.geometry.type === 'BoxGeometry' && o.material.isMeshStandardMaterial) { o.material = o.material.clone(); o.material.color.set(0xc8a020); o.material.emissive = new THREE.Color(0x2a1e00); } });
     const craft = new THREE.Group(); craft.add(drone); drone.position.set(0, 0.35, 0); drone.rotation.set(0, Math.PI, 0); drone.scale.setScalar(1.45); g.add(craft);
     const bl = new THREE.PointLight(0xffe0a0, 5, 9, 1.6); me.group.add(bl); bl.position.set(0, 1.4, 1.2);   // a soft light on the bird (readable in the dark)
-    FL = { g, doors, me, craft, rotors: rotors || [], DEP, HW };
+    FL = { g, doors, me, craft, rotors: rotors || [], DEP, HW, cheer };
   }
   function fly(onDone) {
     if (!FL) buildFly();
@@ -7180,7 +7192,10 @@ const Story = (() => {
       const kd = smooth(clamp((t - FLY.B - 1.6) / 2.0, 0, 1)); FL.doors.forEach(d => { d.g.position.x = d.sx * (FL.HW / 2 + (1 - kd) * FL.HW * 1.05); });   // the hatch closes overhead
       if (t - FLY.B < 2.2) { cam.set(5.2, y + 7, 5.2); look.set(0, y - 1, 0); } else { cam.set(4.8, -DEP + 2.2, 5.4); look.set(0, y, 0); }
     } else if (t < FLY.D) {   // landed: rotors spin down, hop off forward
-      if (S.fp === 'C') { S.fp = 'D'; BB.story.fly.phase = 'land'; capt(''); Audio.play('checkpoint'); }
+      if (S.fp === 'C') { S.fp = 'D'; BB.story.fly.phase = 'land'; capt(''); Audio.play('checkpoint');
+        const an = c => out => { c.group.updateMatrixWorld(); return out.setFromMatrixPosition(c.group.matrixWorld).add(_c.set(0, 1.4, 0)); };
+        Bubbles.play([{ who: 'friend', id: 'pip', name: 'PIP', text: 'He made it! Welcome home!', anchor: an(FL.cheer[0]), dur: 1.9 }, { who: 'friend', id: 'rosa', name: 'ROSA', text: 'Hooray! Welcome back!', anchor: an(FL.cheer[1]), dur: 1.9 }], () => {});
+        Audio.play('chime'); setTimeout(() => Audio.play('birdChirp'), 250); BB.story.fly.cheer = true; }
       const k = clamp((t - FLY.C) / (FLY.D - FLY.C), 0, 1); ride = false;
       z = lerp(0, -3.6, smooth(k)); y = -DEP + 0.6 + 0.88 + Math.sin(Math.min(1, k * 1.6) * Math.PI) * 1.0; wing = k < 0.6 ? Math.sin(t * 24) * 0.8 : 0.05;
       cam.set(3.6, -DEP + 2.6, 4.6); look.set(0, -DEP + 1.4, -2.5);
@@ -7191,6 +7206,7 @@ const Story = (() => {
       cam.set(0.8, -DEP + 2.4, z + 5.2); look.set(0, -DEP + 1.3, z - 4);
       if (t > FLY.E - 0.9) fadeEl().classList.add('on');
     }
+    if (FL.cheer) FL.cheer.forEach((c, i) => { const on = t > FLY.C - 0.3; const hp = on ? Math.abs(Math.sin(t * 9 + i * 1.7)) * 0.7 : 0; c.group.position.y = -DEP + 0.88 + hp; c.wings.forEach(w => { w.pivot.rotation.z = on ? Math.sin(t * 26 + i) * 0.9 * w.sx : 0; }); });
     if (ride) { cr.position.set(x, y, z); me.position.set(x, y, z); }
     else { me.position.set(x, y, z); cr.position.set(0, -DEP + 0.6 + 1.0, 0); }
     me.rotation.set(ride && t < FLY.A ? -0.12 : 0, 0, ride ? Math.sin(t * 1.3) * 0.06 : 0);
@@ -7214,7 +7230,7 @@ const Story = (() => {
   function seq(x) { (BB.seq = BB.seq || []).push(x); }
   const unlocked = () => !!(Save.data.hideout || DEBUG.hideout);
   function levelEnd() {   // TO BE CONTINUED (already shown) -> commander -> flying cutscene -> hideout (first arrival) -> level tally
-    const legit = !G.usedSkip;
+    const legit = true;   // v4.14: reaching the end of level 1 (also with code-mode zone skips) unlocks the hideout + plays the flight
     if (legit) { Save.data.hideout = 1; Save.save(); }
     if (typeof Tally !== 'undefined' && Tally.prep) Tally.prep();   // points are banked right away
     seq('tbc');
@@ -7378,6 +7394,8 @@ const Story = (() => {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.12, 6, 32), basic(0xffd86a)); rim.rotation.x = Math.PI / 2; rim.position.set(EXIT.x, 9.05, EXIT.z); g.add(rim);
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 9, 24, 1, true), basic(0xd8b070, { t: true, o: 0.1, add: true, ds: true })); beam.position.set(EXIT.x, 4.5, EXIT.z); g.add(beam);
     const pad = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.3, 32), basic(0x9a7420, { t: true, o: 0.75, ds: true })); pad.rotation.x = -Math.PI / 2; pad.position.set(EXIT.x, 0.05, EXIT.z); g.add(pad);
+    const liftFloor = new THREE.Mesh(new THREE.CircleGeometry(EXIT.r, 24), new THREE.MeshStandardMaterial({ map: metalTex, roughness: 0.7, metalness: 0.4 })); liftFloor.rotation.x = -Math.PI / 2; liftFloor.position.set(EXIT.x, 0.025, EXIT.z); g.add(liftFloor);   // v4.14 lift bay floor
+    for (let i = 0; i < 5; i++) box(1.2, 0.05, EXIT.r * 1.4, plate, EXIT.x - 4 - i * 1.25, 0.03, EXIT.z, g);   // plate walkway out of the lift
     const es = sign('EXIT · LEVEL SELECT', 5.6, 0.9, WEATHER); es.position.set(EXIT.x - EXIT.r - 0.3, 6.2, EXIT.z); es.rotation.y = -Math.PI / 2; g.add(es);
     // v4.13 weathered entry sign on a crate stack, right where the player walks out of the lift: BIRDTOPIA BASE / Bird Hideout
     { const tex = canvasTex(512, 256, (c, W, Hh) => { c.fillStyle = '#2c2d29'; c.fillRect(0, 0, W, Hh);
@@ -7450,13 +7468,13 @@ const Story = (() => {
     if (fr.f.sage) BB.hideout.sageHeard = true;
   }
   const meAnchor = out => { H.me.group.updateMatrixWorld(); return out.setFromMatrixPosition(H.me.group.matrixWorld).add(_c.set(0, 1.3, 0)); };
-  function sageCut(fr) {
+  function sageCut(fr, side = 1) {
     const o = S.ho; o.phase = 'sage'; o.t = 0; o.cut = { fr, i: -1, lt: 0, shot: 'two' }; Bubbles.reset();
     $('hoTalk').classList.remove('on'); const hb = $('tpHead'); if (hb) hb.classList.remove('on');
     document.body.classList.add('storyOn'); capt('SAGE', 'THE WISE BIRD');
-    // stand the yellow bird a few steps in front of SAGE, facing him
-    const dx = o.x - fr.x, dz = o.z - fr.z, d = Math.hypot(dx, dz) || 1; o.x = fr.x + dx / d * 3.4; o.z = fr.z + dz / d * 3.4; o.y = 0; o.vy = 0;
-    o.yaw = Math.atan2(dx, dz); BB.hideout.sageCut = { started: true, lines: 0, done: false, skipped: false }; Audio.play('chime'); sageNext();
+    // v4.14 continuity: the yellow bird stays where he stands; SAGE walks over to him (no teleport)
+    const dx = fr.x - o.x, dz = fr.z - o.z, d = Math.hypot(dx, dz) || 1; o.y = 0; o.vy = 0;
+    o.cut.side = side; o.cut.ap = { x0: fr.x, z0: fr.z, x1: o.x + dx / d * 3.4, z1: o.z + dz / d * 3.4, t: 0, dur: clamp((d - 3.4) / 4.5, 0.01, 2.6) }; BB.hideout.sageCut = { started: true, lines: 0, done: false, skipped: false }; Audio.play('chime'); o.cut.dur = 0; if (!(o.cut.ap.dur > 0.05)) sageNext();
   }
   function sageNext() {
     const o = S.ho, c = o.cut; c.i++; c.lt = 0;
@@ -7517,8 +7535,9 @@ const Story = (() => {
     const me = H.me.group, fwdX = -Math.sin(o.yaw), fwdZ = -Math.cos(o.yaw);
     let moving = false;
     if (o.phase === 'in') {   // float down through the open ceiling
-      const k = smooth(clamp(o.t / 1.6, 0, 1)); if (o.walkIn) { o.y = 0; o.x = lerp(EXIT.x, EXIT.x - 3.6, k); moving = true; } else o.y = lerp(9.5, 0, k);
-      if (o.t > 1.6) { o.phase = 'play'; o.t = 0; o.x = EXIT.x - 3.6; o.yaw = Math.PI / 2; toast(Save.data.hoSeen ? 'Back at Birdtopia Base' : 'Birdtopia Base · talk to SAGE by the great tree', 3.2); Save.data.hoSeen = 1; Save.save(); }
+      const k = smooth(clamp(o.t / 1.6, 0, 1)); if (o.walkIn) { o.y = 0; o.x = lerp(EXIT.x, EXIT.x - 9, smooth(clamp(o.t / 2.4, 0, 1))); moving = true; } else o.y = lerp(9.5, 0, k);
+      if (o.t > (o.walkIn ? 2.4 : 1.6)) { o.phase = 'play'; o.t = 0; o.x = o.walkIn ? EXIT.x - 9 : EXIT.x - 3.6; o.yaw = Math.PI / 2;
+        if (o.walkIn && !sageMet()) { const sg = H.friends[0], mg = H.friends.find(f => f.f.id === 'mango'); if (mg) { mg.x = 21; mg.z = -15; mg.tgt = null; } sg.x = o.x - 11; sg.z = o.z + 1.5; sg.yaw = -Math.PI / 2; sageCut(sg, -1); return; } toast(Save.data.hoSeen ? 'Back at Birdtopia Base' : 'Birdtopia Base · talk to SAGE by the great tree', 3.2); Save.data.hoSeen = 1; Save.save(); }
     } else if (o.phase === 'play') {
       const turn = (held('left') ? 1 : 0) - (held('right') ? 1 : 0), fwd = (held('up') ? 1 : 0) - (held('down') ? 0.6 : 0);
       o.yaw += turn * 2.6 * dt;
@@ -7542,7 +7561,10 @@ const Story = (() => {
       if (Math.hypot(o.x - EXIT.x, o.z - EXIT.z) < EXIT.beam && o.y < 1) leave('exit');
       if (DEBUG.autoplay && S.fromLevel && o.t > 3) leave('exit');   // harness autopilot: look around, then on to the tally
     } else if (o.phase === 'sage') {
-      const c = o.cut; c.lt += dt; if (c.lt > c.dur) { sageNext(); if (o.phase !== 'sage') return; }
+      const c = o.cut;
+      if (c.ap) { c.ap.t += dt; const k = smooth(clamp(c.ap.t / c.ap.dur, 0, 1)); c.fr.x = lerp(c.ap.x0, c.ap.x1, k); c.fr.z = lerp(c.ap.z0, c.ap.z1, k); if (k < 1 && c.fr.hop <= 0) c.fr.hop = 0.35; }
+      const wy = Math.atan2(-(c.fr.x - o.x), -(c.fr.z - o.z)); o.yaw += Math.atan2(Math.sin(wy - o.yaw), Math.cos(wy - o.yaw)) * Math.min(1, dt * 4);
+      c.lt += dt; if (c.lt > c.dur + (c.i === -1 && c.ap ? c.ap.dur : 0)) { sageNext(); if (o.phase !== 'sage') return; }
     } else if (o.phase === 'out') {
       if (o.how === 'exit') { o.x = lerp(o.x, EXIT.x, 1 - Math.exp(-6 * dt)); o.z = lerp(o.z, EXIT.z, 1 - Math.exp(-6 * dt)); o.y += (2 + o.t * 14) * dt; o.yaw += dt * 4; moving = true; }
       if (o.t > 0.9) $('hoFade').classList.add('on');
@@ -7562,6 +7584,7 @@ const Story = (() => {
     for (const fr of H.friends) {
       const d = Math.hypot(o.x - fr.x, o.z - fr.z); let wantYaw = fr.yaw;
       if (d < 7 || o.talking === fr || (o.cut && o.cut.fr === fr)) wantYaw = Math.atan2(-(o.x - fr.x), -(o.z - fr.z));
+      else if (fr.f.sage && Math.hypot(fr.hx - fr.x, fr.hz - fr.z) > 0.3 && !(o.cut && o.cut.fr === fr)) { const tx = fr.hx - fr.x, tz = fr.hz - fr.z, td = Math.hypot(tx, tz); fr.x += tx / td * Math.min(td, 3 * dt); fr.z += tz / td * Math.min(td, 3 * dt); wantYaw = Math.atan2(-tx, -tz); }
       else if (!fr.f.home) { fr.wait -= dt; if (fr.wait <= 0) { fr.tgt = { x: fr.hx + rand(-3, 3), z: fr.hz + rand(-3, 3) }; fr.wait = rand(3, 6); }
         if (fr.tgt) { const tx = fr.tgt.x - fr.x, tz = fr.tgt.z - fr.z, td = Math.hypot(tx, tz); if (td > 0.2) { fr.x += tx / td * 1.4 * dt; fr.z += tz / td * 1.4 * dt; wantYaw = Math.atan2(-tx, -tz); } else fr.tgt = null; } }
       fr.yaw += Math.atan2(Math.sin(wantYaw - fr.yaw), Math.cos(wantYaw - fr.yaw)) * Math.min(1, dt * 5);
@@ -7573,9 +7596,10 @@ const Story = (() => {
     // camera: behind + above the bird (inside the exit room when leaving / arriving: look up at the opening)
     if (o.phase === 'play') { _a.set(o.x - fwdX * 7.5, 3.6 + o.y * 0.6, o.z - fwdZ * 7.5); _b.set(o.x + fwdX * 3, 1.2 + o.y * 0.8, o.z + fwdZ * 3); }
     else if (o.phase === 'sage') {   // framing: two-shot from the side / over-the-shoulder on SAGE / on the yellow bird / wide with the great tree
-      const fr = o.cut ? o.cut.fr : H.friends[0], mx = (o.x + fr.x) / 2, mz = (o.z + fr.z) / 2, ax = fr.x - o.x, az = fr.z - o.z, al = Math.hypot(ax, az) || 1, ux = ax / al, uz = az / al, sx = uz, sz = -ux;
+      const fr = o.cut ? o.cut.fr : H.friends[0], mx = (o.x + fr.x) / 2, mz = (o.z + fr.z) / 2, ax = fr.x - o.x, az = fr.z - o.z, al = Math.hypot(ax, az) || 1, ux = ax / al, uz = az / al, sd = (o.cut && o.cut.side) || 1, sx = uz * sd, sz = -ux * sd;
       const sh = o.cut ? o.cut.shot : 'two';
-      if (sh === 'sage') { _a.set(o.x - ux * 2.6 + sx * 1.6, 2.4, o.z - uz * 2.6 + sz * 1.6); _b.set(fr.x, 2.2, fr.z); }
+      if (o.cut && o.cut.ap && o.cut.i < 0) { _a.set(o.x - ux * 4.4 + sx * 0.8, 2.9, o.z - uz * 4.4 + sz * 0.8); _b.set(fr.x, 1.6, fr.z); }   // v4.14: SAGE walking over, seen past the yellow bird
+      else if (sh === 'sage') { _a.set(o.x - ux * 2.6 + sx * 1.6, 2.4, o.z - uz * 2.6 + sz * 1.6); _b.set(fr.x, 2.2, fr.z); }
       else if (sh === 'bird') { _a.set(fr.x - ux * 1.2 - sx * 1.6, 2.4, fr.z - uz * 1.2 - sz * 1.6); _b.set(o.x, 1.4, o.z); }
       else if (sh === 'wide') { _a.set(mx + sx * 11, 6.5, mz + sz * 11); _b.set(fr.x, 4, fr.z - 2); }
       else { _a.set(mx + sx * 6.2, 2.6, mz + sz * 6.2); _b.set(mx, 1.6, mz); }
@@ -7635,7 +7659,7 @@ const CodeMode = (() => {
   function cpTo(s) { G.cpIdx = 0; while (G.cpIdx + 1 < CFG.CHECKPOINTS.length && s >= CFG.CHECKPOINTS[G.cpIdx + 1]) G.cpIdx++; }
   function skip() {   // jump to the start of the next zone
     const from = zone(), to = from + 1;
-    G.usedSkip = true;   // v4.13: a skipped run never unlocks the hideout
+    G.usedSkip = true;   // (v4.14: kept for stats only; skipping no longer blocks the hideout)
     Bubbles.reset(); Transport.talking = false; if (Transport.cutOn) Transport.endCut(true);
     input.flap = input.dash = input.fire = input.headbutt = false; clearShots(); clearSwarm(); Tut.flush();
     Object.assign(P, { health: Math.max(P.health, ST.maxHealth * 0.6), invuln: 1.5, dashT: 0, knock: 0, dead: false });
@@ -7646,7 +7670,7 @@ const CodeMode = (() => {
     else if (to === 5) Hangar.skipTo('soldiers');
     else if (to === 6) Hangar.skipTo('run');
     else if (to === 7) Hangar.skipTo('sky');
-    else { Sky.reset(); Hangar.reset(); G.completeT = 0; setState('complete'); }
+    else { Sky.reset(); Hangar.reset(); Story.levelEnd(); }   // v4.14: a skip past the last zone still plays commander -> flight -> hideout
     Audio.play('buy'); setTimeout(() => Audio.play('checkpoint'), 160);
     const name = ZONES[Math.min(to, ZONES.length - 1)];
     Tut.show('SKIP UNLOCKED — ' + name, 'tip', 2.2);
