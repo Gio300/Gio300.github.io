@@ -21,7 +21,7 @@
   above the corridor floor; frameAt(s) maps them to world space (so turns/shafts are purely visual).
 
   URL params (testing / porting): ?skipintro=1 ?autoplay=1 ?speed=4 ?god=1 ?mode=computer|mobile ?resetsave=1
-  Save data: localStorage key "birdbox3d.save.v1" (points, upgrades, best scores).
+  Save data: localStorage key "birdbox3d.save.v1" (points, upgrades, best scores, buildId). Test builds (BUILD_CHANNEL/BUILD_ID at the top of p1-config.js) wipe all Bird Box keys when the stored build id does not match this deploy.
 -->
 <style>
   /* ---------- Page + handheld console device (all HTML/CSS) ---------- */
@@ -716,7 +716,9 @@
       </div>
       <div id="pauseScreen" class="screen"><div class="big">PAUSED</div><div class="sub" id="pauseHelp"></div>
         <div class="sub">Press START / P / Esc (or tap) to resume</div>
-        <button class="ui" id="pauseQuit">QUIT TO LEVEL SELECT</button></div>
+        <button class="ui" id="pauseQuit">QUIT TO LEVEL SELECT</button>
+        <button class="ui ghost" id="pauseReset" style="margin-top:10px">RESET SAVE</button>
+        <div class="sub" id="pauseResetHint" style="display:none;margin-top:6px">Tap again to erase all progress and reload.</div></div>
       <div id="deadScreen" class="screen dim">
         <div class="big">CONTAINED!</div>
         <div class="sub">Out of lives. The crow security AI caught you… this time.</div>
@@ -731,7 +733,7 @@
       <div id="levelScreen" class="screen dim">
         <div class="lvHdr"><div class="big sm">SELECT LEVEL</div><div class="pointsBadge" id="lvPoints"></div></div>
         <div class="lvGrid" id="lvGrid"></div>
-        <div class="row"><button class="ui primary" id="openShop"><i data-ic="bag"></i>BIRD SHOP</button><button class="ui" id="lvBack"><i data-ic="back"></i>TITLE</button></div>
+        <div class="row"><button class="ui primary" id="openShop"><i data-ic="bag"></i>BIRD SHOP</button><button class="ui" id="lvBack"><i data-ic="back"></i>TITLE</button><button class="ui ghost" id="lvReset">RESET SAVE</button></div>
       </div>
       <div id="shopScreen" class="screen dim">
         <div class="lvHdr"><div class="big sm">BIRD SHOP</div><div class="pointsBadge" id="shopPoints"></div></div>
@@ -921,22 +923,26 @@ fillIcons();
    BUILD_CHANNEL — 'test' | 'release'
    Flip this to 'release' for a public / production build (Game Scientist).
 
-   test:    On load, if the stored save's buildVersion differs from the
-            current VERSION (or is missing), wipe every Bird Box
-            localStorage key the game uses so no data carries over from a
-            previous version. Every cutscene plays on first launch of a
-            new test build. Within the same VERSION, progress persists
-            normally (the hideout unlock after level 1 still works
-            across reloads).
+   BUILD_ID is unique per deploy (VERSION + timestamp). Change it on every
+   test deploy, even if VERSION stays the same, so a re-upload wipes once.
+
+   test:    On load, BEFORE any save is applied, if the stored build id is
+            missing or is not this exact BUILD_ID, remove every Bird Box
+            storage key and start a clean slate. Cutscenes play and the
+            hideout stays locked until level 1 is completed again. Within
+            the same BUILD_ID, progress persists normally (the hideout
+            unlock after level 1 still works across reloads).
    release: Never auto-wipe. Normal save data is kept across versions.
    ===================================================================== */
 const BUILD_CHANNEL = 'test';
+const BUILD_ID = 'BirdBox3D v4.16.2 (2026-12-01) #2026-12-01T16:36:00-07:00';
+
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.16.1 (2026-12-01)';
+const VERSION = 'BirdBox3D v4.16.2 (2026-12-01)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -2940,32 +2946,78 @@ const Voice = {
 /* =====================================================================
    9c. SAVE DATA (localStorage) — points, upgrades, best scores
    ===================================================================== */
+function isGameStorageKey(k) {
+  if (!k) return false;
+  if (typeof CFG !== 'undefined' && k === CFG.SAVE_KEY) return true;
+  const s = String(k), low = s.toLowerCase();
+  return low.indexOf('birdbox') === 0 || low.indexOf('bird-box') === 0 || low.indexOf('birdbox3d') !== -1;
+}
+function wipeStore(store) {
+  if (!store) return;
+  const drop = [];
+  for (let i = 0; i < store.length; i++) { const k = store.key(i); if (isGameStorageKey(k)) drop.push(k); }
+  // known keys, even if a prefix check ever misses
+  for (const k of [typeof CFG !== 'undefined' ? CFG.SAVE_KEY : null, 'birdbox3d.save.v1']) if (k && drop.indexOf(k) < 0) drop.push(k);
+  drop.forEach(k => { try { store.removeItem(k); } catch (e) {} });
+}
 function wipeGameSaves() {
+  try { wipeStore(localStorage); } catch (e) { /* private mode */ }
+  try { wipeStore(sessionStorage); } catch (e) {}
   try {
-    const drop = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && (k === CFG.SAVE_KEY || k.indexOf('birdbox') === 0 || k.indexOf('bird-box') === 0)) drop.push(k);
+    if (typeof indexedDB !== 'undefined' && indexedDB.databases) {
+      indexedDB.databases().then(list => {
+        (list || []).forEach(d => { if (d && isGameStorageKey(d.name)) indexedDB.deleteDatabase(d.name); });
+      }).catch(() => {});
     }
-    drop.forEach(k => localStorage.removeItem(k));
-  } catch (e) { /* private mode */ }
+  } catch (e) {}
 }
-function freshSave(ver) {
-  return { points: 0, upgrades: {}, best: {}, completed: {}, buildVersion: ver };
+function freshSave() {
+  const id = (typeof BUILD_ID !== 'undefined' ? BUILD_ID : (typeof VERSION !== 'undefined' ? VERSION : ''));
+  return { points: 0, upgrades: {}, best: {}, completed: {}, buildId: id, buildVersion: (typeof VERSION !== 'undefined' ? VERSION : id) };
 }
+/** Peek the id already on disk. Do not stamp a new id first — a missing field must count as "different". */
+function peekStoredBuildId() {
+  try {
+    const raw = localStorage.getItem(typeof CFG !== 'undefined' ? CFG.SAVE_KEY : 'birdbox3d.save.v1');
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') return null;
+    return d.buildId || d.buildVersion || null;
+  } catch (e) { return null; }
+}
+function applyTestSlate() {
+  if (typeof BUILD_CHANNEL === 'undefined' || BUILD_CHANNEL !== 'test') return;
+  const want = typeof BUILD_ID !== 'undefined' ? BUILD_ID : VERSION;
+  if (peekStoredBuildId() === want) return;
+  wipeGameSaves();
+  try { localStorage.setItem(CFG.SAVE_KEY, JSON.stringify(freshSave())); } catch (e) {}
+}
+// Test builds: wipe-or-keep BEFORE Save is filled from storage, and before any
+// later code can read or re-save stale in-memory progress.
+if (typeof DEBUG !== 'undefined' && DEBUG.resetSave) wipeGameSaves();
+applyTestSlate();
 const Save = {
-  data: freshSave(typeof VERSION !== 'undefined' ? VERSION : ''),
+  data: freshSave(),
   load() {
-    try { if (DEBUG.resetSave) wipeGameSaves(); const raw = localStorage.getItem(CFG.SAVE_KEY); if (raw) Object.assign(this.data, JSON.parse(raw)); } catch (e) { /* private mode / blocked storage: keep in memory */ }
+    if (typeof DEBUG !== 'undefined' && DEBUG.resetSave) { wipeGameSaves(); applyTestSlate(); }
+    try {
+      const raw = localStorage.getItem(CFG.SAVE_KEY);
+      this.data = raw ? Object.assign(freshSave(), JSON.parse(raw)) : freshSave();
+    } catch (e) { this.data = freshSave(); }
     this.data.upgrades = this.data.upgrades || {}; this.data.best = this.data.best || {}; this.data.completed = this.data.completed || {};
     if (typeof BUILD_CHANNEL !== 'undefined' && BUILD_CHANNEL === 'test') {
-      if (this.data.buildVersion !== VERSION) { wipeGameSaves(); this.data = freshSave(VERSION); }
-    } else {
-      this.data.buildVersion = this.data.buildVersion || VERSION;
+      this.data.buildId = BUILD_ID; this.data.buildVersion = VERSION;
+      try { localStorage.setItem(CFG.SAVE_KEY, JSON.stringify(this.data)); } catch (e) {}
     }
   },
-  save() { try { this.data.buildVersion = VERSION; localStorage.setItem(CFG.SAVE_KEY, JSON.stringify(this.data)); return true; } catch (e) { return false; } },
+  save() {
+    try {
+      if (typeof BUILD_CHANNEL !== 'undefined' && BUILD_CHANNEL === 'test') { this.data.buildId = BUILD_ID; this.data.buildVersion = VERSION; }
+      localStorage.setItem(CFG.SAVE_KEY, JSON.stringify(this.data)); return true;
+    } catch (e) { return false; }
+  },
   lvl(id) { return this.data.upgrades[id] || 0; },
+  resetAll() { wipeGameSaves(); this.data = freshSave(); this.save(); },
 };
 Save.load();
 function computeStats() {
@@ -3278,6 +3330,15 @@ btn('openShop', () => setState('shop'));
 btn('lvBack', () => setState('title'));
 btn('shopBack', () => setState('levels'));
 btn('pauseQuit', () => { Audio.sirenOff(); Audio.alarmBedOff(); clearMachineStuff(); setState('levels'); });
+  let resetArmed = 0;
+  function armReset(btnId, hintId) {
+    const b = $(btnId), h = hintId && $(hintId);
+    if (resetArmed !== btnId) { resetArmed = btnId; if (b) b.textContent = 'CONFIRM RESET'; if (h) h.style.display = 'block'; setTimeout(() => { if (resetArmed === btnId) { resetArmed = 0; if (b) b.textContent = 'RESET SAVE'; if (h) h.style.display = 'none'; } }, 4000); return; }
+    Save.resetAll();
+    location.reload();
+  }
+  btn('pauseReset', () => armReset('pauseReset', 'pauseResetHint'));
+  btn('lvReset', () => armReset('lvReset', null));
 
 function startLevel() {
   computeStats();
@@ -8070,13 +8131,14 @@ function createHideBase(api) {
     // --- SHOP: counter with Barley clearly behind it
     const tabX = (SHOP.x0 + SHOP.x1) / 2, tabZ = SHOP.z1 - 4.4;
     // counter slab (shallow); front edge faces the shop, back edge leaves a gap for Barley
-    box(7.2, 0.18, 1.35, std(0x7a5a36, { r: 0.75 }), tabX, 1.18, tabZ, g);
-    box(7.2, 0.9, 0.18, std(0x5a3e28, { r: 0.8 }), tabX, 0.55, tabZ - 0.58, g);   // front apron
-    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX - 3.2, 0.57, tabZ - 0.5, g);
-    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX + 3.2, 0.57, tabZ - 0.5, g);
-    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX - 3.2, 0.57, tabZ + 0.5, g);
-    box(0.18, 1.15, 0.18, std(0x5a3a22), tabX + 3.2, 0.57, tabZ + 0.5, g);
-    const ss = sign('SHOP  ·  FEATHERS', 4.6, 0.7, WEATHER); ss.position.set(tabX, 4.6, SHOP.z1 - 0.35); ss.rotation.y = Math.PI; g.add(ss);
+    // Lower counter so Barley's chest, wings and head read clearly above the slab.
+    box(7.2, 0.16, 1.35, std(0x7a5a36, { r: 0.75 }), tabX, 0.78, tabZ, g);
+    box(7.2, 0.7, 0.16, std(0x5a3e28, { r: 0.8 }), tabX, 0.39, tabZ - 0.58, g);   // front apron
+    box(0.16, 0.78, 0.16, std(0x5a3a22), tabX - 3.2, 0.39, tabZ - 0.5, g);
+    box(0.16, 0.78, 0.16, std(0x5a3a22), tabX + 3.2, 0.39, tabZ - 0.5, g);
+    box(0.16, 0.78, 0.16, std(0x5a3a22), tabX - 3.2, 0.39, tabZ + 0.5, g);
+    box(0.16, 0.78, 0.16, std(0x5a3a22), tabX + 3.2, 0.39, tabZ + 0.5, g);
+    const ss = sign('SHOP  ·  FEATHERS', 4.6, 0.7, WEATHER); ss.position.set(tabX, 4.55, SHOP.z1 - 0.35); ss.rotation.y = Math.PI; g.add(ss);
     const stands = [];
     ITEMS.forEach((it, i) => {
       const x = SHOP.x0 + 3.2 + (i % 5) * 3.8, z = SHOP.z0 + 3.4;
@@ -8088,11 +8150,15 @@ function createHideBase(api) {
       pl.position.set(x, 1.85, z + 0.1); g.add(pl);
       stands.push({ it, x, z, tok, pl });
     });
-    const sl = new THREE.PointLight(0xffe0a8, 24, 24, 1.5); sl.position.set(tabX, 4.2, tabZ - 1.2); g.add(sl);
+    const sl = new THREE.PointLight(0xffe0a8, 22, 24, 1.5); sl.position.set(tabX, SHOP.h - 0.45, tabZ - 1.4); g.add(sl);
     const slf = new THREE.PointLight(0xfff0d0, 18, 20, 1.6); slf.position.set(tabX, 3.8, SHOP.z0 + 4.5); g.add(slf);
-    const slc = new THREE.PointLight(0xffe8c8, 16, 18, 1.6); slc.position.set(tabX, 4.6, (SHOP.z0 + SHOP.z1) / 2); g.add(slc);
+    const slc = new THREE.PointLight(0xffe8c8, 16, 18, 1.6); slc.position.set(tabX, SHOP.h - 0.5, (SHOP.z0 + SHOP.z1) / 2); g.add(slc);
     const sle = new THREE.PointLight(0xffe6c0, 12, 14, 1.7); sle.position.set(tabX, 3.6, SHOP.z0 + 1.4); g.add(sle);
-    const sbulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), basic(0xffe0a0)); sbulb.position.copy(sl.position); g.add(sbulb);
+    // Ceiling fixtures sit under the roof, well above the SHOP sign on the back wall
+    // (the previous mid-air bulb sat on the camera-to-sign line and covered the sign).
+    const sbulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), basic(0xffe0a0));
+    sbulb.position.set(tabX, SHOP.h - 0.28, (SHOP.z0 + SHOP.z1) / 2); g.add(sbulb);
+    const splate = box(0.7, 0.05, 0.7, std(0x4a4640, { r: 0.6, m: 0.4 }), tabX, SHOP.h - 0.16, (SHOP.z0 + SHOP.z1) / 2, g);
 
     // --- SCANNER pad in the main hall
     const sg = new THREE.Group(); sg.position.set(SCAN.x, 0, SCAN.z); g.add(sg);
@@ -9046,7 +9112,7 @@ function createHideBase(api) {
     if (o.phase === 'shopcut' && B) {
       const bx = B.tabX, bz = B.deal.z;
       _a.set(clamp((o.x + bx) * 0.5, SHOP.x0 + 2.6, SHOP.x1 - 2.6), 3.9, SHOP.z0 + 1.3);
-      _b.set(o.x * 0.3 + bx * 0.7, 1.5, o.z * 0.25 + bz * 0.75);
+      _b.set(o.x * 0.3 + bx * 0.7, 1.8, o.z * 0.25 + bz * 0.75);
       o.yaw = Math.atan2(-(bx - o.x), -(bz - o.z));
       return true;
     }
@@ -9069,7 +9135,7 @@ function createHideBase(api) {
       const camX = clamp(mx, SHOP.x0 + 2.6, SHOP.x1 - 2.6);
       const camZ = clamp(Math.min(o.z - 2.8, SHOP.z0 + 2.0), SHOP.z0 + 0.8, SHOP.z1 - 5);
       _a.set(camX, 3.85, camZ);
-      _b.set((o.x * 0.35 + bx * 0.65), 1.55, (o.z * 0.3 + bz * 0.7));
+      _b.set((o.x * 0.35 + bx * 0.65), 1.85, (o.z * 0.3 + bz * 0.7));
       return true;
     }
     if (z === 'tech' || z === 'hall') {
