@@ -1002,14 +1002,14 @@ fillIcons();
 const BUILD_CHANNEL = 'test';
 const SAVE_MODE = 'persist';
 const SECRET_CODE = 'BIRDTOPIA';
-const BUILD_ID = 'BirdBox3D v4.17.2 (2026-12-01) #2026-12-01T18:00:01-07:00';
+const BUILD_ID = 'BirdBox3D v4.17.3 (2026-12-01) #2026-12-01T18:10:01-07:00';
 
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.17.2 (2026-12-01)';
+const VERSION = 'BirdBox3D v4.17.3 (2026-12-01)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -2334,6 +2334,75 @@ function buildCorridor() {
     if (inGap(sd, s)) continue;
     addScreen(s, sd, 7.5, null);
   }
+}
+
+/** Straight industrial corridor segment — same MAT / dressing as buildCorridor, for an endless recycled loop (sim). */
+function makeCorrRibbon(parent, lxA, lyA, lxB, lyB, z0, z1, mat, uLen, vLen) {
+  const width = Math.hypot(lxB - lxA, lyB - lyA);
+  const pos = [lxA, lyA, z0, lxB, lyB, z0, lxA, lyA, z1, lxB, lyB, z1];
+  const s1 = Math.abs(z0 - z1);
+  const uv = [0, 0, width / uLen, 0, 0, s1 / vLen, width / uLen, s1 / vLen];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex([0, 1, 2, 1, 3, 2]);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat);
+  parent.add(m);
+  return m;
+}
+function addStraightScreen(parent, z, side, ly) {
+  const hw = W / 2;
+  const holder = new THREE.Group();
+  holder.position.set(side * (hw - 0.06), ly, z);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8), MAT.screenIdle);
+  m.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+  holder.add(m);
+  const frameM = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.1, 3.9), MAT.darkSteel);
+  frameM.position.x = side * 0.07; holder.add(frameM);
+  // subtle hologram accent only — a thin cyan edge, not a washed-out holoify on the room
+  const holo = new THREE.Mesh(new THREE.BoxGeometry(0.02, 2.16, 3.96), new THREE.MeshBasicMaterial({ color: 0x5ad0ff, transparent: true, opacity: 0.16, depthWrite: false }));
+  holo.position.x = side * 0.14; holder.add(holo);
+  parent.add(holder);
+}
+function addStraightVent(parent, z, side, ly) {
+  const hw = W / 2;
+  const g = new THREE.Group();
+  g.position.set(side * hw, ly, z);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.1, 3.1), MAT.darkSteel); g.add(frame);
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.6, 2.6), MAT.black); inner.position.x = side * 0.01; g.add(inner);
+  const grate = new THREE.Group(); grate.position.x = side * 0.15; g.add(grate);
+  for (let i = -2; i <= 2; i++) { const slat = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 2.6), MAT.steel); slat.position.y = i * 0.5; grate.add(slat); }
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.08, 4, 4), MAT.steel); rim.rotation.set(0, Math.PI / 2, Math.PI / 4); grate.add(rim);
+  parent.add(g);
+}
+function buildStraightCorridorSeg(span, parent) {
+  const hw = W / 2, z0 = span / 2, z1 = -span / 2;
+  const g = new THREE.Group();
+  makeCorrRibbon(g, -hw, 0, hw, 0, z0, z1, MAT.floor, 4, 4);
+  makeCorrRibbon(g, hw, H, -hw, H, z0, z1, MAT.ceil, 4, 4);
+  makeCorrRibbon(g, -hw, H, -hw, 0, z0, z1, MAT.wall, 12, 12);   // inward +X
+  makeCorrRibbon(g, hw, 0, hw, H, z0, z1, MAT.wall, 12, 12);     // inward -X
+  makeCorrRibbon(g, -hw + 0.02, 0.02, -hw + 0.9, 0.02, z0, z1, MAT.hazard, 0.9, 3.6);
+  makeCorrRibbon(g, hw - 0.9, 0.02, hw - 0.02, 0.02, z0, z1, MAT.hazard, 0.9, 3.6);
+  for (const sd of [-1, 1]) {
+    makeCorrRibbon(g, sd * (hw - 0.03), 2.0, sd * (hw - 0.03), 2.18, z0, z1, MAT.lightCyan, 4, 4);
+    makeCorrRibbon(g, sd * (hw - 0.03), H - 1.2, sd * (hw - 0.03), H - 1.1, z0, z1, MAT.lightWhite, 4, 4);
+  }
+  for (let s = 8; s < span; s += 16) {
+    const z = z0 - s;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(W, 0.35, 0.6), MAT.rib); top.position.set(0, H - 0.17, z); g.add(top);
+    for (const sd of [-1, 1]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.35, H, 0.6), MAT.rib);
+      side.position.set(sd * (W / 2 - 0.17), H / 2, z); g.add(side);
+    }
+  }
+  addStraightScreen(g, span * 0.08, 1, 7.5);
+  addStraightScreen(g, -span * 0.22, -1, 7.5);
+  addStraightVent(g, span * 0.28, -1, 4.6);
+  addStraightVent(g, -span * 0.35, 1, 4.6);
+  if (parent) parent.add(g);
+  return g;
 }
 
 // ---- Decorations that react to the lockdown: wall screens + red alarm beacons
@@ -9429,6 +9498,7 @@ const SimLevel = (() => {
     ch.userData.seed = seed; ch.userData.mode = mode;
   }
   function resetChunks(mode) {
+    if (!S.chunks || !S.chunks.length) return;
     const span = S.chunkSpan;
     S.chunks.forEach((ch, i) => {
       layoutChunk(ch, 100 + i * 13, mode);
@@ -9438,23 +9508,17 @@ const SimLevel = (() => {
       } else {
         ch.position.set(0, 0, -i * span);
       }
-      ch.visible = true;
+      ch.visible = false;
     });
   }
   function updateChunks(dt) {
     if (S.mode === 'arena') return;
-    const span = S.chunkSpan, n = S.chunks.length, length = n * span;
-    const pz = S.pz;
-    S.chunks.forEach(ch => {
-      // recycle behind the bird so the world streams forward
-      while (ch.position.z - pz > span * 1.2) ch.position.z -= length;
-      while (pz - ch.position.z > length - span * 0.4) {
-        ch.position.z -= length;
-        layoutChunk(ch, ((ch.userData.seed || 0) + 29) | 0, S.mode);
-      }
-    });
+    if (S.chunks && S.chunks.length) {
+      S.chunks.forEach(ch => { ch.visible = false; });   // Sky.kit rocks/towers must not poke through the tunnel
+    }
     if (S.corrSegs && S.corrSegs.length) {
-      const cspan = 48, clen = S.corrSegs.length * cspan;
+      const cspan = S.corrSpan || 48, clen = S.corrSegs.length * cspan;
+      const pz = S.pz;
       S.corrSegs.forEach(sg => {
         while (sg.position.z - pz > cspan * 1.1) sg.position.z -= clen;
         while (pz - sg.position.z > clen - cspan * 0.4) sg.position.z -= clen;
@@ -9465,41 +9529,31 @@ const SimLevel = (() => {
   function build(parent) {
     if (S.g) return S.g;
     const g = new THREE.Group(); g.visible = false; g.position.set(0, ORIGIN_Y, 0); parent.add(g); S.g = g;
-    // Same lights as level 1 (p3-scene). Fog/background applied in start() from CFG.
-    g.add(new THREE.AmbientLight(0xffffff, 0.28));
+    // Hideout lives in its own Scene (p6i `sc`), so level-1 scene lights do not reach the sim.
+    // Add the same triad as p3-scene: hemi, key, warm player point light.
     g.add(new THREE.HemisphereLight(0xffffff, 0x8d96a0, 2.1));
     const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(3, 10, 4); g.add(key);
+    S.pLight = new THREE.PointLight(0xfff0d0, 8, 14, 1.6); g.add(S.pLight);
     const fogCol = (typeof CFG !== 'undefined' && CFG.FOG_COLOR) ? CFG.FOG_COLOR : 0xd3d9df;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(260, 20, 14), new THREE.MeshBasicMaterial({ color: fogCol, side: THREE.BackSide, fog: false, depthWrite: false }));
-    g.add(dome); S.dome = dome;
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x6a6e76, roughness: 0.82, metalness: 0.22 });
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x7a7e86, roughness: 0.88, metalness: 0.12 });
-    const accent = new THREE.MeshStandardMaterial({ color: 0x8aa0b0, roughness: 0.45, metalness: 0.35, emissive: 0x16344c, emissiveIntensity: 0.18 });
     const hw = (typeof CFG !== 'undefined' && CFG.CORRIDOR_W) ? CFG.CORRIDOR_W / 2 : 8;
-    const hh = (typeof CFG !== 'undefined' && CFG.CORRIDOR_H) ? CFG.CORRIDOR_H : 12;
     const span = 48;
+    S.corrSpan = span;
     S.corrSegs = [];
     for (let i = 0; i < 8; i++) {
-      const sg = new THREE.Group();
-      const fl = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 0.16, span), floorMat); fl.position.set(0, -0.08, 0); sg.add(fl);
-      const cl = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 0.16, span), wallMat); cl.position.set(0, hh, 0); sg.add(cl);
-      for (const sx of [-1, 1]) {
-        const w = new THREE.Mesh(new THREE.BoxGeometry(0.4, hh, span), wallMat); w.position.set(sx * (hw + 0.2), hh / 2, 0); sg.add(w);
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, span), accent); trim.position.set(sx * hw, 0.12, 0); sg.add(trim);
-      }
+      const sg = buildStraightCorridorSeg(span, g);
       sg.position.z = -i * span;
-      g.add(sg); S.corrSegs.push(sg);
+      S.corrSegs.push(sg);
     }
     S.floor = g;
-    // speed lines — recycle in tick so the corridor streams
+    // subtle speed lines inside the tunnel (recycle in tick)
     S.lines = [];
-    const lineM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28 });
-    for (let i = 0; i < 18; i++) {
-      const ln = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 2.8 + (i % 3)), lineM);
-      ln.position.set((i % 2 ? -1 : 1) * (hw - 0.7 - (i % 4) * 0.35), 1.2 + (i % 5) * 1.5, -i * 6);
+    const lineM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16 });
+    for (let i = 0; i < 14; i++) {
+      const ln = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 2.4 + (i % 3) * 0.4), lineM);
+      ln.position.set((i % 2 ? -1 : 1) * (hw - 1.1 - (i % 4) * 0.25), 1.4 + (i % 5) * 1.4, -i * 6);
       g.add(ln); S.lines.push(ln);
     }
-    buildChunks();
+    // Sky.kit chunks are not placed in the tunnel (they poked through the walls/ceiling).
     // lock-on reticle: a thin ring, never a giant translucent sphere
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 8, 28), new THREE.MeshBasicMaterial({ color: 0xffe080, transparent: true, opacity: 0.9, depthWrite: false }));
     ring.visible = false; ring.frustumCulled = false; g.add(ring); S.lockRing = ring;
@@ -9547,7 +9601,7 @@ const SimLevel = (() => {
     S.g.add(g);
     const ws = waveScale();
     const c = {
-      g, typ: typ.id, body: mesh.body, rotors: mesh.rotors, kind: kind || 'orbit',
+      g, typ: typ.id, body: mesh.body, rotors: mesh.rotors, light: mesh.light, kind: kind || 'orbit',
       hp: Math.max(1, Math.round(typ.hp * (0.85 + ws * 0.15))),
       dmg: typ.dmg, spd: dfOf(S.diff).spd * typ.spd * (0.85 + ws * 0.15),
       fire: rand(0.5, 1.5) / typ.fire, flash: 0, rad: 0.9 * typ.scale,
@@ -9560,6 +9614,8 @@ const SimLevel = (() => {
     } else {
       const a = c.a; c.x = Math.sin(a) * c.r; c.y = 3 + rand(0, 6); c.z = Math.cos(a) * c.r;
     }
+    c.x = clamp(c.x, -W / 2 + 1.3, W / 2 - 1.3);
+    c.y = clamp(c.y, 1.4, H - 1);
     g.position.set(c.x, c.y, c.z);
     S.crows.push(c);
     return c;
@@ -9610,6 +9666,17 @@ const SimLevel = (() => {
     S.g.visible = true;
     if (o.hideGroup) o.hideGroup.children.forEach(ch => { if (ch !== S.g && ch !== (o.me)) ch.visible = false; });
     if (o.me) o.me.visible = false;
+    // Same global lights as level 1 (p3-scene). playerLight follows the bird in tick.
+    if (typeof hemi !== 'undefined' && typeof dirLight !== 'undefined' && typeof playerLight !== 'undefined') {
+      S.savedLights = {
+        hemiC: hemi.color.getHex(), hemiI: hemi.intensity, hemiG: hemi.groundColor.getHex(),
+        dirC: dirLight.color.getHex(), dirI: dirLight.intensity,
+        plI: playerLight.intensity, plD: playerLight.distance, plP: playerLight.position.clone(),
+      };
+      hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0x8d96a0); hemi.intensity = 2.1;
+      dirLight.color.setHex(0xffffff); dirLight.intensity = 1.0; dirLight.position.set(3, 10, 4);
+      playerLight.intensity = 8; playerLight.distance = 14;
+    }
     const sc = o.sc;
     if (sc) {
       const col = (typeof CFG !== 'undefined' && CFG.FOG_COLOR) ? CFG.FOG_COLOR : 0xd3d9df;
@@ -9633,6 +9700,13 @@ const SimLevel = (() => {
     restoreP();
     S.g.visible = false;
     S.on = false; G.simRun = false;
+    if (S.savedLights && typeof hemi !== 'undefined') {
+      const L = S.savedLights;
+      hemi.color.setHex(L.hemiC); hemi.groundColor.setHex(L.hemiG); hemi.intensity = L.hemiI;
+      dirLight.color.setHex(L.dirC); dirLight.intensity = L.dirI;
+      playerLight.intensity = L.plI; playerLight.distance = L.plD; playerLight.position.copy(L.plP);
+      S.savedLights = null;
+    }
     if (S.savedFar) { camera.far = S.savedFar; camera.updateProjectionMatrix(); S.savedFar = 0; }
     syncHudButtons();
     const fire = $('tpFire'); if (fire) fire.classList.remove('on');
@@ -9837,12 +9911,23 @@ const SimLevel = (() => {
       S.px = clamp(S.px, -22, 22); S.pz = clamp(S.pz, -22, 22);
     } else {
       S.px += S.vx * dt; S.py += S.vy * dt; S.pz -= fwd * dt;
-      S.px = clamp(S.px, -9.5, 9.5);
     }
-    const hs = CFG.BIRD_HALF || 0.55;
-    if (S.py < hs) { S.py = hs; S.vy = Math.max(S.vy, 0); }
-    if (S.py > 16) { S.py = 16; S.vy = Math.min(S.vy, 0); }
+    applyCorridorBounds();
     P.x = S.px; P.y = S.py; P.s += fwd * dt; P.vx = S.vx; P.vy = S.vy;
+  }
+
+  // Same wall / floor / ceiling clamp+bounce as corridorMove in level 1.
+  function applyCorridorBounds() {
+    if (S.mode === 'arena') {
+      const hs = CFG.BIRD_HALF || 0.45;
+      if (S.py < hs) { S.py = hs; S.vy = Math.max(S.vy, 0); }
+      return;
+    }
+    const hs = CFG.BIRD_HALF || 0.45;
+    const minX = -W / 2 + hs + 0.1, maxX = W / 2 - hs - 0.1;
+    if (S.px < minX || S.px > maxX) { S.px = clamp(S.px, minX, maxX); S.vx = 0; }
+    if (S.py < hs) { S.py = hs; S.vy = Math.max(S.vy, 0); }
+    if (S.py > H - hs) { S.py = H - hs; S.vy = Math.min(S.vy, 0); }
   }
 
   function flapFlight(dt) {
@@ -9854,12 +9939,11 @@ const SimLevel = (() => {
       // keep a gentle auto-forward so Scroll / Boss still feel like a drill
       S.pz -= (ST.speed * 0.45) * dt;
       P.fz = S.pz;
-      S.px = clamp(S.px, -12, 12);
     } else {
       S.px = clamp(S.px, -24, 24); S.pz = clamp(S.pz, -24, 24);
     }
-    if (S.py < 0.8) { S.py = 0.8; P.fy = S.py; P.vy = Math.max(P.vy, 0); }
-    if (S.py > 18) { S.py = 18; P.fy = S.py; P.vy = Math.min(P.vy, 0); }
+    applyCorridorBounds();
+    P.fy = S.py; P.fx = S.px; P.vy = S.vy;
     P.x = S.px; P.y = S.py;
   }
 
@@ -10075,6 +10159,7 @@ const SimLevel = (() => {
     if (S.craft === 'flap') flapFlight(dt);
     else birdFlight(dt);
     poseBird(dt);
+    if (S.pLight) S.pLight.position.set(S.px, S.py + 1.5, S.pz + 1);
     updateChunks(dt);
     const lock = autoLock();
     // headbutt / ram (level 1 buffer) — never uses FIRE
@@ -10105,9 +10190,13 @@ const SimLevel = (() => {
         c.x += (tx - c.x) * 0.9 * c.spd * dt * stun;
         c.y += (ty - c.y) * 0.7 * c.spd * dt * stun;
         c.z += ((S.pz - 12) - c.z) * 0.6 * c.spd * dt * stun - 2 * dt;
+        c.x = clamp(c.x, -W / 2 + 1.3, W / 2 - 1.3);
+        c.y = clamp(c.y, 1.4, H - 1);
       }
       c.g.position.set(c.x, c.y, c.z);
       facePlayer(c.g);
+      if (c.rotors) c.rotors.forEach((r, i) => r.rotation.y += dt * (30 + i));
+      if (c.light) c.light.visible = Math.sin((S.t + (c.a || 0)) * 12) > 0;
       if (c.body && c.body.material && c.body.material.emissive) c.body.material.emissive.setHex(c.flash > 0 ? 0xffe0a0 : 0x000000);
       if (c.fire <= 0) { c.fire = rand(1.1, 2.2) / typOf(c.typ).fire; crowShoot(c, 16 * dfOf(S.diff).spd); }
       const d = Math.hypot(c.x - S.px, c.y - S.py, c.z - S.pz);
@@ -10120,8 +10209,8 @@ const SimLevel = (() => {
     }
     if (S.boss) {
       const b = S.boss; b.t += dt; b.fire -= dt; b.flash = Math.max(0, (b.flash || 0) - dt);
-      b.x = Math.sin(b.t * 0.7) * 7;
-      b.y = 6.2 + Math.sin(b.t * 0.9) * 1.4;
+      b.x = clamp(Math.sin(b.t * 0.7) * 7, -W / 2 + 1.3, W / 2 - 1.3);
+      b.y = clamp(6.2 + Math.sin(b.t * 0.9) * 1.4, 1.4, H - 1);
       b.z = S.pz - 18 + Math.sin(b.t * 0.4) * 1.2;
       b.g.position.set(b.x, b.y, b.z);
       facePlayer(b.g);
@@ -10185,9 +10274,15 @@ const SimLevel = (() => {
       a.set(gx + S.px - fx * 8.5, gy + S.py + 2.6, gz + S.pz - fz * 8.5);
       b.set(gx + S.px + fx * 14, gy + S.py + 0.4, gz + S.pz + fz * 14);
     } else {
-      a.set(gx + S.px - S.bank * 0.4, gy + S.py + 2.6, gz + S.pz + 8.5);
-      b.set(gx + S.px * 0.65, gy + lerp(S.py, 6, 0.25), gz + S.pz - 14);
+      // Level 1 corridor chase: cam y clamped inside [0.5, H-0.5] so it never leaves the tunnel;
+      // look point matches camOff (behind 8.5, up 2.6, look 14; look xz lerp).
+      const camX = clamp(S.px - S.bank * 0.4, -W / 2 + 0.6, W / 2 - 0.6);
+      // Stay under the ceiling so the camera never peeks into the void (H-0.5 can clip the roof at max altitude).
+      const camY = clamp(S.py + 2.6, 0.5, H - 1.4);
+      a.set(gx + camX, gy + camY, gz + S.pz + 8.5);
+      b.set(gx + lerp(S.px, 0, 0.35), gy + lerp(S.py, H / 2, 0.25), gz + S.pz - 14);
     }
+    if (S.camHold) { a.copy(S.camHold.a); b.copy(S.camHold.b); }
     return true;
   }
 
