@@ -717,6 +717,23 @@
   body:not(.mobile) #bottomBar .ultG:has(.bar){max-width:16cqw}
   body.mobile #bottomBar .ultG .bar{width:12cqw;min-width:40px}
   body.mobile #cmpTop{top:58px}
+
+  /* v4.18 sim session transition + overlay */
+  #simFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:22;transition:opacity .7s linear}
+  #simGrid{position:absolute;inset:0;pointer-events:none;z-index:6;display:none;
+    background-image:linear-gradient(rgba(90,190,230,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(90,190,230,.055) 1px,transparent 1px);
+    background-size:56px 56px;mix-blend-mode:screen}
+  body.simOn #simGrid{display:block}
+  #simBanner{position:absolute;left:50%;top:18%;transform:translateX(-50%);display:none;z-index:10;pointer-events:none}
+  #simBanner.on{display:block}
+  #simBanner span{display:inline-block;padding:8px 16px;border:1px solid rgba(180,220,240,.35);background:rgba(8,16,24,.55);color:#d4eef8;
+    font:800 11px/1 "Inter",sans-serif;letter-spacing:.16em;border-radius:999px;box-shadow:0 0 24px rgba(80,180,220,.2)}
+  #simPick .box{max-width:420px}
+  #simPick .row.modes{margin:0 0 8px;gap:6px}
+  #simPick button.mode{border-radius:10px;padding:8px 10px;letter-spacing:.08em}
+  #simPick button.mode.on{background:#e8f1fb;border-color:#8eb6e0;color:#2a4a6a}
+  body.simOn #hudLives,body.simOn .lifeRow,body.simOn #lives{opacity:.35}
+  body.simTransOn #touch,#simTransOn .touch{pointer-events:none}
 </style>
 </head>
 <body>
@@ -1002,14 +1019,14 @@ fillIcons();
 const BUILD_CHANNEL = 'test';
 const SAVE_MODE = 'none';
 const SECRET_CODE = 'BIRDTOPIA';
-const BUILD_ID = 'BirdBox3D v4.17.3 (2026-12-01) #2026-12-01T18:10:01-07:00';
+const BUILD_ID = 'BirdBox3D v4.18 (2026-12-01) #2026-12-01T18:25:08-07:00';
 
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.17.3 (2026-12-01)';
+const VERSION = 'BirdBox3D v4.18 (2026-12-01)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -3313,14 +3330,18 @@ function setState(next) {
     case 'playing':
       showScreen(null); Intro.show(false); $('skipHint').style.display = 'none';
       if (prev === 'paused') break;
+      if (G.simRun && typeof SimSession !== 'undefined' && SimSession.bootPlay) { SimSession.bootPlay(prev); break; }
       if (prev !== 'cutscene') startLevel();
       beginPlay();
       if (DEBUG.zone > 0 && typeof CodeMode !== 'undefined') { const n = DEBUG.zone; DEBUG.zone = 0; for (let i = 0; i < n; i++) CodeMode.skip(); }
       else if (prev !== 'dead' && G.mode !== 'mobile' && !DEBUG.autoplay) KeyGuide.show();   // computer mode: short key guide at the start of the level
       break;
-    case 'paused': showScreen('pauseScreen'); $('pauseHelp').innerHTML = controlsHelp(); break;
+    case 'paused':
+      if (G.simRun && typeof SimSession !== 'undefined') { showScreen(null); SimSession.setPaused(true); break; }
+      showScreen('pauseScreen'); $('pauseHelp').innerHTML = controlsHelp(); break;
     case 'dead': showScreen('deadScreen'); Audio.setMachine(false); Audio.sirenOff(); Audio.alarmBedOff(); Audio.playMusic(null, 1.5); break;
     case 'complete':
+      if (G.simRun && typeof SimSession !== 'undefined') { if (SimSession.onBossWin) SimSession.onBossWin(); break; }
       showScreen('completeScreen'); HUD.reset(); $('hbPrompt').classList.remove('on');
       endMachine(true); Audio.sirenOff(); Audio.alarmBedOff(); Audio.playMusic(null, 0.8); Audio.play('victory');
       Tally.start(); break;
@@ -3473,7 +3494,7 @@ function onKey(code) {
       if (G.mode === 'mobile' ? code === 'BtnUlt2' : is('ult2')) input.ult2 = true;   // (on mobile E is the HEADBUTT touch code)
       if (is('pause')) setState('paused');
       break;
-    case 'paused': if (is('pause') || code === 'Enter' || code === 'NumpadEnter') setState('playing'); break;
+    case 'paused': if (is('pause') || code === 'Enter' || code === 'NumpadEnter') { if (G.simRun && typeof SimSession !== 'undefined') SimSession.setPaused(false); setState('playing'); } break;
     case 'dead': if (is('retry') || is('confirm') || code === 'BtnStart') setState('playing'); else if (is('levelSelect')) setState('levels'); break;
     case 'complete':
       if (!Tally.done) { Tally.finish(); break; }
@@ -3512,7 +3533,7 @@ btn('titleLevels', () => setState('levels'));
 btn('openShop', () => setState('shop'));
 btn('lvBack', () => setState('title'));
 btn('shopBack', () => setState('levels'));
-btn('pauseQuit', () => { Audio.sirenOff(); Audio.alarmBedOff(); clearMachineStuff(); setState('levels'); });
+btn('pauseQuit', () => { if (G.simRun && typeof SimSession !== 'undefined') { SimSession.leave('leave'); return; } Audio.sirenOff(); Audio.alarmBedOff(); clearMachineStuff(); setState('levels'); });
   let resetArmed = 0;
   function armReset(btnId, hintId) {
     const b = $(btnId), h = hintId && $(hintId);
@@ -3639,7 +3660,7 @@ function damage(amount, sound = 'hurt', setInvuln = true, color = 0xff3050) {
   HUD.hurtFlash(); Audio.play(sound); if (amount > 0) Audio.play('birdSquawk');
   if (P.health <= 0 && !P.dead) {
     P.dead = true; bird.group.visible = false;
-    P.lives = Math.max(0, P.lives - 1); endMachine(true);
+    if (!G.simRun) P.lives = Math.max(0, P.lives - 1); endMachine(true);
     burst(birdW(), 0xffc928, 120, 12, 1.2); Audio.play('death');
   }
 }
@@ -3667,7 +3688,7 @@ function crowSwarm() {
   const keep = DEBUG.god; DEBUG.god = false;
   P.health = Math.min(P.health, 0.0001); damage(1, 'death', false, 0x222222);
   DEBUG.god = keep;
-  if (!P.dead) { P.dead = true; P.lives = Math.max(0, P.lives - 1); }
+  if (!P.dead) { P.dead = true; if (!G.simRun) P.lives = Math.max(0, P.lives - 1); }
   G.dyingT = -1.4;   // longer death beat for the swarm animation
 }
 function updateSwarm(dt) {
@@ -3722,10 +3743,12 @@ function zoneTrack() {
 }
 function step(dt) {
   G.time += dt;
+  if (typeof SimSession !== 'undefined' && SimSession.step) SimSession.step(dt);
+  if (G.simRun && typeof SimSession !== 'undefined' && SimSession.get && SimSession.get().paused) return;
   G.alarm = Math.max(G.alarmBase, G.alarm - dt * 0.6);
   if (P.dead) {
     G.dyingT += dt; updateCrowsAndShots(dt); updateDebris(dt); updateSwarm(dt);
-    if (G.dyingT > 1.3) { if (P.lives > 0) respawn(); else setState('dead'); }
+    if (G.dyingT > 1.3) { if (G.simRun && typeof SimSession !== 'undefined') { SimSession.down(); return; } if (P.lives > 0) respawn(); else setState('dead'); }
     return;
   }
   if (KeyGuide.on) { KeyGuide.step(dt); return; }   // v4.9 computer-mode key guide: play starts when it closes
@@ -3866,8 +3889,9 @@ function corridorMove(dt) {
   while (G.trigIdx < TUT_TRIGGERS.length && P.s >= TUT_TRIGGERS[G.trigIdx].s) { const tr = TUT_TRIGGERS[G.trigIdx++]; Tut.show(tr.text, tr.kind || 'tut'); }
 
   // --- DIGITAL TRANSPORT reached -> 2D pixel zone; quiet hall end -> open room (free flight)
-  if (G.sec === 'escape' && P.s >= CFG.TELEPORT_S) Transport.enter();
-  if (G.sec === 'quiet' && P.s >= Free.ROOM_S) Hangar.enter();
+  if (G.simRun && G.sec === 'escape' && P.s >= CFG.TELEPORT_S - 80 && typeof SimSession !== 'undefined') SimSession.wrapEndless();
+  else if (G.sec === 'escape' && P.s >= CFG.TELEPORT_S) Transport.enter();
+  if (!(G.simRun) && G.sec === 'quiet' && P.s >= Free.ROOM_S) Hangar.enter();
 }
 
 /** Lose a life: back to the last checkpoint with full health + stamina. */
@@ -4751,6 +4775,7 @@ const Free = (() => {
       Tut.event('room'); HUD.sys('HANGAR 7 · NO SECURITY · FREE FLIGHT ZONE'); Audio.play('ready');
     },
     enterSky() {
+      if (G.simRun) { HUD.sys('SIMULATION — FINAL ZONE LOCKED'); return; }
       G.sec = 'sky'; skyOn(true); clearBullets(); Tut.flush(); $('bossBar').classList.remove('on');
       P.fy = 1.5; P.vy = Math.max(P.vy, 7); P.grace = 1;
       const w = birdW(); burst(w, 0xffffff, 120, 12, 1); $('whiteFlash').style.transition = 'opacity .9s'; $('whiteFlash').style.opacity = 0.85; setTimeout(() => { $('whiteFlash').style.opacity = 0; }, 120);
@@ -4791,7 +4816,7 @@ const Free = (() => {
         P.fx = clamp(P.fx, -RW / 2 + 1, RW / 2 - 1); P.fz = clamp(P.fz, 0.6, RD - 1);
         const top = F.broken && inHole ? RH + 8 : RH - hs - 0.1;
         if (P.fy > top) { P.fy = top; P.vy = Math.min(P.vy, 0); }
-        if (F.broken && inHole && P.fy > RH + 2.5) { api.enterSky(); return; }
+        if (F.broken && inHole && P.fy > RH + 2.5) { if (G.simRun) { P.fy = RH + 2.4; P.vy = Math.min(P.vy, 0); return; } api.enterSky(); return; }
       }
       const floor = 0;
       if (P.fy < floor + hs) {
@@ -4839,6 +4864,7 @@ const Free = (() => {
         let hit = b.life <= 0;
         if (G.sec === 'sky' && !hit) hit = Sky.bulletHit(b.p);
         if (G.sec === 'field' && !hit) hit = Hangar.bulletHit(b.p);
+        if (G.sec === 'room' && !hit && G.simRun && typeof SimSession !== 'undefined' && SimSession.roomBullet) hit = SimSession.roomBullet(b.p);
         if (G.sec === 'room' && !hit) {
           if (b.p.y >= RH - 0.3) {
             hit = true;
@@ -6243,6 +6269,12 @@ const Hangar = (() => {
     if (S.ring.visible && S.ring.scale.x < 1) S.ring.scale.setScalar(Math.min(1, S.ring.scale.x + dt * 0.8));
     if (t > 21.2) startBoss();
   }
+  function prepSim(mode) {
+    if (mode === 'boss') {
+      startBoss();
+      HUD.sys('SIMULATION · BOSS FIGHT — PRACTICE');
+    }
+  }
   function startBoss() {
     E.cine = false; document.body.classList.remove('cine'); S.ring.visible = true; S.ring.scale.setScalar(1);
     if (!E.mounted) { E.mounted = true; if (S.faller) { scene.remove(S.faller.drone); } giveMachine(); }
@@ -6554,7 +6586,7 @@ const Hangar = (() => {
     }
     if (P.fy > RH + 9) {   // hand over to the Sky module (part 5)
       E.cine = false; document.body.classList.remove('cine'); setPhase('done'); P.fx -= GX; P.fy = RH + 6;
-      Free.enterSky();
+      if (G.simRun) { HUD.sys('SIMULATION — FINAL ZONE LOCKED'); } else Free.enterSky();
     }
   }
   function cam(dt) {
@@ -6651,7 +6683,7 @@ const Hangar = (() => {
     E.pt = (E.pt || 0) + dt;
     if (P.machineT <= 0 && !P.dead) giveMachine();
     rocket(dt); clampArena(); if (G.sec !== 'field') return;
-    if (E.phase === 'boss') { ringClamp(dt); stepGeneral(dt); if (E.gen.st === 'down' && (E.koT = (E.koT || 0) + dt) > 2.4) { setPhase('soldiers'); S.ring.visible = false; Tut.show('SOLDIERS ATTACK! Beat them all: {FIRE}, {DASH} through them, or {HB}.', 'swarm', 3.5); } }
+    if (E.phase === 'boss') { ringClamp(dt); stepGeneral(dt); if (E.gen.st === 'down' && (E.koT = (E.koT || 0) + dt) > 2.4) { if (G.simRun) { if (!E.simWin) { E.simWin = true; S.ring.visible = false; if (typeof SimSession !== 'undefined' && SimSession.onBossWin) SimSession.onBossWin(); } } else { setPhase('soldiers'); S.ring.visible = false; Tut.show('SOLDIERS ATTACK! Beat them all: {FIRE}, {DASH} through them, or {HB}.', 'swarm', 3.5); } } }
     else if (E.phase === 'soldiers') { if (E.gen.st === 'ko') stepGeneral(dt); { const alive = S.sold.filter(s => s.st === 'attack').length; E.soldStall = alive && alive <= 2 ? (E.soldStall || 0) + dt : 0;
       // v4.14 fail-safe: with only 1-2 soldiers left and none downed for 45 s, they give up and crash out (the fight can never soft-lock)
       const left = S.sold.filter(s => s.st === 'attack' || s.st === 'watch').length; E.noKill = left && left <= 2 ? (E.noKill || 0) + dt : 0; if (E.noKill > 45) { E.noKill = 0; for (const s of S.sold) if (s.st === 'attack' || s.st === 'watch') { s.st = 'fall'; s.vy = 4; s.vx = s.vx || 0; s.vz = s.vz || 0; G.crowsDowned++; E.kills++; } Audio.play('crowSquawk'); HUD.sys && HUD.sys('THE LAST SOLDIERS RETREAT'); } } if (S.sold.every(s => s.st === 'gone' || s.st === 'fall')) { setPhase('open'); Audio.play('door'); HUD.sys('BLAST DOOR F-1 OPEN — PATH CLEAR'); Tut.show('The way ahead is OPEN — fly through the big door!', 'tip', 3); E.lockAt = 1.2; } }
@@ -6775,7 +6807,7 @@ const Hangar = (() => {
     } else if (what === 'sky') {
       hudOff(); show(false); fogField(false); $('redTint').classList.remove('on'); Audio.sirenOff(); giveMachine();
       const F = Free.F; F.broken = true; F.glass.visible = false; F.beam.visible = true;
-      Object.assign(P, { fx: 0, fy: Free.RH + 6, fz: Free.SKY.z, hd: 0, vy: 6 }); setPhase('done'); Free.enterSky();
+      Object.assign(P, { fx: 0, fy: Free.RH + 6, fz: Free.SKY.z, hd: 0, vy: 6 }); setPhase('done'); if (G.simRun) { HUD.sys('SIMULATION — FINAL ZONE LOCKED'); } else Free.enterSky();
     }
   }
   function zoneIdx() {
@@ -6791,7 +6823,7 @@ const Hangar = (() => {
   }
   // v4.11 LOCK-ON: the General (boss + full power) and attacking / ringside soldiers; not during cinematics
   function lockList() { return E.cine ? [] : ultTargets(1e9).map(t => ({ o: t.o, gen: t.gen, alive: t.alive, w: v => W3(t.o.x, t.o.y + (t.gen ? 1.2 : 0.3), t.o.z, v), threat: t.gen ? 0.75 : t.o.st === 'attack' ? 0.9 : 1.15 })); }
-  return { lockList, ultTargets, killSoldier, hurtGeneral, clearShots, build, enter, reset, step, update, camera: cam, auto, aimTarget, bulletHit, hbTarget, headbutt, respawn, skipTo, zoneIdx, progress, hudOff, cine: () => !!E.cine && (G.sec === 'field' || G.sec === 'breakout'),
+  return { lockList, ultTargets, killSoldier, hurtGeneral, clearShots, build, enter, reset, step, update, camera: cam, auto, aimTarget, bulletHit, hbTarget, headbutt, respawn, skipTo, zoneIdx, progress, hudOff, prepSim, startBoss, show, fogField, giveMachine, cine: () => !!E.cine && (G.sec === 'field' || G.sec === 'breakout'),
     track() { return G.sec === 'run' || G.sec === 'breakout' || (G.sec === 'field' && E.lock) ? 'rush' : 'hangar'; },
     get E() { return E; }, S, OBS, HC, GX, C, RUN_L, LINES };
 })();
@@ -7785,11 +7817,18 @@ const Story = (() => {
     if (!H) buildHide();
     S.fromLevel = !!opts.fromLevel; if (S.fromLevel) seq('hideout');
     S.mode = 'ho'; S.t = 0; S.ho = { phase: 'in', walkIn: S.fromLevel, t: 0, x: EXIT.x, y: S.fromLevel ? 0 : 9.5, z: EXIT.z, vy: 0, yaw: Math.PI / 2, dashT: 0, inRoom: false, near: null, talking: null, exits: 0 };
+    if (opts.resume && Base && Base.B) {
+      S.ho.phase = 'play'; S.ho.walkIn = false; S.ho.y = 0; S.ho.vy = 0;
+      S.ho.x = Base.B.midX + 2; S.ho.z = Base.B.midZ; S.ho.yaw = 0; S.ho.inRoom = true;
+    }
     S.saved = { fov: camera.fov, near: camera.near, far: camera.far };
     camera.near = 0.1; camera.far = 600; camera.fov = 62; camera.updateProjectionMatrix();
     groups.room.visible = groups.tower.visible = false; if (groups.fly) groups.fly.visible = false; groups.hide.visible = true;
     sc.background = new THREE.Color(0x1c1814); sc.fog = new THREE.Fog(0x2a241c, 42, 155);   // v4.16 brighter underground base
     setState('hideout'); document.body.classList.add('hideoutOn'); hudEl().classList.add('on');
+    const lr = $('lockRet'); if (lr) lr.classList.remove('on'); const lm = $('lockMsg'); if (lm) lm.classList.remove('on');
+    const obj = $('objective'); if (obj) obj.classList.remove('on');
+    if (typeof Tut !== 'undefined' && Tut.flush) Tut.flush();
     $('hoHint').innerHTML = G.mode === 'mobile' ? 'D-PAD move · FLAP hop · TALK near a bird · PAUSE leave'
       : `<b>${pairKeys('left', 'right')}</b> turn · <b>${pairKeys('up', 'down')}</b> walk · <b>${keysFor('flap', 1)}</b> hop · <b>E / ${keysFor('headbutt', 1)}</b> talk · <b>${keysFor('pause', 1)}</b> leave`;
     for (const id of ['tpUlt', 'tpUlt2', 'tpLock', 'tpFire']) { const b = $(id); if (b) b.classList.remove('on'); }
@@ -7864,6 +7903,7 @@ const Story = (() => {
   }
   function leave(how) {
     const o = S.ho; if (!o || o.phase === 'out') return;
+    if (o.phase === 'simTrans') return;
     if (Base && o.phase === 'sim') { Base.endIfSim(); return; }
     o.phase = 'out'; o.t = 0; o.how = how; Bubbles.reset(); o.talking = null;
     if (how === 'exit') { Audio.play('teleport'); Audio.play('birdChirp'); }
@@ -7892,6 +7932,21 @@ const Story = (() => {
     const o = S.ho; o.t += dt; S.t += dt;
     const me = H.me.group, fwdX = -Math.sin(o.yaw), fwdZ = -Math.cos(o.yaw);
     let moving = false;
+    if (o.phase === 'simTrans') {
+      if (typeof SimSession !== 'undefined' && SimSession.tickTrans) SimSession.tickTrans(dt);
+      me.position.set(o.x, 0.88 + o.y, o.z); me.rotation.set(0, o.yaw, 0);
+      const flapW = Math.sin(S.t * 8) * 0.12;
+      H.me.wings.forEach(w => { w.pivot.rotation.z = flapW * w.sx; });
+      if (Base && Base.cam(o)) { /* tech-room camera while screens power on */ }
+      else {
+        const mx = (Base && Base.B) ? Base.B.midX : o.x, mz = (Base && Base.B) ? Base.B.midZ : o.z;
+        _a.set(o.x - fwdX * 3.2, 2.8, o.z - fwdZ * 3.2); _b.set(mx, 2.2, mz - 2);
+      }
+      if (!S.camInit || (Base && Base._snap)) { camera.position.copy(_a); S.look = _b.clone(); S.camInit = true; if (Base) Base._snap = false; }
+      camera.position.lerp(_a, 1 - Math.exp(-5 * dt)); S.look.lerp(_b, 1 - Math.exp(-7 * dt)); camera.lookAt(S.look);
+      BB.hideout.pos = { x: +o.x.toFixed(1), z: +o.z.toFixed(1), y: +o.y.toFixed(2), phase: o.phase, near: null, talking: null, inRoom: true, zone: 'tech' };
+      return;
+    }
     if (o.phase === 'in') {   // float down through the open ceiling
       const k = smooth(clamp(o.t / 1.6, 0, 1)); if (o.walkIn) { o.y = 0; o.x = lerp(EXIT.x, EXIT.x - 9, smooth(clamp(o.t / 2.4, 0, 1))); moving = true; } else o.y = lerp(9.5, 0, k);
       if (o.t > (o.walkIn ? 2.4 : 1.6)) { o.phase = 'play'; o.t = 0; o.x = o.walkIn ? EXIT.x - 9 : EXIT.x - 3.6; o.yaw = Math.PI / 2;
@@ -8003,7 +8058,21 @@ const Story = (() => {
   }
   function key(code) { if (G.state === 'story') { if (!isAct(code, 'mute')) skip(); return; } if (G.state === 'hideout') hoKey(code); }
   function start(mode) { if (mode === 'hideout') { if (!unlocked()) { BB.hideoutDenied = (BB.hideoutDenied || 0) + 1; Audio.play('hurt'); const t = document.querySelector('.hideoutTile'); if (t) { t.classList.remove('nope'); void t.offsetWidth; t.classList.add('nope'); } return false; } S.camInit = false; hideout(); return true; } }
-  BB.Story = { get mode() { return S.mode; }, skip, hideout: () => start('hideout'), commander, fly, levelEnd, unlocked, key, leave: h => leave(h || 'pause'), get ho() { return S.ho; }, get H() { return H; }, ROOM, EXIT, rescued, placeRescued,
+  function suspendForSim() {
+    if (groups.hide) groups.hide.visible = false;
+    document.body.classList.remove('hideoutOn');
+    const h = $('hoHud'); if (h) h.classList.remove('on');
+    if (S.saved) { camera.fov = S.saved.fov || 70; camera.near = S.saved.near || 0.1; camera.far = 400; camera.updateProjectionMatrix(); }
+    else { camera.fov = 70; camera.near = 0.1; camera.far = 400; camera.updateProjectionMatrix(); }
+    S.mode = null;
+  }
+  function resumeFromSim() {
+    S.camInit = false;
+    hideout({ resume: true });
+    if (Base) Base._snap = true;
+  }
+  BB.Story = { get mode() { return S.mode; }, skip, hideout: () => start('hideout'), commander, fly, levelEnd, unlocked, key, leave: h => leave(h || 'pause'), get ho() { return S.ho; }, get H() { return H; }, ROOM, EXIT, rescued, placeRescued, suspendForSim, resumeFromSim,
+
     rescue: (spec) => Base && Base.rescue(spec), demoRescue: () => Base && Base.demoRescue(), get base() { return Base; } };
   BB.hideout = {};
   return { commander, fly, levelEnd, unlocked, hideout: () => start('hideout'), frame, key, skip, get mode() { return S.mode; }, ROOM, EXIT };
@@ -8385,9 +8454,9 @@ function createHideBase(api) {
   }
 
   function buildSim(parent) {
-    // v4.17: the old boxed sim is retired. SimLevel owns the training space.
-    const g = SimLevel.build(parent);
-    SIM = { g, on: false, t: 0, hp: 100, max: 100, diff: 'normal', mode: 'scroll', type: 'mixed', reason: null };
+    // v4.18: the training sim is a separate main-scene level (SimSession).
+    // Nothing is built inside the hideout domain.
+    SIM = { g: null, on: false, t: 0, hp: 100, max: 100, diff: 'normal', mode: 'endless', type: 'mixed', reason: null };
   }
 
   function hudBits() {
@@ -8401,10 +8470,16 @@ function createHideBase(api) {
       el.appendChild(s);
       s.querySelector('#simTrack').addEventListener('click', e => {
         e.stopPropagation();
-        if (!SimLevel.on()) return;
-        const cur = SimLevel.get().track;
-        SimLevel.setTrack(cur === 'learn' ? 'free' : 'learn');
-        Audio.play('ui');
+        if (typeof SimSession !== 'undefined' && SimSession.on()) {
+          const cur = SimSession.get().track;
+          SimSession.setTrack(cur === 'learn' ? 'free' : 'learn');
+          return;
+        }
+        if (typeof SimLevel !== 'undefined' && SimLevel.on()) {
+          const cur = SimLevel.get().track;
+          SimLevel.setTrack(cur === 'learn' ? 'free' : 'learn');
+          Audio.play('ui');
+        }
       });
       if (!$('simNote')) { const n = document.createElement('div'); n.className = 'simNote'; n.id = 'simNote';
         n.textContent = 'Damage is real in here. If SIM HP reaches 0 the program shuts off. Real lives are not at risk. Training slowly raises base power.';
@@ -8423,12 +8498,21 @@ function createHideBase(api) {
         el.appendChild(pv);
         pv.addEventListener('click', e => {
           e.stopPropagation();
-          if (e.target.id === 'simResume') { SimLevel.setPaused(false); }
+          if (e.target.id === 'simResume') {
+            if (typeof SimSession !== 'undefined' && SimSession.on()) SimSession.setPaused(false);
+            else if (typeof SimLevel !== 'undefined') SimLevel.setPaused(false);
+          }
           if (e.target.id === 'simLeave') { endSim('leave'); }
           if (e.target.id === 'simPauseTrack') {
-            const cur = SimLevel.get().track;
-            SimLevel.setTrack(cur === 'learn' ? 'free' : 'learn');
-            e.target.innerHTML = (SimLevel.get().track === 'learn' ? 'LEARN' : 'FREE PRACTICE');
+            if (typeof SimSession !== 'undefined' && SimSession.on()) {
+              const cur = SimSession.get().track;
+              SimSession.setTrack(cur === 'learn' ? 'free' : 'learn');
+              e.target.innerHTML = (SimSession.get().track === 'learn' ? 'LEARN' : 'FREE PRACTICE');
+            } else if (typeof SimLevel !== 'undefined' && SimLevel.on()) {
+              const cur = SimLevel.get().track;
+              SimLevel.setTrack(cur === 'learn' ? 'free' : 'learn');
+              e.target.innerHTML = (SimLevel.get().track === 'learn' ? 'LEARN' : 'FREE PRACTICE');
+            }
           }
         });
       }
@@ -8436,16 +8520,36 @@ function createHideBase(api) {
     if (!$('simPick')) {
       const p = document.createElement('div'); p.id = 'simPick';
       p.innerHTML = `<div class="box"><h3>TRAINING SIMULATION</h3>
-        <p>Learn each move one at a time, or jump into free practice. Hits deal real damage to SIM HP only. Real lives are safe.</p>
+        <p>Pick a drill, then LEARN or FREE PRACTICE. Screens power on, the room goes dark, and a real practice level loads. Hits cost SIM HP only — real lives are safe.</p>
+        <div class="row modes" id="simModes">
+          <button type="button" data-mode="open" class="mode on">OPEN FLIGHT</button>
+          <button type="button" data-mode="endless" class="mode">ENDLESS FLIGHT</button>
+          <button type="button" data-mode="boss" class="mode">BOSS FIGHT</button>
+        </div>
+        <p class="keys" id="simModeBlurb">Level 1's 3D open-movement hangar. Fly in every direction.</p>
         <div class="row"><button id="simLearn">${icon('learn')}LEARN</button><button id="simFree">${icon('practice')}FREE PRACTICE</button></div>
         <p class="keys" id="simKeys">FLAP climbs · D-PAD / ARROWS steer · DASH bursts · mount the mech to shoot · PAUSE for the menu</p>
         <div class="row"><button class="ghost" data-df="cancel">NOT NOW</button></div></div>`;
       el.appendChild(p);
+      p._simMode = 'open';
+      const blurbs = {
+        open: "Level 1's 3D open-movement hangar. Fly in every direction.",
+        endless: "Level 1's corridor flight, looping endlessly. Auto-forward, same walls and crows.",
+        boss: "Fight General Crow in the training field, using the mech. Same boss mechanics."
+      };
       p.addEventListener('click', e => {
         const df = e.target.closest('[data-df]');
         if (df && df.dataset.df === 'cancel') { p.classList.remove('on'); api.getHo().picking = false; return; }
-        if (e.target.closest('#simLearn')) { p.classList.remove('on'); startSim({ track: 'learn' }); }
-        if (e.target.closest('#simFree')) { p.classList.remove('on'); startSim({ track: 'free' }); }
+        const mb = e.target.closest('[data-mode]');
+        if (mb) {
+          p._simMode = mb.dataset.mode;
+          p.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b === mb));
+          const bl = $('simModeBlurb'); if (bl) bl.textContent = blurbs[p._simMode] || '';
+          Audio.play('ui');
+          return;
+        }
+        if (e.target.closest('#simLearn')) { p.classList.remove('on'); startSim({ track: 'learn', mode: p._simMode || 'open' }); }
+        if (e.target.closest('#simFree')) { p.classList.remove('on'); startSim({ track: 'free', mode: p._simMode || 'open' }); }
       });
     }
     if (!$('hoShop')) {
@@ -8670,25 +8774,33 @@ function createHideBase(api) {
     if (SIM.waveT >= 22) { SIM.waveT = 0; SIM.wave = (SIM.wave || 1) + 1; }
   }
   function startSim(diff, mode, typ, craft) {
-    let track = 'free';
+    let track = 'free', simMode = 'endless';
     if (diff && typeof diff === 'object') {
       track = diff.track === 'learn' ? 'learn' : 'free';
-      mode = diff.mode; typ = diff.typ; craft = diff.craft; diff = diff.diff;
+      simMode = diff.simMode || diff.mode || 'endless';
+      if (simMode === 'scroll' || simMode === 'arena' || simMode === 'room') simMode = 'endless';
+      typ = diff.typ; craft = diff.craft; diff = diff.diff;
     }
+    if (simMode !== 'open' && simMode !== 'boss') simMode = 'endless';
     const o = api.getHo(); closePicker();
     o.savedPos = { x: o.x, y: o.y, z: o.z, yaw: o.yaw };
     if (o.cut) { Bubbles.reset(); Voice.stop(); capt(''); document.body.classList.remove('storyOn'); o.cut = null; }
     Save.data.sciMet = 1; Save.save();
+    hudBits();
+    const se = $('simEnd'); if (se) se.classList.remove('on');
+    const tz = $('hoToast'); if (tz) tz.classList.remove('on');
+    if (typeof SimSession !== 'undefined') {
+      SimSession.request({ mode: simMode, track });
+      return;
+    }
     o.phase = 'sim'; o.t = 0;
     groups.hide.visible = true;
-    hudBits();
     const me = api.getH() && api.getH().me && api.getH().me.group;
     const md = 'scroll', tp = 'mixed', cr = track === 'learn' ? 'bird' : (craft || 'bird'), df = diff || 'normal';
     SimLevel.start({ diff: df, mode: md, typ: tp, craft: cr, track, parent: groups.hide, hideGroup: groups.hide, me, sc });
     if (SIM) { SIM.on = true; SIM.g = SimLevel.get().g; SIM.mode = md; SIM.type = tp; SIM.track = track; }
-    $('simHud').classList.add('on'); const se = $('simEnd'); if (se) se.classList.remove('on');
+    $('simHud').classList.add('on');
     const tb = $('simTrack'); if (tb) tb.innerHTML = icon(track === 'learn' ? 'learn' : 'practice') + (track === 'learn' ? 'LEARN' : 'FREE');
-    const tz = $('hoToast'); if (tz) tz.classList.remove('on');
     simButtons(true);
     BB.hideout.sim = { started: true, diff: df, mode: md, type: tp, craft: cr, wave: 1, ended: false, dmg: 0, kills: 0 };
     needSnap = true;
@@ -8755,6 +8867,7 @@ function createHideBase(api) {
     if (SIM.hp <= 0) endSim('down');
   }
   function endSim(reason) {
+    if (typeof SimSession !== 'undefined' && SimSession.on()) { SimSession.leave(reason || 'leave'); return; }
     if (!(typeof SimLevel !== 'undefined' && SimLevel.on()) && !(SIM && SIM.on)) return;
     const info = SimLevel.stop(reason) || {};
     if (SIM) { SIM.on = false; SIM.reason = reason; }
@@ -9275,7 +9388,32 @@ function createHideBase(api) {
     TECH, SHOP, HALL, HALL2, GATE, SCAN, TREE, ITEMS, DEMO, DIFFS, MODES, TYPES,
     build, update, key, cam, placeRescued, rescue, demoRescue, tryTalkSpecial, updFound, startSim, endSim,
     zoneOf, roamTarget, nearScan, get sim() { return SIM; }, get B() { return B; }, get _snap() { return needSnap; }, set _snap(v) { needSnap = !!v; },
-    endIfSim() { if ((SIM && SIM.on) || (typeof SimLevel !== 'undefined' && SimLevel.on())) endSim('leave'); },
+    endIfSim() { if (typeof SimSession !== 'undefined' && SimSession.on()) SimSession.leave('leave'); else if ((SIM && SIM.on) || (typeof SimLevel !== 'undefined' && SimLevel.on())) endSim('leave'); },
+    powerSimScreens(k) {
+      k = Math.max(0, Math.min(1, k));
+      if (!B) return;
+      if (!B._simLit) B._simLit = [];
+      for (const s of (B.screens || [])) {
+        const m = s.material; if (!m) continue;
+        if (m.emissive) { if (m.emissiveIntensity != null) m.emissiveIntensity = 0.2 + k * 4.2; m.emissive.setHex(0x88f8ff); }
+        if (m.color && !m.emissive) { if (!s.userData._col) s.userData._col = m.color.getHex(); const c = s.userData._col; m.color.setHex(k > 0.05 ? 0x88f0ff : c); }
+        if (m.opacity != null && m.transparent) m.opacity = 0.3 + 0.7 * k;
+      }
+      if (B.pad && B.pad.material && B.pad.material.emissive) B.pad.material.emissive.setHex(k > 0.2 ? 0x227799 : 0x000000);
+      if (B.ring && B.ring.material) B.ring.material.opacity = 0.35 + 0.65 * k;
+      // dim / restore room lights: traverse added sim flash light
+      if (!B._flash) {
+        B._flash = new THREE.PointLight(0x88f4ff, 0, 28, 1.6);
+        B._flash.position.set(B.midX, 5.2, B.midZ);
+        if (B.pad && B.pad.parent) B.pad.parent.add(B._flash);
+      }
+      B._flash.intensity = 6 + k * 40;
+      if (sc) {
+        const dark = 1 - k * 0.92;
+        sc.background = new THREE.Color().setRGB(0x1c/255 * dark, 0x18/255 * dark, 0x14/255 * dark);
+        if (sc.fog) sc.fog.color.setRGB(0x2a/255 * dark, 0x24/255 * dark, 0x1c/255 * dark);
+      }
+    },
     voices: { barley: BV }, barleySay,
   };
 }
@@ -10319,6 +10457,445 @@ const SimLevel = (() => {
     get: () => S,
   };
 })();
+/* =====================================================================
+   v4.18 SIMULATION SESSION
+   Confirming the hideout picker plays a level-1-style transition
+   (screens power on → room goes black → lights return as a practice load)
+   that actually boots a SEPARATE main-scene level. The sim never runs
+   inside the hideout domain, so walking controls cannot overlap flight
+   controls. Modes reuse level 1's real zones and mechanics:
+     open    — Free.enterRoom() 3D open-movement hangar
+     endless — escape corridor, looping before the transport cut
+     boss    — Hangar field + General Crow, mech already mounted
+   LEARN / FREE layer on top. SIM HP only; real lives are never spent.
+   Level 1 and the darkened final sky zone are left untouched.
+   ===================================================================== */
+const SimSession = (() => {
+  const LESSONS = [
+    { id: 'fly',    ic: 'flap',  title: 'FLY',           text: "Now you'll learn to fly",                         hint: 'Press FLAP to climb. Do it a few times.' },
+    { id: 'turn',   ic: 'left',  title: 'TURN',          text: 'Press LEFT to turn while flying',                  hint: 'Steer with LEFT, then RIGHT.' },
+    { id: 'dash',   ic: 'dash',  title: 'DASH',          text: 'DASH does this',                                   hint: 'Press DASH for a short burst of speed.' },
+    { id: 'mech',   ic: 'mech',  title: 'MECH',          text: 'Mount the mech to shoot',                          hint: 'Press 2, or fly into the mech pickup.' },
+    { id: 'shoot',  ic: 'fire',  title: 'SHOOT',         text: 'Now shoot this target',                            hint: 'Press FIRE to hit the target ahead.' },
+    { id: 'moving', ic: 'crow',  title: 'MOVING TARGET', text: 'The target can move',                              hint: 'Lead the moving target and shoot.' },
+    { id: 'fast',   ic: 'speed', title: 'SPEED',         text: 'Fly faster and shoot',                             hint: 'DASH, then FIRE at the target.' },
+    { id: 'power',  ic: 'bolt',  title: 'POWER-UP',      text: "Here's a power-up and how power-ups work",        hint: 'Fly through the glowing pickup.' },
+  ];
+  const MODE_NAME = { open: 'OPEN FLIGHT', endless: 'ENDLESS FLIGHT', boss: 'BOSS FIGHT' };
+  const S = {
+    on: false, mode: 'endless', track: 'free',
+    trans: null, paused: false, wrapN: 0, power0: 0, t: 0, kills0: 0,
+    lesson: 0, learn: {}, stars: [0, 0, 0, 0, 0, 0, 0, 0],
+    lastFire: 0, lastDash: 0, lastHits: 0, oc: [],
+  };
+
+  function on() { return !!S.on; }
+  function get() { return S; }
+
+  function ensureUI() {
+    const view = $('view'); if (!view) return;
+    if (!$('simFade')) {
+      const f = document.createElement('div'); f.id = 'simFade'; view.appendChild(f);
+    }
+    if (!$('simGrid')) {
+      const g = document.createElement('div'); g.id = 'simGrid'; view.appendChild(g);
+    }
+    if (!$('simBanner')) {
+      const b = document.createElement('div'); b.id = 'simBanner';
+      b.innerHTML = '<span></span>'; view.appendChild(b);
+    }
+  }
+  function cleanHud() {
+    if (typeof Tut !== 'undefined' && Tut.flush) Tut.flush();
+    if (typeof Lock !== 'undefined' && Lock.reset) Lock.reset();
+    const lock = $('lockRet'); if (lock) lock.classList.remove('on');
+    const lm = $('lockMsg'); if (lm) lm.classList.remove('on');
+    const obj = $('objective'); if (obj && S.mode !== 'boss') obj.classList.remove('on');
+    const mt = $('mechTag'); if (mt && S.mode !== 'boss') mt.classList.remove('on');
+    const bb = $('bossBar'); if (bb && S.mode !== 'boss') bb.classList.remove('on');
+    const st = $('subtitle'); if (st) st.classList.remove('on');
+  }
+  function fade(to, sec) {
+    ensureUI();
+    const el = $('simFade'); if (!el) return;
+    el.style.transition = 'opacity ' + (sec || 0.7) + 's linear';
+    void el.offsetWidth;
+    el.style.opacity = String(to);
+  }
+  function banner(text, hold) {
+    ensureUI();
+    const el = $('simBanner'); if (!el) return;
+    el.querySelector('span').textContent = text;
+    el.classList.add('on');
+    clearTimeout(S.banT);
+    S.banT = setTimeout(() => el.classList.remove('on'), hold || 2800);
+  }
+
+  function request(opts) {
+    if (S.on || (S.trans && S.trans.dir === 'in')) return;
+    S.mode = (opts && opts.mode) || 'endless';
+    if (S.mode !== 'open' && S.mode !== 'boss') S.mode = 'endless';
+    S.track = (opts && opts.track) === 'learn' ? 'learn' : 'free';
+    S.wrapN = 0; S.t = 0; S.paused = false;
+    S.learn = { flaps: 0, lefts: 0, rights: 0, dashes: 0, hits: 0, moveHits: 0, fastHits: 0, powers: 0 };
+    S.stars = LESSONS.map(() => 0);
+    S.lesson = S.mode === 'boss' ? 4 : 0;
+    S.power0 = Save.data.basePower || 0;
+    S.kills0 = G.crowsDowned || 0;
+    ensureUI();
+    cleanHud();
+    const o = (typeof BB !== 'undefined' && BB.Story && BB.Story.ho) || (typeof Story !== 'undefined' && Story.ho);
+    if (o) { o.savedPos = { x: o.x, y: o.y, z: o.z, yaw: o.yaw }; o.phase = 'simTrans'; o.t = 0; o.picking = false; }
+    const pick = $('simPick'); if (pick) pick.classList.remove('on');
+    S.trans = { dir: 'in', phase: 'screens', t: 0, t0: (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now() };
+    document.body.classList.add('simTransOn');
+    if (!S._iv) S._iv = setInterval(() => { if (S.trans) tickTrans(0); }, 50);
+    if (typeof Base !== 'undefined' && Base.powerSimScreens) Base.powerSimScreens(0);
+    else if (BB.Story && BB.Story.base && BB.Story.base.powerSimScreens) BB.Story.base.powerSimScreens(0);
+    Audio.play('chime');
+    BB.hideout = Object.assign(BB.hideout || {}, { sim: { started: true, mode: S.mode, track: S.track, ended: false } });
+  }
+
+  function power(k) {
+    const api = (typeof BB !== 'undefined' && BB.Story && BB.Story.base) || null;
+    if (api && api.powerSimScreens) api.powerSimScreens(k);
+  }
+
+  function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+  function armPhase(T, phase) { T.phase = phase; T.t = 0; T.t0 = nowMs(); }
+  function tickTrans(dt) {
+    const T = S.trans; if (!T) return;
+    const n = nowMs();
+    if (!T.t0) T.t0 = n;
+    T.t = Math.max(T.t, (n - T.t0) / 1000);
+    if (T.dir === 'in') {
+      if (T.phase === 'screens') {
+        const k = Math.min(1, T.t / 1.7);
+        power(k);
+        if (T.t > 1.85) { armPhase(T, 'black'); fade(1, 0.7); Audio.play('teleport'); }
+      } else if (T.phase === 'black') {
+        power(1);
+        if (T.t > 0.9) { bootLevel(); armPhase(T, 'rise'); fade(0, 1.05); }
+      } else if (T.phase === 'rise') {
+        if (T.t > 1.15) {
+          S.trans = null;
+          document.body.classList.remove('simTransOn');
+        }
+      }
+    } else {
+      if (T.phase === 'black') {
+        if (T.t < 0.05) fade(1, 0.65);
+        if (T.t > 0.8) { finishTeardown(T.reason); armPhase(T, 'rise'); fade(0, 0.95); }
+      } else if (T.phase === 'rise') {
+        if (T.t > 1.05) { S.trans = null; document.body.classList.remove('simTransOn'); showEnd(T.reason); }
+      }
+    }
+  }
+
+  function bootLevel() {
+    S.on = true;
+    G.simRun = true;
+    if (typeof BB !== 'undefined' && BB.Story && BB.Story.suspendForSim) BB.Story.suspendForSim();
+    setState('playing');
+  }
+
+  function bootPlay() {
+    startLevel();
+    G.usedSkip = true;
+    G.simRun = true;
+    S.on = true;
+    beginPlay();
+    if (typeof KeyGuide !== 'undefined' && KeyGuide.hide) KeyGuide.hide();
+    document.body.classList.add('simOn');
+    document.body.classList.remove('hideoutOn', 'cine', 'cut', 'storyOn');
+    camera.fov = 70; camera.near = 0.1; camera.far = 400; camera.updateProjectionMatrix();
+    if (S.mode === 'endless') {
+      P.s = 40; P.x = 0; P.y = 5; P.vx = 0; P.vy = 0; P.yawVis = 0;
+      G.sec = 'escape'; G.free = false;
+      if (typeof Hangar !== 'undefined' && Hangar.show) Hangar.show(false);
+      if (typeof Hangar !== 'undefined' && Hangar.hudOff) Hangar.hudOff();
+      if (Free && Free.F && Free.F.room) Free.F.room.visible = false;
+      if (typeof Sky !== 'undefined' && Sky.show) Sky.show(false);
+      snapCamera(true);
+    } else if (S.mode === 'open') {
+      Free.enterRoom();
+      if (Free.F && Free.F.room) Free.F.room.visible = true;
+      if (typeof Hangar !== 'undefined' && Hangar.show) Hangar.show(false);
+      if (typeof Hangar !== 'undefined' && Hangar.hudOff) Hangar.hudOff();
+      if (typeof Sky !== 'undefined' && Sky.show) Sky.show(false);
+      scene.background.set(CFG.FOG_COLOR); scene.fog.color.set(CFG.FOG_COLOR);
+      scene.fog.near = CFG.FOG_NEAR; scene.fog.far = CFG.FOG_FAR;
+      camera.far = 400; camera.updateProjectionMatrix();
+      P.fx = 0; P.fy = 6; P.fz = 16; P.hd = 0.55; P.vy = 0;
+      if (Free.snapCam) Free.snapCam();
+      spawnOpenCrows();
+    } else {
+      Hangar.enter(true);
+      if (typeof Hangar.prepSim === 'function') Hangar.prepSim('boss');
+      if (Free.F && Free.F.room) Free.F.room.visible = false;
+      if (typeof Hangar.camera === 'function') Hangar.camera(10);
+    }
+    cleanHud();
+    showHud();
+    setTrack(S.track, true);
+    const label = 'SIMULATION · ' + (MODE_NAME[S.mode] || S.mode.toUpperCase()) + ' · PRACTICE';
+    HUD.sys(label);
+    banner(label, 3200);
+    Audio.play('ready');
+    BB.hideout.sim = Object.assign(BB.hideout.sim || {}, { booted: true, mode: S.mode, track: S.track, sec: G.sec });
+  }
+
+  function spawnOpenCrows() {
+    clearOpenCrows();
+    if (typeof makeCrowMesh !== 'function' || !Free || !Free.world) return;
+    for (let i = 0; i < 5; i++) {
+      const mesh = makeCrowMesh(false);
+      scene.add(mesh.group);
+      const a = i / 5 * Math.PI * 2;
+      const c = { mesh, a, r: 16 + (i % 3) * 8, y: 5 + (i % 4) * 3.2, z0: 50 + (i % 2) * 40, hp: 3, alive: true, flash: 0 };
+      S.oc.push(c);
+    }
+  }
+  function clearOpenCrows() {
+    for (const c of S.oc) { if (c.mesh && c.mesh.group && c.mesh.group.parent) c.mesh.group.parent.remove(c.mesh.group); }
+    S.oc.length = 0;
+  }
+  function stepOpenCrows(dt) {
+    if (!S.oc.length || !Free || !Free.world) return;
+    const _p = S._wp || (S._wp = new THREE.Vector3());
+    for (const c of S.oc) {
+      if (!c.alive) continue;
+      c.a += dt * (0.35 + (c.r % 5) * 0.04);
+      const lx = Math.sin(c.a) * c.r, lz = c.z0 + Math.cos(c.a) * (c.r * 0.55);
+      Free.world(lx, c.y + Math.sin(G.time * 1.4 + c.a) * 0.8, lz, c.mesh.group.position);
+      c.mesh.group.rotation.y = -c.a + Math.PI;
+      if (c.mesh.rotors) c.mesh.rotors.forEach((r, i) => { r.rotation.y += dt * (30 + i); });
+      if (c.flash > 0) { c.flash -= dt; c.mesh.group.visible = Math.floor(G.time * 28) % 2 === 0; }
+      else c.mesh.group.visible = true;
+    }
+  }
+  function roomBullet(p) {
+    if (!S.on || S.mode !== 'open' || !p) return false;
+    for (const c of S.oc) {
+      if (!c.alive) continue;
+      const g = c.mesh.group;
+      const dx = g.position.x - (typeof p.x === 'number' && p.isVector3 ? 0 : 0);
+      // p is local room coords; convert crow world back? bullets use local p, crow is world.
+      // Compare in room space via inverse: use crow local by subtracting room origin through Free
+      let lx, ly, lz;
+      if (Free.F && Free.F.room) {
+        const wp = g.position;
+        const inv = S._inv || (S._inv = new THREE.Vector3());
+        Free.F.room.worldToLocal(inv.copy(wp));
+        // room group is already at O+R; worldToLocal gives group-local. Free.world uses group frame with z flipped? Check.
+        // Safer: also convert bullet to world and compare.
+      }
+      const bw = S._bw || (S._bw = new THREE.Vector3());
+      if (Free.world) Free.world(p.x, p.y, p.z, bw);
+      if (bw.distanceTo(g.position) < 1.8) {
+        c.hp -= 1; c.flash = 0.15; G.bulletHits++;
+        noteHit();
+        if (c.hp <= 0) {
+          c.alive = false; g.visible = false;
+          G.crowsDowned = (G.crowsDowned || 0) + 1;
+          burst(g.position, 0xff4060, 24, 6, 0.5);
+          Audio.play('crowSquawk');
+        } else { Audio.play('shotHit'); Audio.play('crowSquawk'); }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function wrapEndless() {
+    if (!S.on || S.mode !== 'endless') return;
+    P.s = 50; P.grace = 0.5;
+    if (typeof resetObstacles === 'function') resetObstacles();
+    if (typeof spawnCrows === 'function') spawnCrows();
+    if (typeof spawnMechs === 'function') spawnMechs();
+    S.wrapN += 1;
+    HUD.sys('SIMULATION · LOOP ' + S.wrapN);
+    fade(0.45, 0.12);
+    setTimeout(() => fade(0, 0.35), 80);
+  }
+
+  function showHud() {
+    const h = $('simHud'); if (h) h.classList.add('on');
+    const note = $('simNote'); if (note) note.classList.add('show');
+    const tag = $('simTag');
+    if (tag) tag.innerHTML = '<b>SIM · ' + (MODE_NAME[S.mode] || '') + '</b>';
+    updHp();
+    updTrackBtn();
+  }
+  function hideHud() {
+    ['simHud', 'simLesson', 'simPause', 'simNote', 'simBanner', 'simGrid'].forEach(id => {
+      const e = $(id); if (e) e.classList.remove('on', 'show');
+    });
+    const note = $('simNote'); if (note) note.classList.remove('show');
+  }
+  function updHp() {
+    const hp = $('simHp'), bar = $('simBarI');
+    const max = ST.maxHealth || 110;
+    const cur = Math.max(0, P.health);
+    if (hp) hp.textContent = 'SIM HP ' + Math.max(0, Math.round(cur));
+    if (bar) bar.style.width = (100 * cur / max) + '%';
+  }
+  function updTrackBtn() {
+    const tb = $('simTrack');
+    if (tb) tb.innerHTML = (typeof icon === 'function' ? icon(S.track === 'learn' ? 'learn' : 'practice') : '') + (S.track === 'learn' ? 'LEARN' : 'FREE');
+    const pt = $('simPauseTrack');
+    if (pt) pt.textContent = S.track === 'learn' ? 'FREE PRACTICE' : 'LEARN';
+  }
+
+  function setTrack(track, silent) {
+    S.track = track === 'learn' ? 'learn' : 'free';
+    updTrackBtn();
+    const ls = $('simLesson');
+    if (S.track === 'learn') {
+      if (ls) ls.classList.add('on');
+      renderLesson();
+    } else if (ls) ls.classList.remove('on');
+    if (!silent) Audio.play('ui');
+  }
+  function lessonDone(i) {
+    const L = LESSONS[i], st = S.learn;
+    if (!L) return true;
+    if (L.id === 'fly') return st.flaps >= 4;
+    if (L.id === 'turn') return st.lefts >= 1 && st.rights >= 1;
+    if (L.id === 'dash') return st.dashes >= 1;
+    if (L.id === 'mech') return P.machineT > 0;
+    if (L.id === 'shoot') return st.hits >= 1;
+    if (L.id === 'moving') return st.moveHits >= 1;
+    if (L.id === 'fast') return st.fastHits >= 1;
+    if (L.id === 'power') return st.powers >= 1;
+    return false;
+  }
+  function renderLesson() {
+    const L = LESSONS[S.lesson], box = $('simLesson');
+    if (!L || !box) return;
+    const ic = box.querySelector('.lsIc'), title = box.querySelector('.lsTitle'), text = box.querySelector('.lsText'), hint = box.querySelector('.lsHint');
+    if (title) title.textContent = 'LEARN · ' + L.title;
+    if (text) text.textContent = L.text;
+    if (hint) hint.textContent = L.hint;
+    if (ic && typeof icon === 'function') ic.innerHTML = icon(L.ic);
+    const stars = $('simStars');
+    if (stars) stars.innerHTML = LESSONS.map((x, i) => '<i class="' + (S.stars[i] ? 'on' : '') + (i === S.lesson ? ' cur' : '') + '"></i>').join('');
+  }
+  function noteHit() {
+    S.learn.hits = (S.learn.hits || 0) + 1;
+    if (S.lastDash > G.time - 1.1) S.learn.fastHits = (S.learn.fastHits || 0) + 1;
+    if (S.mode !== 'open' || S.oc.some(c => c.alive)) S.learn.moveHits = (S.learn.moveHits || 0) + 1;
+  }
+  function stepLearn() {
+    if (S.track !== 'learn' || S.paused) return;
+    if (input.flap) S.learn.flaps = (S.learn.flaps || 0) + 1;
+    if (typeof held === 'function') {
+      if (held('left')) S.learn.lefts = (S.learn.lefts || 0) + 1;
+      if (held('right')) S.learn.rights = (S.learn.rights || 0) + 1;
+    }
+    if (input.dash) { S.learn.dashes = (S.learn.dashes || 0) + 1; S.lastDash = G.time; }
+    if ((G.bulletHits || 0) > S.lastHits) { noteHit(); S.lastHits = G.bulletHits || 0; }
+    if (P.machineT > 0 && LESSONS[S.lesson] && LESSONS[S.lesson].id === 'mech') { /* counted by lessonDone */ }
+    if (S.stars[7] === 0 && (P.machineT > 0 && S.mode === 'open' && Free && Free.F && !Free.F.pad && S.t > 2.5)) S.learn.powers = 1;
+    if (S.mode === 'endless' && P.s > 80 && S.stars[7] === 0) {
+      // a pickup collected sets machineT; count a late mount or any health bump as power-up practice
+    }
+    if (lessonDone(S.lesson) && !S.stars[S.lesson]) {
+      S.stars[S.lesson] = 1;
+      Audio.play('checkpoint');
+      if (S.lesson < LESSONS.length - 1) { S.lesson++; renderLesson(); }
+      else { HUD.sys('LEARN COMPLETE — switch to FREE PRACTICE whenever you like'); banner('LEARN COMPLETE', 2400); }
+    }
+  }
+
+  function setPaused(on) {
+    S.paused = !!on;
+    const pv = $('simPause');
+    if (pv) pv.classList.toggle('on', S.paused);
+    const pt = $('simPauseTrack');
+    if (pt) pt.textContent = S.track === 'learn' ? 'FREE PRACTICE' : 'LEARN';
+    if (!on && G.state === 'paused') setState('playing');
+  }
+
+  function step(dt) {
+    if (S.trans) tickTrans(dt);
+    if (!S.on) return;
+    if (S.paused) return;
+    S.t += dt;
+    updHp();
+    if (S.mode === 'open') stepOpenCrows(dt);
+    stepLearn();
+    if (S.mode === 'endless' && G.sec === 'escape' && P.s >= CFG.TELEPORT_S - 80) wrapEndless();
+  }
+
+  function down() {
+    if (!S.on) return;
+    leave('down');
+  }
+
+  function onBossWin() {
+    if (!S.on) return;
+    HUD.sys('SIMULATION · GENERAL DEFEATED — practice complete');
+    banner('BOSS DEFEATED · SIMULATION', 3200);
+    Audio.play('victory');
+    Tut.show('The General is down. This is a simulation — the real final zone stays locked. Leave when you are ready.', 'tip', 4);
+    BB.hideout.sim = Object.assign(BB.hideout.sim || {}, { bossWin: true });
+  }
+
+  function leave(reason) {
+    if (!S.on && !(S.trans && S.trans.dir === 'in')) return;
+    if (S.trans && S.trans.dir === 'out') return;
+    reason = reason || 'leave';
+    const pv = $('simPause'); if (pv) pv.classList.remove('on');
+    S.paused = false;
+    if (G.state === 'paused' || G.state === 'dead') setState('playing');
+    S.trans = { dir: 'out', phase: 'black', t: 0, reason, t0: (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now() };
+    document.body.classList.add('simTransOn');
+    if (!S._iv) S._iv = setInterval(() => { if (S.trans) tickTrans(0); }, 50);
+    fade(1, 0.65);
+    Audio.play('teleport');
+  }
+
+  function finishTeardown(reason) {
+    clearOpenCrows();
+    hideHud();
+    const lives = P.lives;
+    if (typeof Hangar !== 'undefined' && Hangar.reset) Hangar.reset();
+    if (typeof Free !== 'undefined' && Free.reset) Free.reset();
+    if (typeof clearMachineStuff === 'function') clearMachineStuff();
+    if (typeof clearShots === 'function') clearShots();
+    if (typeof clearSwarm === 'function') clearSwarm();
+    if (typeof Tut !== 'undefined' && Tut.flush) Tut.flush();
+    document.body.classList.remove('simOn', 'cine', 'cut');
+    const bb = $('bossBar'); if (bb) bb.classList.remove('on');
+    $('subtitle') && $('subtitle').classList.remove('on');
+    S.on = false;
+    G.simRun = false;
+    P.dead = false; P.health = ST.maxHealth; P.lives = lives;
+    bird.group.visible = true;
+    if (typeof BB !== 'undefined' && BB.Story && BB.Story.resumeFromSim) BB.Story.resumeFromSim();
+    else if (typeof Story !== 'undefined') Story.hideout();
+    S._leaveReason = reason;
+  }
+
+  function showEnd(reason) {
+    const gained = Math.floor((Save.data.basePower || 0) - (S.power0 || 0));
+    const secs = Math.round(S.t || 0);
+    const extra = ' ' + secs + 's' + (S.wrapN ? ' · ' + S.wrapN + ' loops' : '') + (gained >= 1 ? '. Base power ' + Math.round(Save.data.basePower || 0) : '') + '. Real lives unchanged.';
+    const box = $('simEnd');
+    if (box) {
+      const ti = $('seTitle'), bd = $('seBody');
+      if (ti) ti.textContent = reason === 'down' ? 'SIMULATION ENDED' : 'TRAINING ENDED';
+      if (bd) bd.textContent = (reason === 'down' ? 'The program shut off. You are unharmed.' : 'You are back in the tech room.') + extra;
+      box.classList.add('on'); setTimeout(() => box.classList.remove('on'), 2800);
+    }
+    Audio.play(reason === 'down' ? 'deny' : 'checkpoint');
+    if (BB.hideout && BB.hideout.sim) Object.assign(BB.hideout.sim, { ended: true, reason, t: secs, wrap: S.wrapN });
+    BB.hideout.simEnd = reason;
+  }
+
+  return { request, bootPlay, tickTrans, step, leave, down, on, get, setTrack, setPaused, wrapEndless, roomBullet, onBossWin, showHud, updHp, noteHit };
+})();
 
 /* =====================================================================
    11d. DEVELOPER CODE MODE (v4.7) — tiny corner toggle (or the ` key in COMPUTER mode) turns on "code listening":
@@ -10348,6 +10925,7 @@ const CodeMode = (() => {
   function killCrowsBefore(s) { for (const cr of crows) if (cr.alive && cr.s < s + 40) { cr.alive = false; scene.remove(cr.mesh.group); } }
   function cpTo(s) { G.cpIdx = 0; while (G.cpIdx + 1 < CFG.CHECKPOINTS.length && s >= CFG.CHECKPOINTS[G.cpIdx + 1]) G.cpIdx++; }
   function skip() {   // jump to the start of the next zone
+    if (G.simRun) { if (HUD && HUD.sys) HUD.sys('SIMULATION — ZONE SKIP DISABLED'); return; }
     const from = zone(), to = from + 1;
     G.usedSkip = true;   // (v4.14: kept for stats only; skipping no longer blocks the hideout)
     Bubbles.reset(); Transport.talking = false; if (Transport.cutOn) Transport.endCut(true);
