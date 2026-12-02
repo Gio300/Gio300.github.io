@@ -1,39 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<style id="nosaveCss">
-  #pauseReset,#lvReset{display:none!important}
-  #noSaveBadge{position:absolute;top:1.1cqh;right:1.4cqw;z-index:40;pointer-events:none;
-    font:800 clamp(8px,1.45cqw,12px)/1 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    letter-spacing:.16em;color:#1d2733;background:rgba(255,255,255,.88);
-    border:1px solid rgba(16,24,40,.18);border-radius:4px;padding:.35cqh .7cqw;opacity:.92}
-  .noSaveSub{margin-top:1.1cqh;letter-spacing:.18em;opacity:.78;font-size:clamp(8px,1.5cqw,13px)}
-</style>
-<script>
-/* NO-SAVE SHIM — memory-only storage. Must never read, write, or clear the
-   origin's real localStorage / sessionStorage (index.html shares this origin). */
-(function(){
-  function mem(){
-    var m = Object.create(null);
-    return {
-      getItem: function(k){ k=String(k); return Object.prototype.hasOwnProperty.call(m,k) ? m[k] : null; },
-      setItem: function(k,v){ m[String(k)] = String(v); },
-      removeItem: function(k){ delete m[String(k)]; },
-      clear: function(){ for (var k in m) delete m[k]; },
-      key: function(i){ return Object.keys(m)[i] || null; },
-      get length(){ return Object.keys(m).length; }
-    };
-  }
-  var ls = mem(), ss = mem();
-  try { Object.defineProperty(window,'localStorage',{configurable:true,value:ls}); }
-  catch(e){ try { window.localStorage = ls; } catch(e2){} }
-  try { Object.defineProperty(window,'sessionStorage',{configurable:true,value:ss}); }
-  catch(e){ try { window.sessionStorage = ss; } catch(e2){} }
-})();
-</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Bird Box 3D — v4.17 · NO SAVE</title>
+<title>Bird Box 3D — v4</title>
 <!--
   BIRD BOX 3D — v4 (Level 1 "Escape the Nest Facility" + level select + Bird Shop)
   -------------------------------------------------------------------------------
@@ -633,6 +603,24 @@
   #hoHud.simOn .hoHint,#hoHud.simOn .hoToast{display:none}
   #hoHud .simNote{position:absolute;left:10px;bottom:12px;display:none;max-width:min(560px,82vw);background:rgba(255,255,255,.9);border:1px solid #dfe5ec;border-radius:999px;padding:3px 10px;font:600 8px/1.2 "Inter",sans-serif;color:#3a4656;letter-spacing:.03em;z-index:8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .55s ease}
   #hoHud.simOn .simNote.show{display:block;opacity:1}
+
+  /* v4.17.1 secret code entry + NO SAVE label */
+  #secretCode{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:40}
+  #secretCode.on{display:flex;pointer-events:auto}
+  #secretCode .box{background:rgba(255,255,255,.96);border:1px solid #dfe5ec;border-radius:14px;padding:16px 18px 14px;min-width:220px;max-width:86%;box-shadow:0 8px 28px rgba(40,60,90,.16);text-align:center}
+  #secretCode h3{margin:0 0 8px;font:800 11px/1.2 "Inter",sans-serif;letter-spacing:.14em;color:#3a4656}
+  #secretCode input{width:100%;box-sizing:border-box;border:1px solid #dfe5ec;border-radius:8px;padding:8px 10px;font:700 12px/1.2 "Inter",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#3a4656;background:#fff;outline:none}
+  #secretCode input:focus{border-color:#3a4656}
+  #secretCode .err{margin:8px 0 0;font:600 9px/1.2 "Inter",sans-serif;letter-spacing:.08em;color:#c04545;display:none}
+  #secretCode .err.on{display:block}
+  #secretCode .row{margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  #secretCode button{pointer-events:auto;cursor:pointer;border:1px solid #dfe5ec;background:#fff;color:#3a4656;border-radius:999px;padding:7px 12px;font:800 10px/1 "Inter",sans-serif;letter-spacing:.1em}
+  #secretCode button.primary{background:#3a4656;color:#fff;border-color:#3a4656}
+  #secretCode button.ghost{background:transparent;font-weight:700;color:#7a8594}
+  #codeHint{display:none;margin-top:8px;font:600 9px/1.3 "Inter",sans-serif;letter-spacing:.04em;color:#5a6574}
+  #verLabel,#bootVer{margin-top:8px;font:600 8px/1.2 "Inter",sans-serif;letter-spacing:.08em;color:#7a8594;opacity:.85}
+  body.nosave #pauseReset,body.nosave #pauseResetHint,body.nosave #lvReset{display:none !important}
+
   #simPick,#hoShop,#simEnd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:8}
   #simPick.on,#hoShop.on,#simEnd.on{display:flex;pointer-events:auto}
   #simPick .box,#hoShop .box,#simEnd .box{background:rgba(255,255,255,.96);border:1px solid #dfe5ec;border-radius:14px;padding:16px 18px 14px;min-width:240px;max-width:86%;box-shadow:0 8px 28px rgba(40,60,90,.16);text-align:center}
@@ -710,12 +698,11 @@
 <body>
 <!-- ===== Handheld console (HTML/CSS). The game renders inside #screen. ===== -->
 <div id="device">
-  <div class="topline"><span>OFF · ON</span><span>BIRD BOX 3D · NO SAVE</span><button id="muteBtn" title="Mute / unmute (M)"><i data-ic="sound"></i><span>SOUND</span></button></div>
+  <div class="topline"><span>OFF · ON</span><span>BIRD BOX 3D</span><button id="muteBtn" title="Mute / unmute (M)"><i data-ic="sound"></i><span>SOUND</span></button></div>
   <div id="bezel">
     <div class="ledRow"><span id="powerLed"></span>BATTERY</div>
     <div id="screen">
      <div id="view">  <!-- game viewport (3D canvas, intro, HUD, overlays) -->
-      <div id="noSaveBadge">NO SAVE</div>
       <canvas id="game"></canvas>
       <canvas id="pixelCv"></canvas><div id="glitch"></div>
       <canvas id="introCanvas"></canvas>
@@ -728,28 +715,29 @@
       <!-- Screens (state machine overlays) -->
       <div id="bootScreen" class="screen show dim">
         <div class="big">BIRD BOX 3D</div>
-        <div class="sub noSaveSub">v4.17 · NO SAVE</div>
         <div class="sub" style="margin-top:2cqh;letter-spacing:.2em">CHOOSE MODE</div>
         <div class="modeRow">
           <button class="ui modeBtn" data-mode="computer"><i data-ic="keyboard"></i>COMPUTER<small>keyboard controls</small></button>
           <button class="ui modeBtn" data-mode="mobile"><i data-ic="phone"></i>MOBILE<small>on-screen touch buttons</small></button>
         </div>
         <div class="sub" id="modeHint" style="opacity:.7"></div>
+        <div id="bootVer"></div>
       </div>
       <div id="titleScreen" class="screen">
         <div class="big">BIRD BOX 3D</div>
-        <div class="sub noSaveSub">v4.17 · NO SAVE</div>
         <div class="sub">LEVEL 1 — ESCAPE THE NEST FACILITY</div>
         <div class="row">
           <button class="ui primary" id="titlePlay"><i data-ic="play"></i>PLAY LEVEL 1</button>
           <button class="ui" id="titleLevels"><i data-ic="grid"></i>LEVEL SELECT &amp; BIRD SHOP</button>
         </div>
+        <div class="sub" id="verLabel"></div>
         <div class="sub pointsBadge" id="titlePoints"></div>
         <div class="sub blink" id="titleHint" style="margin-top:1.5cqh;font-size:clamp(9px,1.6cqw,15px)">Tap / START / SPACE to play · L = level select</div>
       </div>
       <div id="pauseScreen" class="screen"><div class="big">PAUSED</div><div class="sub" id="pauseHelp"></div>
         <div class="sub">Press START / P / Esc (or tap) to resume</div>
         <button class="ui" id="pauseQuit">QUIT TO LEVEL SELECT</button>
+        <button class="ui ghost" id="pauseCode" style="margin-top:10px"><i data-ic="code"></i>CODE</button>
         <button class="ui ghost" id="pauseReset" style="margin-top:10px">RESET SAVE</button>
         <div class="sub" id="pauseResetHint" style="display:none;margin-top:6px">Tap again to erase all progress and reload.</div></div>
       <div id="deadScreen" class="screen dim">
@@ -766,7 +754,8 @@
       <div id="levelScreen" class="screen dim">
         <div class="lvHdr"><div class="big sm">SELECT LEVEL</div><div class="pointsBadge" id="lvPoints"></div></div>
         <div class="lvGrid" id="lvGrid"></div>
-        <div class="row"><button class="ui primary" id="openShop"><i data-ic="bag"></i>BIRD SHOP</button><button class="ui" id="lvBack"><i data-ic="back"></i>TITLE</button><button class="ui ghost" id="lvReset">RESET SAVE</button></div>
+        <div class="row"><button class="ui primary" id="openShop"><i data-ic="bag"></i>BIRD SHOP</button><button class="ui" id="lvBack"><i data-ic="back"></i>TITLE</button><button class="ui ghost" id="lvCode"><i data-ic="code"></i>CODE</button><button class="ui ghost" id="lvReset">RESET SAVE</button></div>
+        <div id="codeHint"></div>
       </div>
       <div id="shopScreen" class="screen dim">
         <div class="lvHdr"><div class="big sm">BIRD SHOP</div><div class="pointsBadge" id="shopPoints"></div></div>
@@ -775,6 +764,7 @@
         <div class="row"><button class="ui" id="shopBack"><i data-ic="back"></i>LEVEL SELECT</button></div>
       </div>
 
+      <div id="secretCode"><div class="box"><h3>ENTER CODE</h3><input id="codeInput" type="text" autocomplete="off" spellcheck="false" maxlength="24" aria-label="Secret code"><p class="err" id="codeErr">invalid code</p><div class="row"><button class="primary" id="codeOk">OK</button><button class="ghost" id="codeCancel">CANCEL</button></div></div></div>
       <button id="codeBtn" aria-label="Code mode" title="Code mode (`)"><i data-ic="code"></i></button><div id="codeLbl"></div><div id="codeToast"></div><div id="subtitle"></div><div id="redTint"></div>
       <div id="hud">
         <div id="progressWrap"><div class="label">ESCAPE ROUTE</div><div class="bar" style="height:6px"><div id="progressFill"></div></div></div>
@@ -966,16 +956,31 @@ fillIcons();
             the same BUILD_ID, progress persists normally (the hideout
             unlock after level 1 still works across reloads).
    release: Never auto-wipe. Normal save data is kept across versions.
+
+   SAVE_MODE — 'persist' | 'none'
+   persist: normal save/load (localStorage). none: the exact same game, and
+            progress works while you play, but NOTHING is written to
+            localStorage / sessionStorage / IndexedDB. Closing or reloading
+            the page always starts a clean slate (all cutscenes play again).
+            A no-save build must never wipe another build's stored save
+            (they share an origin). Flip this in the no-save assemble step.
+
+   SECRET_CODE — typed code on LEVEL SELECT (unlocks the next level) and in
+            the pause menu (advances to the next ZONE of the current level,
+            reusing CodeMode.skip). Placeholder until Johnny picks a final
+            word: BIRDTOPIA
    ===================================================================== */
 const BUILD_CHANNEL = 'test';
-const BUILD_ID = 'BirdBox3D v4.17 (2026-12-01) #2026-12-01T16:55:00-07:00';
+const SAVE_MODE = 'none';
+const SECRET_CODE = 'BIRDTOPIA';
+const BUILD_ID = 'BirdBox3D v4.17.1 (2026-12-01) #2026-12-01T17:19:00-07:00';
 
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.17 (2026-12-01)';
+const VERSION = 'BirdBox3D v4.17.1 (2026-12-01)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -2980,12 +2985,18 @@ const Voice = {
 
 /* =====================================================================
    9c. SAVE DATA (localStorage) — points, upgrades, best scores
+   SAVE_MODE === 'none': in-memory only; never read or write storage
    ===================================================================== */
 function isGameStorageKey(k) {
   if (!k) return false;
   if (typeof CFG !== 'undefined' && k === CFG.SAVE_KEY) return true;
   const s = String(k), low = s.toLowerCase();
   return low.indexOf('birdbox') === 0 || low.indexOf('bird-box') === 0 || low.indexOf('birdbox3d') !== -1;
+}
+function noPersist() { return typeof SAVE_MODE !== 'undefined' && SAVE_MODE === 'none'; }
+function versionLabel() {
+  const v = typeof VERSION !== 'undefined' ? VERSION : '';
+  return noPersist() ? v + ' · NO SAVE' : v;
 }
 function wipeStore(store) {
   if (!store) return;
@@ -3008,7 +3019,7 @@ function wipeGameSaves() {
 }
 function freshSave() {
   const id = (typeof BUILD_ID !== 'undefined' ? BUILD_ID : (typeof VERSION !== 'undefined' ? VERSION : ''));
-  return { points: 0, upgrades: {}, best: {}, completed: {}, buildId: id, buildVersion: (typeof VERSION !== 'undefined' ? VERSION : id) };
+  return { points: 0, upgrades: {}, best: {}, completed: {}, unlockedLevel: 1, buildId: id, buildVersion: (typeof VERSION !== 'undefined' ? VERSION : id) };
 }
 /** Peek the id already on disk. Do not stamp a new id first — a missing field must count as "different". */
 function peekStoredBuildId() {
@@ -3021,6 +3032,7 @@ function peekStoredBuildId() {
   } catch (e) { return null; }
 }
 function applyTestSlate() {
+  if (noPersist()) return;   // never touch storage in a no-save build (same origin as the persist copy)
   if (typeof BUILD_CHANNEL === 'undefined' || BUILD_CHANNEL !== 'test') return;
   const want = typeof BUILD_ID !== 'undefined' ? BUILD_ID : VERSION;
   if (peekStoredBuildId() === want) return;
@@ -3034,27 +3046,42 @@ applyTestSlate();
 const Save = {
   data: freshSave(),
   load() {
+    if (noPersist()) { this.data = freshSave(); return; }
     if (typeof DEBUG !== 'undefined' && DEBUG.resetSave) { wipeGameSaves(); applyTestSlate(); }
     try {
       const raw = localStorage.getItem(CFG.SAVE_KEY);
       this.data = raw ? Object.assign(freshSave(), JSON.parse(raw)) : freshSave();
     } catch (e) { this.data = freshSave(); }
     this.data.upgrades = this.data.upgrades || {}; this.data.best = this.data.best || {}; this.data.completed = this.data.completed || {};
+    if (this.data.unlockedLevel == null) this.data.unlockedLevel = 1;
     if (typeof BUILD_CHANNEL !== 'undefined' && BUILD_CHANNEL === 'test') {
       this.data.buildId = BUILD_ID; this.data.buildVersion = VERSION;
       try { localStorage.setItem(CFG.SAVE_KEY, JSON.stringify(this.data)); } catch (e) {}
     }
   },
   save() {
+    if (noPersist()) return true;   // keep this.data in memory only
     try {
       if (typeof BUILD_CHANNEL !== 'undefined' && BUILD_CHANNEL === 'test') { this.data.buildId = BUILD_ID; this.data.buildVersion = VERSION; }
       localStorage.setItem(CFG.SAVE_KEY, JSON.stringify(this.data)); return true;
     } catch (e) { return false; }
   },
   lvl(id) { return this.data.upgrades[id] || 0; },
-  resetAll() { wipeGameSaves(); this.data = freshSave(); this.save(); },
+  resetAll() {
+    if (noPersist()) { this.data = freshSave(); return; }   // do not wipe a persist save on the same origin
+    wipeGameSaves(); this.data = freshSave(); this.save();
+  },
 };
 Save.load();
+if (noPersist()) document.body.classList.add('nosave');
+function stampVersionLabels() {
+  const lab = versionLabel();
+  const a = $('verLabel'), b = $('bootVer');
+  if (a) a.textContent = lab;
+  if (b) b.textContent = lab;
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', stampVersionLabels);
+else stampVersionLabels();
 function computeStats() {
   const v = {}; for (const u of UPGRADES) v[u.id] = u.eff(Save.lvl(u.id));
   const bp = Math.min(80, Save.data.basePower || 0);
@@ -3117,13 +3144,17 @@ const Tally = {
 /* ---- Level select + Bird Shop screens */
 function renderLevels() {
   $('lvPoints').innerHTML = icon('coin') + Save.data.points + ' pts';
+  const opened = Math.max(1, Save.data.unlockedLevel || 1);
   $('lvGrid').innerHTML = (Story.unlocked() ? `<button class="lvTile hideoutTile" data-ho="1">${icon('home')}<span class="n">HIDEOUT</span><span>BIRDTOPIA BASE</span><small>${G.mode === 'mobile' ? 'VISIT' : 'VISIT · H'}</small></button>`
     : `<div class="lvTile hideoutTile locked" data-holock="1">${icon('lock')}<span class="n">HIDEOUT</span><span>LOCKED</span><small>BEAT LEVEL 1</small></div>`) + LEVELS.map(l => l.playable
     ? `<button class="lvTile" data-lv="${l.n}"><span class="n">LEVEL ${l.n}</span><span>${l.name}</span><small>${Save.data.completed[l.n] ? 'BEST ' + (Save.data.best[l.n] || 0) + ' pts · REPLAY' : 'PLAY'}</small></button>`
-    : `<div class="lvTile locked">${icon('lock')}<span class="n">LEVEL ${l.n}</span><span>COMING SOON</span></div>`).join('');
+    : (opened >= l.n
+      ? `<div class="lvTile" data-lvu="${l.n}">${icon('next')}<span class="n">LEVEL ${l.n}</span><span>UNLOCKED</span><small>COMING SOON</small></div>`
+      : `<div class="lvTile locked">${icon('lock')}<span class="n">LEVEL ${l.n}</span><span>COMING SOON</span></div>`)).join('');
   $('lvGrid').querySelectorAll('[data-holock]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Story.hideout(); }));   // v4.13 locked: just a nudge
   $('lvGrid').querySelectorAll('[data-ho]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Audio.play('ui'); Story.hideout(); }));
   $('lvGrid').querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Audio.play('ui'); startFromMenu(); }));
+  $('lvGrid').querySelectorAll('[data-lvu]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Audio.play('tick'); const tip = $('codeHint'); if (tip) { tip.textContent = 'Level ' + b.dataset.lvu + ' is unlocked. The stage is still coming soon.'; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 2400); } }));
 }
 let shopSel = 0;
 function renderShop(flashId) {
@@ -3173,7 +3204,7 @@ function setState(next) {
       showScreen(null); Intro.start(performance.now()); $('skipHint').style.display = 'block'; if (G.mode !== 'mobile') $('skipHint').textContent = 'Press any key to skip';
       Audio.playMusic('intro', 1.0); break;
     case 'title':
-      showScreen('titleScreen'); Intro.show(true); Intro.setMood(1); $('storyLine').style.opacity = 0; $('skipHint').style.display = 'none';
+      showScreen('titleScreen'); Intro.show(true); Intro.setMood(1); $('storyLine').style.opacity = 0; $('skipHint').style.display = 'none'; if ($('verLabel')) $('verLabel').textContent = versionLabel();
       if (G.mode !== 'mobile') $('titleHint').textContent = `${keysFor('flap', 1)} / ENTER to play · ${keysFor('levelSelect', 1)} = level select`;
       $('titlePoints').innerHTML = Save.data.points ? icon('coin') + Save.data.points + ' points banked' : '';
       if (prev !== 'intro') Audio.playMusic('intro', 1.0);
@@ -3296,6 +3327,11 @@ const KeyGuide = {
 })();
 function startFromMenu() { if (DEBUG.skipIntro) setState('playing'); else setState('cutscene'); }
 function onKey(code) {
+  if (typeof SecretCode !== 'undefined' && SecretCode.active()) {
+    if (code === 'Enter' || code === 'NumpadEnter') SecretCode.submit();
+    else if (isAct(code, 'pause') || isAct(code, 'back') || code === 'Escape') SecretCode.close();
+    return;
+  }
   if (typeof CodeMode !== 'undefined' && CodeMode.key(code)) return;
   if (isAct(code, 'mute') || code === 'BtnSelect') { toggleMute(); return; }
   const is = a => isAct(code, a);
@@ -3351,7 +3387,7 @@ function onClick() {
   else if (G.state === 'story') Story.skip();
   else if (G.state === 'hideout') Story.key('Enter');   // v4.12 tap = talk / next line   // v4.12 tap skips the commander cutscene
   else if (G.state === 'playing' && Transport.cutOn) Transport.skipCut();   // v4.10: tap the screen to skip the transport cutscene
-  else if (G.state === 'paused') setState('playing');
+  else if (G.state === 'paused') { if (typeof SecretCode !== 'undefined' && SecretCode.active()) return; setState('playing'); }
   else if (G.state === 'complete' && !Tally.done) Tally.finish();
 }
 const btn = (id, fn) => $(id).addEventListener('click', e => { e.stopPropagation(); Audio.init(); Audio.play('ui'); fn(); });
@@ -8014,10 +8050,13 @@ function createHideBase(api) {
       : style === 'tech' ? std(0x2a4a58, { r: 0.4, m: 0.5, e: 0x4ad0ff, ei: 0.38 })
       : std(0x6a655c, { r: 0.55, m: 0.4, e: 0xffe0b0, ei: 0.22 });
     const pw = style === 'hall' ? 1.5 : 2.15, ph = style === 'hall' ? 1.15 : 1.65, gap = style === 'hall' ? 2.5 : 3.3;
-    const y = style === 'hall' ? 2.55 : 2.85, inset = 0.14, deep = style === 'shop' ? 0.28 : 0.18;
+    const y = style === 'hall' ? 2.55 : 2.85;
+    // v4.17.1: flush-mount — back of the 0.06 frame sits 0.02 off the inner wall
+    // (old inset 0.14 left a visible gap, and corner/door panels clipped the jamb).
+    const frameD = 0.06, inset = frameD / 2 + 0.02, half = (pw + 0.16) / 2, margin = half + 0.4;
     function fixture(x, z, rotY) {
       const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = rotY; g.add(grp);
-      box(pw + 0.16, ph + 0.16, 0.06, frame, 0, 0, 0, grp);
+      box(pw + 0.16, ph + 0.16, frameD, frame, 0, 0, 0, grp);
       box(pw, ph, 0.04, pane, 0, 0, 0.03, grp);
       if (style === 'shop') box(pw * 0.92, 0.05, 0.32, frame, 0, -ph * 0.5 - 0.04, 0.12, grp);
       if (style === 'tech') box(pw * 0.2, ph * 0.08, 0.05, std(0x8ad8ff, { e: 0x8ad8ff, ei: 0.6 }), pw * 0.35, -ph * 0.38, 0.05, grp);
@@ -8025,14 +8064,13 @@ function createHideBase(api) {
         for (let i = -1; i <= 1; i++) box(pw * 0.22, ph * 0.12, 0.04, std(0x2a2826, { r: 0.7, m: 0.5 }), i * pw * 0.28, 0, 0.05, grp);
       }
     }
-    const margin = pw * 0.7 + 0.4;
     for (let x = R.x0 + margin; x <= R.x1 - margin + 0.01; x += gap) {
-      if (!doorGap(doors, 's', x - pw * 0.5, x + pw * 0.5)) fixture(x, R.z0 + inset, 0);
-      if (!doorGap(doors, 'n', x - pw * 0.5, x + pw * 0.5)) fixture(x, R.z1 - inset, Math.PI);
+      if (!doorGap(doors, 's', x - half, x + half)) fixture(x, R.z0 + inset, 0);
+      if (!doorGap(doors, 'n', x - half, x + half)) fixture(x, R.z1 - inset, Math.PI);
     }
     for (let z = R.z0 + margin; z <= R.z1 - margin + 0.01; z += gap) {
-      if (!doorGap(doors, 'w', z - pw * 0.5, z + pw * 0.5)) fixture(R.x0 + inset, z, Math.PI / 2);
-      if (!doorGap(doors, 'e', z - pw * 0.5, z + pw * 0.5)) fixture(R.x1 - inset, z, -Math.PI / 2);
+      if (!doorGap(doors, 'w', z - half, z + half)) fixture(R.x0 + inset, z, Math.PI / 2);
+      if (!doorGap(doors, 'e', z - half, z + half)) fixture(R.x1 - inset, z, -Math.PI / 2);
     }
   }
 
@@ -8147,17 +8185,17 @@ function createHideBase(api) {
     const hl2 = new THREE.PointLight(0xffe0b0, 14, 14, 1.6); hl2.position.set((HALL2.x0 + HALL2.x1) / 2, 4.0, (HALL2.z0 + HALL2.z1) / 2); g.add(hl2);
     const midX = (TECH.x0 + TECH.x1) / 2, midZ = (TECH.z0 + TECH.z1) / 2;
     // tech interior
+    // conduits run along the inner west wall (previous 5.2-long X-axis runs pierced the wall)
     for (let i = 0; i < 8; i++) {
-      const wx = TECH.x0 + 0.4, wz = TECH.z0 + 1.5 + i * 1.8;
-      const wr = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 5.2, 5), wire);
-      wr.position.set(wx, 3.4, wz); wr.rotation.z = Math.PI / 2 + (i % 2 ? 0.15 : -0.1); g.add(wr);
+      const wz = TECH.z0 + 1.9 + i * 2.0;
+      if (wz > TECH.z1 - 1.6) break;
+      const wr = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 5), wire);
+      wr.position.set(TECH.x0 + 0.08, 3.35 + (i % 3) * 0.12, wz);
+      wr.rotation.x = Math.PI / 2;
+      g.add(wr);
     }
-    for (let i = 0; i < 6; i++) {
-      const sx = TECH.x0 + 1.2 + (i % 3) * 6.2, sz = i < 3 ? TECH.z0 + 0.22 : TECH.z1 - 0.22;
-      box(2.4, 1.8, 0.12, dark, sx, 2.5, sz, g);
-      const gls = box(2.1, 1.5, 0.04, basic(0x102030), sx, 2.5, sz + (i < 3 ? 0.08 : -0.08), g);
-      if (i === 0) gls.userData.flicker = true;
-    }
+    // v4.17.1: unframed black "screens" on these walls were floating in front of
+    // the dressed tech panels. Framed fixtures from dressWalls stay; no extra floating plates.
     const pad = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24), basic(0x1848a0, { t: true, o: 0.4, add: true, ds: true }));
     pad.rotation.x = -Math.PI / 2; pad.position.set(midX, 0.06, midZ - 1); g.add(pad);
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.15, 28), basic(0x4ad0ff, { t: true, o: 0.75, ds: true }));
@@ -9938,6 +9976,82 @@ const CodeMode = (() => {
   $('codeBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toggle(); });
   $('codeBtn').addEventListener('click', e => e.stopPropagation());
   return { toggle, key, skip, zone, get on() { return C.on; }, get idx() { return C.idx; }, ZONES };
+})();
+
+/* =====================================================================
+   v4.17.1 SECRET CODE — typed entry on LEVEL SELECT (unlock next LEVEL)
+   and in the pause menu (next ZONE of the current level, via CodeMode.skip).
+   Same word in both places. Unlocks persist only if SAVE_MODE is 'persist'.
+   ===================================================================== */
+const SecretCode = (() => {
+  const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+  const word = () => norm(typeof SECRET_CODE !== 'undefined' ? SECRET_CODE : 'BIRDTOPIA');
+  let from = null; // 'levels' | 'pause'
+  const panel = () => $('secretCode');
+  const err = () => $('codeErr');
+  const input = () => $('codeInput');
+  function active() { const p = panel(); return !!(p && p.classList.contains('on')); }
+  function open(src) {
+    from = src || (G.state === 'paused' ? 'pause' : 'levels');
+    const p = panel(), e = err(), i = input();
+    if (!p) return;
+    if (e) e.classList.remove('on');
+    if (i) i.value = '';
+    p.classList.add('on');
+    setTimeout(() => { if (i) i.focus(); }, 40);
+  }
+  function close() {
+    const p = panel(); if (p) p.classList.remove('on');
+    from = null;
+  }
+  function showErr() {
+    const e = err(); if (e) { e.textContent = 'invalid code'; e.classList.add('on'); }
+    Audio.play('deny');
+  }
+  function maxLevelN() { return LEVELS.reduce((m, l) => Math.max(m, l.n), 1); }
+  function unlockNext() {
+    const cur = Math.max(1, Save.data.unlockedLevel || 1);
+    const cap = maxLevelN();
+    const tip = $('codeHint');
+    if (cur >= cap) {
+      if (tip) { tip.textContent = 'No further levels to unlock.'; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 2400); }
+      Audio.play('tick');
+      return cur;
+    }
+    Save.data.unlockedLevel = cur + 1;
+    Save.save();
+    Audio.play('buy');
+    if (typeof renderLevels === 'function') renderLevels();
+    if (tip) { tip.textContent = 'Level ' + Save.data.unlockedLevel + ' unlocked.'; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 2400); }
+    BB.lastUnlock = { n: Save.data.unlockedLevel, t: G.time };
+    return Save.data.unlockedLevel;
+  }
+  function submit() {
+    const i = input();
+    const got = norm(i ? i.value : '');
+    if (!got || got !== word()) { showErr(); return false; }
+    const src = from;
+    close();
+    if (src === 'pause' || G.state === 'paused' || G.state === 'playing') {
+      if (G.state === 'paused') setState('playing');
+      if (typeof CodeMode !== 'undefined' && CodeMode.skip) CodeMode.skip();
+      return true;
+    }
+    unlockNext();
+    return true;
+  }
+  const lv = $('lvCode'), ps = $('pauseCode'), ok = $('codeOk'), no = $('codeCancel'), inp = $('codeInput');
+  if (lv) lv.addEventListener('click', e => { e.stopPropagation(); open('levels'); });
+  if (ps) ps.addEventListener('click', e => { e.stopPropagation(); open('pause'); });
+  if (ok) ok.addEventListener('click', e => { e.stopPropagation(); submit(); });
+  if (no) no.addEventListener('click', e => { e.stopPropagation(); close(); });
+  if (inp) {
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); submit(); } if (e.key === 'Escape') { e.preventDefault(); close(); } });
+    inp.addEventListener('keyup', e => e.stopPropagation());
+  }
+  const wrap = panel();
+  if (wrap) wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
+  return { open, close, submit, active, unlockNext, word };
 })();
 
 /* =====================================================================
