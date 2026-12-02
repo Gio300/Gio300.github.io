@@ -603,21 +603,6 @@
   #hoHud.simOn .hoHint,#hoHud.simOn .hoToast{display:none}
   #hoHud .simNote{position:absolute;left:10px;bottom:12px;display:none;max-width:min(560px,82vw);background:rgba(255,255,255,.9);border:1px solid #dfe5ec;border-radius:999px;padding:3px 10px;font:600 8px/1.2 "Inter",sans-serif;color:#3a4656;letter-spacing:.03em;z-index:8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .55s ease}
   #hoHud.simOn .simNote.show{display:block;opacity:1}
-  #simHud #simTrack{pointer-events:auto;cursor:pointer;border:1px solid #dfe5ec;background:rgba(255,255,255,.96);color:#3a4656;border-radius:999px;padding:4px 10px;font:800 9px/1 "Inter",sans-serif;letter-spacing:.1em;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 8px rgba(40,60,90,.1)}
-  #simHud #simTrack svg{width:12px;height:12px;color:#4a90e2}
-  #simLesson{position:absolute;left:10px;top:52px;width:min(230px,34vw);display:none;z-index:9;pointer-events:none}
-  #simLesson.on{display:block}
-  #simLesson .box{background:rgba(255,255,255,.96);border:1px solid #dfe5ec;border-radius:12px;padding:10px 12px 10px;box-shadow:0 4px 16px rgba(40,60,90,.12)}
-  #simLesson .lsHead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-  #simLesson .lsIc{width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:#3a4656}
-  #simLesson .lsIc svg{width:18px;height:18px}
-  #simLesson .lsTitle{font:800 9px/1 "Inter",sans-serif;letter-spacing:.14em;color:#3a4656}
-  #simLesson .lsText{font:600 11px/1.35 "Inter",sans-serif;color:#3a4656;margin:0 0 4px}
-  #simLesson .lsHint{font:600 9px/1.35 "Inter",sans-serif;color:#7a8594;margin:0}
-  #simStars{display:flex;gap:3px;margin-top:8px;flex-wrap:wrap}
-  #simStars i{width:12px;height:12px;display:inline-flex;color:#d0d5dc}
-  #simStars i svg{width:12px;height:12px}
-  #simStars i.on{color:#c9a227}
   #simPause{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:12;background:rgba(20,28,40,.18)}
   #simPause.on{display:flex;pointer-events:auto}
   #simPause .box{background:rgba(255,255,255,.96);border:1px solid #dfe5ec;border-radius:14px;padding:16px 18px 14px;min-width:220px;max-width:86%;box-shadow:0 8px 28px rgba(40,60,90,.16);text-align:center}
@@ -763,6 +748,19 @@
   #simHolo .holoSub:empty{display:none}
   #simHolo .holoOpts button i{font-style:normal;color:#8a95a3;margin-right:6px}
   #simHolo.report .holoBootLab:after{content:" · SESSION REPORT"}
+  #simHolo .holoOpts button em{font-style:normal;font-weight:700;letter-spacing:.06em;color:#6a7380;margin-left:8px;padding-left:8px;border-left:1px solid #e3e8ef;font-size:9px}
+  #simHolo .holoBest{display:none;justify-content:center;align-items:center;gap:12px;margin:-2px 0 10px;font:800 9px/1 "Inter",sans-serif;letter-spacing:.12em;color:#6a7380}
+  #simHolo .holoBest.on{display:flex}
+  #simHolo .holoBest .nb{display:inline-flex;align-items:center;gap:5px;color:#b8860b;border:1px solid #ecd9a0;background:#fffaf0;border-radius:999px;padding:4px 9px}
+  #simHolo .holoBest .nb svg{display:block}
+  #simHolo .holoBest .bs{color:#3a4656}
+  #simHint{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:5px 12px 5px 10px;background:rgba(255,255,255,.94);border:1px solid #dfe5ec;border-radius:999px;box-shadow:0 3px 12px rgba(30,45,70,.12);color:#3a4656;font:700 10px/1 "Inter",sans-serif;letter-spacing:.04em;z-index:11;pointer-events:none;opacity:0;transition:opacity .35s ease;white-space:nowrap}
+  #simHint.on{display:inline-flex;opacity:1}
+  #simHint.on.fade{opacity:0}
+  #simHint svg{color:#7a8594;flex:none}
+  #simHint .hk{display:inline-flex;gap:4px}
+  #simHint kbd{font:800 9px/1 "Inter",sans-serif;letter-spacing:.06em;color:#1d2733;background:linear-gradient(#fff,#eef1f5);border:1px solid #c5ccd6;box-shadow:0 2px 0 #b3bcc8;border-radius:5px;padding:3px 6px}
+  #simHint .ht{color:#4a5563}
   body.simCut #hoHud, body.simCut #hoTalk, body.simCut #hoToast, body.simCut #keyGuide, body.simCut .keyGuide{opacity:0;pointer-events:none}
   body.simHoloOn #hoToast{opacity:0}
   #simXfer{position:absolute;inset:0;display:none;z-index:21;pointer-events:none;overflow:hidden;background:#02050a}
@@ -1066,14 +1064,14 @@ fillIcons();
 const BUILD_CHANNEL = 'test';
 const SAVE_MODE = 'persist';
 const SECRET_CODE = 'BIRDTOPIA';
-const BUILD_ID = 'BirdBox3D internal-v2 WIP (on v4.19) #2026-12-02-internal';
+const BUILD_ID = 'BirdBox3D v4.20 #2026-12-02T06:30:00-07:00';
 
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D internal-v2 WIP (not released)';
+const VERSION = 'BirdBox3D v4.20';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -6137,6 +6135,9 @@ const Hangar = (() => {
   const W3 = (x, y, z, out) => Free.world(x, y, z, out);
   const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q2 = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 1);
   let E = { phase: 'off' };
+  const BK1 = { hp: 1, rate: 1, dmg: 1, tired: 1, n: 0 };
+  const bk = () => E.bossK || BK1;                 // sim-only boss difficulty; level 1 never sets it, so it reads as all 1
+  const genMax = () => (E.gen && E.gen.maxHp) || HC.GEN_HP;
   const S = { group: null, run: null, gen: null, sold: [], shots: [], ring: null, door: null, obs: [], tele: null, shield: null, faller: null };
 
   // ---------------- build: field arena + lockdown corridor ----------------
@@ -6262,9 +6263,9 @@ const Hangar = (() => {
     const trim = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 1.7), gold); trim.position.y = -0.92; m.group.add(trim);   // unique gold-trimmed drone
     scene.add(m.group); return m;
   }
-  function makeSoldier(i) {
+  function makeSoldier(i, n) {
     const m = makeCrowMesh(false); m.group.scale.setScalar(1.6); scene.add(m.group);
-    const a = i / HC.SOLDIERS * Math.PI * 2 + 0.26, r = 80;
+    const a = i / (n || HC.SOLDIERS) * Math.PI * 2 + 0.26, r = 80;
     return { m, i, x: C.x + Math.sin(a) * r, y: 12 + (i * 7) % 36, z: C.z + Math.cos(a) * r, hx: C.x + Math.sin(a) * r, hy: 12 + (i * 7) % 36, hz: C.z + Math.cos(a) * r,
       vx: 0, vy: 0, vz: 0, st: 'watch', hp: HC.SOLDIER_HP, fireCd: rand(1.5, 3), t: 0, yaw: 0, flash: 0, swoopT: 0, swoopCd: rand(2, 5) };
   }
@@ -6291,7 +6292,7 @@ const Hangar = (() => {
     const on = G.state === 'playing' && G.sec === 'field';
     const boss = on && E.phase === 'boss', sold = on && E.phase === 'soldiers';
     $('bossBar').classList.toggle('on', !!boss && !E.cine); if (boss) { const nm = $('bossBar').querySelector('.nm'); if (nm.textContent !== 'GENERAL CROW') nm.textContent = 'GENERAL CROW'; }
-    if (boss && S.gen) $('bossFill').style.width = (Math.max(0, E.gen.hp) / HC.GEN_HP * 100).toFixed(1) + '%';
+    if (boss && S.gen) $('bossFill').style.width = (Math.max(0, E.gen.hp) / genMax() * 100).toFixed(1) + '%';
     const tag = $('swarmTag'); if (sold) { tag.classList.add('on'); tag.lastChild.textContent = (E.waves ? 'CROWS: ' : 'SOLDIERS: ') + S.sold.filter(s => s.st !== 'fall' && s.st !== 'gone').length; }
     else if (G.sec === 'field' || G.sec === 'run') tag.classList.remove('on');
     const obj = $('objective');
@@ -6374,20 +6375,32 @@ const Hangar = (() => {
     if (S.ring.visible && S.ring.scale.x < 1) S.ring.scale.setScalar(Math.min(1, S.ring.scale.x + dt * 0.8));
     if (t > 21.2) startBoss();
   }
+  // internal v3: sim-only General Crow difficulty (health, attack rate, damage). Normal = level 1 exactly.
+  const BOSS_DIFF = {
+    easy:   { id: 'easy',   name: 'EASY',   hp: 0.7, rate: 1.3,  dmg: 0.7,  tired: 1.3,  n: 0, mult: 1.0 },
+    normal: { id: 'normal', name: 'NORMAL', hp: 1,   rate: 1,    dmg: 1,    tired: 1,    n: 0, mult: 1.5 },
+    hard:   { id: 'hard',   name: 'HARD',   hp: 1.5, rate: 0.72, dmg: 1.25, tired: 0.75, n: 1, mult: 2.0 },
+  };
   function prepSim(mode, opts) {
     if (mode === 'boss') {
+      const BD = BOSS_DIFF[(opts && opts.diff)] || BOSS_DIFF.normal;
+      E.bossK = BD; E.gen.maxHp = Math.round(HC.GEN_HP * BD.hp); E.gen.hp = E.gen.maxHp;
       startBoss();
-      HUD.sys('SIMULATION · BOSS FIGHT — PRACTICE');
+      HUD.sys('SIMULATION · BOSS FIGHT · ' + BD.name);
     } else if (mode === 'waves') startWaves(opts && opts.diff);
   }
   // ---------------- internal v2: CROW WAVES (sim only) ----------------
   // Same field, same soldier crows and mech; the General is benched. Endless waves, difficulty-scaled crow HP
   // (shown on billboard bars), so fights last and build points. Level 1 never sets E.waves.
+  // internal v3: swarms are a real fight. Per difficulty: crow HP, crows per wave (+ growth, cap), simultaneous attackers
+  // (+1 every 2 waves, cap), damage, fire interval, speed, aim lead, coordinated dive-strikes (every `coord` s with `coordN`
+  // crows climbing then diving together and volleying at once), heal on wave clear. Everything escalates each wave.
   const WAVE_DIFF = {
-    easy:   { id: 'easy',   name: 'EASY',   hp: 3, maxAtk: 3, dmgK: 0.6,  mult: 1.0 },
-    normal: { id: 'normal', name: 'NORMAL', hp: 5, maxAtk: HC.MAX_ATTACK, dmgK: 0.85, mult: 1.5 },
-    hard:   { id: 'hard',   name: 'HARD',   hp: 8, maxAtk: 7, dmgK: 1.1,  mult: 2.0 },
+    easy:   { id: 'easy',   name: 'EASY',   hp: 3, n0: 12, nGrow: 1,   nMax: 16, atk0: 3,  atkMax: 6,  dmgK: 0.5,  fire: 1.2,  spd: 1.0,  swoop: 0.9, coord: 9,   coordN: 2, lead: 0,    heal: 0.22, gap: 2.2, mult: 1.0 },
+    normal: { id: 'normal', name: 'NORMAL', hp: 4, n0: 16, nGrow: 1.5, nMax: 22, atk0: 6,  atkMax: 10, dmgK: 0.85, fire: 0.62, spd: 1.15, swoop: 0.7, coord: 6.5, coordN: 3, lead: 0.35, heal: 0.15, gap: 1.8, mult: 1.5 },
+    hard:   { id: 'hard',   name: 'HARD',   hp: 6, n0: 20, nGrow: 2,   nMax: 28, atk0: 8,  atkMax: 13, dmgK: 1.3,  fire: 0.38, spd: 1.35, swoop: 0.5, coord: 4.2, coordN: 5, lead: 0.7,  heal: 0.12, gap: 1.4, mult: 2.0 },
   };
+
   const barMatBg = new THREE.MeshBasicMaterial({ color: 0x111418, transparent: true, opacity: 0.85, depthTest: false });
   function makeBar() {
     const g = new THREE.Group();
@@ -6406,8 +6419,8 @@ const Hangar = (() => {
     for (const s of S.sold) { scene.remove(s.m.group); if (s.bar) scene.remove(s.bar); }
     S.sold.length = 0;
     Object.assign(P, { fx: 0, fy: 15, fz: 118, hd: 0, vy: 0, fv: HC.ROCKET });
-    E.waves = { diff: D, n: 0, next: 1.2, kills: 0, pts: 0, cleared: 0 };
-    E.dmgK = D.dmgK; E.maxAtk = D.maxAtk;
+    E.waves = { diff: D, n: 0, next: 1.2, kills: 0, pts: 0, cleared: 0, coord: 99, k: null };
+    E.dmgK = D.dmgK; E.maxAtk = D.atk0;
     setPhase('soldiers');
     Tut.flush();
     HUD.sys('SIMULATION · CROW WAVES · ' + D.name);
@@ -6417,13 +6430,17 @@ const Hangar = (() => {
     W.n++; W.next = 0;
     // every wave is level 1's own soldier squad, in level 1's own formation (makeSoldier: HC.SOLDIERS crows on the
     // r=80 ring around the field centre); only their HP / how many attack at once / hit damage follow the difficulty.
-    const n = HC.SOLDIERS;
-    const hp = Math.round(D.hp * (1 + (W.n - 1) * 0.12));
+    const w = W.n - 1;
+    const n = Math.min(D.nMax, Math.round(D.n0 + D.nGrow * w));
+    const hp = Math.max(1, Math.round(D.hp * (1 + w * 0.1)));
+    W.k = { fire: D.fire * Math.max(0.55, 1 - 0.04 * w), spd: D.spd * (1 + Math.min(0.4, 0.03 * w)), swoop: D.swoop * Math.max(0.6, 1 - 0.04 * w),
+      atk: Math.min(D.atkMax, D.atk0 + Math.floor(w / 2)), coord: D.coord * Math.max(0.55, 1 - 0.05 * w), coordN: D.coordN + Math.floor(w / 3), lead: D.lead };
+    E.maxAtk = W.k.atk; E.dmgK = D.dmgK * (1 + Math.min(0.25, 0.02 * w)); W.coord = W.k.coord * 0.8;
     for (const s of S.sold) { if (s.st === 'gone') { scene.remove(s.m.group); if (s.bar) scene.remove(s.bar); } }
     for (let i = S.sold.length - 1; i >= 0; i--) if (S.sold[i].st === 'gone') S.sold.splice(i, 1);
     for (let i = 0; i < n; i++) {
-      const s = makeSoldier(i);
-      s.hp = hp; s.maxHp = hp; s.bar = makeBar();
+      const s = makeSoldier(i, n);
+      s.hp = hp; s.maxHp = hp; s.bar = makeBar(); s.swoopCd = rand(1.5, 4) * W.k.swoop; s.fireCd = rand(1, 2.4) * W.k.fire;
       S.sold.push(s);
     }
     E.pt = 0;
@@ -6439,7 +6456,18 @@ const Hangar = (() => {
     if (!alive) {
       if (W.n > 0 && !W.clearedThis) { W.clearedThis = true; W.cleared++; if (typeof SimSession !== 'undefined' && SimSession.waveClear) SimSession.waveClear(W.n, W.diff.mult); }
       W.next += dt;
-      if (W.next > (W.n ? 2.2 : 1.2)) { W.clearedThis = false; spawnWave(); }
+      if (W.n > 0 && W.next - dt <= 0.05 && !W.healed) { W.healed = true; const h = W.diff.heal * (ST.maxHealth || 100); if (!P.dead && P.health < (ST.maxHealth || 100)) { P.health = Math.min(ST.maxHealth || 100, P.health + h); HUD.sys('WAVE CLEAR — HULL +' + Math.round(W.diff.heal * 100) + '%'); } }
+      if (W.next > (W.n ? W.diff.gap : 1.2)) { W.clearedThis = false; W.healed = false; spawnWave(); }
+    } else if (W.k) {
+      // coordinated strike: a group of attackers climbs together, dives at the bird one after another and volleys on the dive
+      W.coord -= dt;
+      if (W.coord <= 0) {
+        W.coord = W.k.coord * rand(0.85, 1.15);
+        const cand = S.sold.filter(s => s.st === 'attack' && !(s.climb > 0) && !(s.swoopT > 0));
+        const cnt = Math.min(cand.length, W.k.coordN);
+        for (let j = 0; j < cnt; j++) { const s = cand[j]; s.climbWait = j * 0.14; s.climb = 0.7 + j * 0.05; s.fireCd = Math.min(s.fireCd, 0.5 + j * 0.12); }
+        if (cnt) { Audio.play('crowCaw'); HUD.sys('CROWS DIVING — ' + cnt + ' INBOUND'); E.waves.strikes = (E.waves.strikes || 0) + 1; }
+      }
     }
   }
   function hurtWaveCrow(s, dmg, how) {
@@ -6567,9 +6595,9 @@ const Hangar = (() => {
       f.vt -= dt;
       if (f.vt <= 0 && f.vol < FP.VOLLEYS) {   // new volley: one circle on the predicted player spot + 2 around it
         const lead = W * 0.55, px = P.fx + Math.sin(P.hd) * P.fv * lead, pz = P.fz + Math.cos(P.hd) * P.fv * lead;
-        const spots = [[px, pz]]; for (let i = 1; i < FP.N; i++) { const a = rand(0, 6.28), r = rand(9, 17); spots.push([P.fx + Math.cos(a) * r, P.fz + Math.sin(a) * r]); }
+        const spots = [[px, pz]]; for (let i = 1; i < FP.N + bk().n; i++) { const a = rand(0, 6.28), r = rand(9, 17); spots.push([P.fx + Math.cos(a) * r, P.fz + Math.sin(a) * r]); }
         for (const [x, z] of spots) { const dd = Math.hypot(x - C.x, z - C.z), kk = dd > RING_R - 6 ? (RING_R - 6) / dd : 1; f.warns.push({ x: C.x + (x - C.x) * kk, z: C.z + (z - C.z) * kk, t: 0, fired: false }); }
-        f.vol++; f.vt = W + 0.95; Audio.play('servo'); Audio.play('laserOn');
+        f.vol++; f.vt = (W + 0.95) * bk().rate; Audio.play('servo'); Audio.play('laserOn');
         BB.hangar && BB.hangar.fp && BB.hangar.fp.volleys++;
       }
       if (f.vol >= FP.VOLLEYS && f.vt <= 0 && !f.warns.length) {
@@ -6579,14 +6607,14 @@ const Hangar = (() => {
       }
     } else if (f.st === 'tired') {
       if (Math.random() < dt * 8) burst(W3(g.x + rand(-1, 1), g.y + 3, g.z, _w), 0xffffff, 2, 2, 0.6);   // panting puffs
-      if (f.t > FP.TIRED) { f.st = 'rise'; f.t = 0; gsay(['Not... done... YET!', 'FULL POWER AGAIN!', 'You little CUBE!'][f.cycles % 3], 1.8, { male: true, pitch: 0.5, rate: 1.05 }); Audio.play('laserOn'); }
+      if (f.t > FP.TIRED * bk().tired) { f.st = 'rise'; f.t = 0; gsay(['Not... done... YET!', 'FULL POWER AGAIN!', 'You little CUBE!'][f.cycles % 3], 1.8, { male: true, pitch: 0.5, rate: 1.05 }); Audio.play('laserOn'); }
     } else if (f.st === 'rise' && f.t > 1.3) { f.st = 'volley'; f.t = 0; f.vt = 0.2; f.vol = 0; }
     // warning circles -> giant beams
     for (let i = f.warns.length - 1; i >= 0; i--) {
       const w = f.warns[i]; w.t += dt;
       if (!w.fired && w.t >= W) {
         w.fired = true; G.shake = Math.max(G.shake, 0.6); Audio.play('laser'); burst(W3(w.x, 1, w.z, _w), 0xff6040, 40, 12, 0.6);
-        if (!P.dead && Math.hypot(P.fx - w.x, P.fz - w.z) < FP.R + 0.5 && P.fy < g.y) { if (P.invuln <= 0) { damage(FP.DMG, 'shotHit', true, 0xff2030); E.hits++; BB.hangar && BB.hangar.fp && BB.hangar.fp.beamHits++; } }
+        if (!P.dead && Math.hypot(P.fx - w.x, P.fz - w.z) < FP.R + 0.5 && P.fy < g.y) { if (P.invuln <= 0) { damage(FP.DMG * bk().dmg, 'shotHit', true, 0xff2030); E.hits++; BB.hangar && BB.hangar.fp && BB.hangar.fp.beamHits++; } }
       }
       if (w.t > W + 0.5) f.warns.splice(i, 1);
     }
@@ -6606,7 +6634,7 @@ const Hangar = (() => {
       b.visible = w.fired; b.position.set(w.x, 0, -w.z); const bk = clamp((w.t - W) / 0.5, 0, 1); b.scale.set(1 - bk * 0.7, top, 1 - bk * 0.7);
     }
   }
-  function genPhaseOf(hp) { return hp > HC.GEN_HP * 0.66 ? 1 : hp > HC.GEN_HP * 0.33 ? 2 : 3; }
+  function genPhaseOf(hp) { const M = genMax(); return hp > M * 0.66 ? 1 : hp > M * 0.33 ? 2 : 3; }
   function stepGeneral(dt) {
     const g = E.gen; g.t += dt; g.flash = Math.max(0, g.flash - dt);
     if (g.st === 'ko') {   // knocked out: spinning fall
@@ -6615,7 +6643,7 @@ const Hangar = (() => {
       return;
     }
     if (g.st === 'down') return;
-    if (!g.fp && g.hp <= HC.GEN_HP * FP.AT) startFP(g);
+    if (!g.fp && g.hp <= genMax() * FP.AT) startFP(g);
     if (g.fp) { stepFP(g, dt); return; }
     const ph = genPhaseOf(g.hp);
     if (ph !== g.phase) {
@@ -6634,21 +6662,21 @@ const Hangar = (() => {
       g.yaw = Math.atan2(P.fx - g.x, P.fz - g.z);
       g.volleyT -= dt; g.chargeT -= dt;
       if (g.volleyT <= 0) {   // BEAM VOLLEY: fan of orbs
-        const n = [0, 3, 5, 7][ph]; g.volleyT = [0, 2.5, 2.0, 1.45][ph]; Audio.play('turret');
+        const n = [0, 3, 5, 7][ph]; g.volleyT = [0, 2.5, 2.0, 1.45][ph] * bk().rate; Audio.play('turret');
         const yaw = Math.atan2(P.fx - g.x, P.fz - g.z), dist = Math.hypot(P.fx - g.x, P.fz - g.z);
-        for (let i = 0; i < n; i++) { const a = yaw + (i - (n - 1) / 2) * 0.13; fireOrb(g.x, g.y - 0.6, g.z, g.x + Math.sin(a) * dist, P.fy, g.z + Math.cos(a) * dist, HC.ORB_SPEED * (0.9 + ph * 0.1), HC.ORB_DMG, ph === 3 ? 0xff3040 : null); }
+        for (let i = 0; i < n; i++) { const a = yaw + (i - (n - 1) / 2) * 0.13; fireOrb(g.x, g.y - 0.6, g.z, g.x + Math.sin(a) * dist, P.fy, g.z + Math.cos(a) * dist, HC.ORB_SPEED * (0.9 + ph * 0.1) * (bk().dmg > 1 ? 1.08 : 1), HC.ORB_DMG * bk().dmg, ph === 3 ? 0xff3040 : null); }
       }
       if (g.chargeT <= 0 && P.machineT > 0) { g.st = 'tele'; g.t2 = 0; g.lock = { x: P.fx, y: P.fy, z: P.fz }; Audio.play('servo'); }
     } else if (g.st === 'tele') {   // telegraph the CHARGE DASH
       g.t2 += dt; g.vx = g.vy = g.vz = 0; g.flash = 0.1;
       g.lock.x = lerp(g.lock.x, P.fx, dt * 1.5); g.lock.y = lerp(g.lock.y, P.fy, dt * 1.5); g.lock.z = lerp(g.lock.z, P.fz, dt * 1.5);
-      if (g.t2 > [0, 0.95, 0.8, 0.65][ph]) { g.st = 'charge'; g.t2 = 0; const dx = g.lock.x - g.x, dy = g.lock.y - g.y, dz = g.lock.z - g.z, l = Math.hypot(dx, dy, dz) || 1; g.dir = { x: dx / l, y: dy / l, z: dz / l }; Audio.play('dash'); Audio.play('crowCaw'); g.hit = false; }
+      if (g.t2 > [0, 0.95, 0.8, 0.65][ph] * (bk().rate > 1 ? 1.15 : bk().rate < 1 ? 0.85 : 1)) { g.st = 'charge'; g.t2 = 0; const dx = g.lock.x - g.x, dy = g.lock.y - g.y, dz = g.lock.z - g.z, l = Math.hypot(dx, dy, dz) || 1; g.dir = { x: dx / l, y: dy / l, z: dz / l }; Audio.play('dash'); Audio.play('crowCaw'); g.hit = false; }
     } else if (g.st === 'charge') {
       g.t2 += dt; const v = 58 + ph * 6; g.x += g.dir.x * v * dt; g.y += g.dir.y * v * dt; g.z += g.dir.z * v * dt;
       burst(W3(g.x, g.y, g.z, _w), 0xff3040, 2, 2, 0.3);
-      if (!g.hit && Math.hypot(g.x - P.fx, g.y - P.fy, g.z - P.fz) < 3.4) { g.hit = true; if (P.invuln <= 0) { damage(HC.CHARGE_DMG, 'shotHit'); E.hits++; P.fx += g.dir.x * 4; P.fz += g.dir.z * 4; P.vy = 8; } }
+      if (!g.hit && Math.hypot(g.x - P.fx, g.y - P.fy, g.z - P.fz) < 3.4) { g.hit = true; if (P.invuln <= 0) { damage(HC.CHARGE_DMG * bk().dmg, 'shotHit'); E.hits++; P.fx += g.dir.x * 4; P.fz += g.dir.z * 4; P.vy = 8; } }
       const d = Math.hypot(g.x - C.x, g.z - C.z);
-      if (g.t2 > 1.0 || d > RING_R - 4 || g.y < 4 || g.y > RING_Y1 - 3) { g.st = 'idle'; g.chargeT = [0, 6, 4.4, 3.2][ph] * rand(0.85, 1.15); if (ph === 3 && !g.double) { g.double = true; g.chargeT = 0.9; } else g.double = false; }
+      if (g.t2 > 1.0 || d > RING_R - 4 || g.y < 4 || g.y > RING_Y1 - 3) { g.st = 'idle'; g.chargeT = [0, 6, 4.4, 3.2][ph] * bk().rate * rand(0.85, 1.15); if (ph === 3 && !g.double) { g.double = true; g.chargeT = 0.9; } else g.double = false; }
     }
     g.x = clamp(g.x, C.x - RING_R + 3, C.x + RING_R - 3); g.z = clamp(g.z, C.z - RING_R + 3, C.z + RING_R - 3); g.y = clamp(g.y, 4, RING_Y1 - 3);
   }
@@ -6672,9 +6700,10 @@ const Hangar = (() => {
       if (s.st === 'watch') {   // hold back and watch the duel
         tx = s.hx + Math.sin(s.t * 0.7 + s.i) * 2; ty = s.hy + Math.sin(s.t * 1.1 + s.i) * 1.2; tz = s.hz + Math.cos(s.t * 0.6 + s.i) * 2; sp = 4;
         s.yaw = Math.atan2((E.phase === 'boss' ? E.gen.x : P.fx) - s.x, (E.phase === 'boss' ? E.gen.z : P.fz) - s.z);
-        if (E.phase === 'soldiers' && attacking < (E.maxAtk || HC.MAX_ATTACK) && (E.pt > 0.6 + s.i * 0.15)) { s.st = 'attack'; attacking++; Audio.play('crowCaw'); }
+        if (E.phase === 'soldiers' && attacking < (E.maxAtk || HC.MAX_ATTACK) && (E.pt > (E.waves ? 0.35 + (s.i % 8) * 0.07 : 0.6 + s.i * 0.15))) { s.st = 'attack'; attacking++; Audio.play('crowCaw'); }
       } else {   // attack: orbit the bird, swoop, shoot
-        s.swoopCd -= dt; if (s.swoopCd <= 0) { s.swoopT = 1.1; s.swoopCd = rand(3.5, 6); }
+        const WK = E.waves && E.waves.k;
+        s.swoopCd -= dt; if (s.swoopCd <= 0) { s.swoopT = WK ? 1.25 : 1.1; s.swoopCd = rand(3.5, 6) * (WK ? WK.swoop : 1); }
         s.swoopT = Math.max(0, s.swoopT - dt);
         // v4.10 FAIR CROWS: orbit only the FRONT arc of the bird (about +-65 deg of his heading) so they stay on screen
         // v4.14 phone-stuck fix: the soldier's target height was always "bird + 1.5", the bird chased it upward -> both pinned at the ceiling (AH-2) forever.
@@ -6682,9 +6711,18 @@ const Hangar = (() => {
         const stall = (E.soldStall || 0) > 20;
         const a = stall ? P.hd + 0.35 * Math.sin(G.time * 0.5 + s.i) : P.hd + 1.15 * Math.sin(G.time * 0.7 + s.i * 1.9), rad = s.swoopT > 0 && !stall ? 2 : stall ? 14 : 9 + 3 * Math.sin(G.time * 0.8 + s.i);
         tx = P.fx + Math.sin(a) * rad; ty = clamp(P.fy + (stall ? 0 : 1.5), 4, AH - 12) + Math.sin(G.time * 1.2 + s.i) * (stall ? 0.6 : 2); tz = P.fz + Math.cos(a) * rad; sp = stall ? 9 : s.swoopT > 0 ? 26 : 22;
+        if (WK) {
+          sp *= WK.spd;
+          if (s.climbWait > 0) s.climbWait -= dt;
+          else if (s.climb > 0) { s.climb -= dt; ty = clamp(P.fy + 13, 8, AH - 6); tx = P.fx + Math.sin(a) * 7; tz = P.fz + Math.cos(a) * 7; sp = 30 * WK.spd; if (s.climb <= 0) { s.swoopT = 1.3; s.swoopCd = rand(3.5, 6) * WK.swoop; } }
+        }
         s.yaw = Math.atan2(P.fx - s.x, P.fz - s.z);
         s.fireCd -= dt; const dB = Math.hypot(P.fx - s.x, P.fy - s.y, P.fz - s.z);
-        if (s.fireCd <= 0 && dB < 45 && dB > 4 && crowInView(s.x, s.y, s.z, 0.98)) { s.fireCd = rand(2.8, 4.4); fireOrb(s.x, s.y - 0.4, s.z, P.fx, P.fy, P.fz, 24, HC.SOLDIER_ORB_DMG * (E.dmgK || 1)); Audio.play('pew'); }
+        if (s.fireCd <= 0 && dB < 45 && dB > 4 && crowInView(s.x, s.y, s.z, 0.98)) { s.fireCd = rand(2.8, 4.4) * (WK ? WK.fire : 1);
+          const os = 24 * (WK ? Math.min(1.5, WK.spd) : 1);
+          let ax = P.fx, ay = P.fy, az = P.fz;
+          if (WK && WK.lead > 0) { const tt = Math.min(1.2, dB / os) * WK.lead; ax += Math.sin(P.hd) * (P.fv || 0) * tt; az += Math.cos(P.hd) * (P.fv || 0) * tt; ay += (P.vy || 0) * tt * 0.5; }
+          fireOrb(s.x, s.y - 0.4, s.z, ax, ay, az, os, HC.SOLDIER_ORB_DMG * (E.dmgK || 1)); Audio.play('pew'); }
         if (s.swoopT > 0 && !crowAhead(s.x, s.z, 1)) s.swoopT = 0;   // never swoop in from behind
         if (s.swoopT > 0 && dB < 1.6 && P.invuln <= 0 && crowFair(s.x, s.y, s.z)) { damage(HC.SWOOP_DMG * (E.dmgK || 1), 'shotHit'); E.hits++; s.swoopT = 0; }
       }
@@ -7009,7 +7047,7 @@ const Hangar = (() => {
   }
   function reset() { clearCrows(); E = { phase: 'off' }; if (S.group) { show(false); S.door.position.y = TH / 2; for (const o of OBS) o.snd = false; } hudOff(); document.body.classList.remove('cine'); }
   function progress() {
-    if (G.sec === 'field') return 0.8 + ({ intro: 0, boss: 0.01, soldiers: 0.025, open: 0.04 }[E.phase] || 0) + (E.phase === 'boss' ? 0.015 * (1 - E.gen.hp / HC.GEN_HP) : 0);
+    if (G.sec === 'field') return 0.8 + ({ intro: 0, boss: 0.01, soldiers: 0.025, open: 0.04 }[E.phase] || 0) + (E.phase === 'boss' ? 0.015 * (1 - E.gen.hp / genMax()) : 0);
     if (G.sec === 'run') return 0.84 + 0.07 * clamp(E.u / RUN_L, 0, 1);
     return 0.91;
   }
@@ -8991,34 +9029,15 @@ function createHideBase(api) {
     }
     if (!$('simHud')) {
       const s = document.createElement('div'); s.id = 'simHud';
-      s.innerHTML = `<div class="hoPill" id="simTag"></div><div class="simHpRow"><div class="simBar"><i id="simBarI"></i></div><span id="simHp"></span></div><button type="button" id="simTrack"></button>`;
+      s.innerHTML = `<div class="hoPill" id="simTag"></div><div class="simHpRow"><div class="simBar"><i id="simBarI"></i></div><span id="simHp"></span></div>`;
       el.appendChild(s);
-      s.querySelector('#simTrack').addEventListener('click', e => {
-        e.stopPropagation();
-        if (typeof SimSession !== 'undefined' && SimSession.on()) {
-          const cur = SimSession.get().track;
-          SimSession.setTrack(cur === 'learn' ? 'free' : 'learn');
-          return;
-        }
-        if (typeof SimLevel !== 'undefined' && SimLevel.on()) {
-          const cur = SimLevel.get().track;
-          SimLevel.setTrack(cur === 'learn' ? 'free' : 'learn');
-          Audio.play('ui');
-        }
-      });
       if (!$('simNote')) { const n = document.createElement('div'); n.className = 'simNote'; n.id = 'simNote';
         n.textContent = 'Damage is real in here. If SIM HP reaches 0 the program shuts off. Real lives are not at risk. Training slowly raises base power.';
         el.appendChild(n); }
-      if (!$('simLesson')) {
-        const ls = document.createElement('div'); ls.id = 'simLesson';
-        ls.innerHTML = `<div class="box"><div class="lsHead"><span class="lsIc"></span><span class="lsTitle"></span></div><p class="lsText"></p><p class="lsHint"></p><div id="simStars"></div></div>`;
-        el.appendChild(ls);
-      }
       if (!$('simPause')) {
         const pv = document.createElement('div'); pv.id = 'simPause';
-        pv.innerHTML = `<div class="box"><h3>PAUSED</h3><p>Switch training mode or leave the sim.</p>
+        pv.innerHTML = `<div class="box"><h3>PAUSED</h3><p>Resume, or leave the simulation.</p>
           <div class="row"><button class="primary" id="simResume">RESUME</button>
-          <button id="simPauseTrack">FREE PRACTICE</button>
           <button class="ghost" id="simLeave">LEAVE</button></div></div>`;
         el.appendChild(pv);
         pv.addEventListener('click', e => {
@@ -9028,54 +9047,8 @@ function createHideBase(api) {
             else if (typeof SimLevel !== 'undefined') SimLevel.setPaused(false);
           }
           if (e.target.id === 'simLeave') { endSim('leave'); }
-          if (e.target.id === 'simPauseTrack') {
-            if (typeof SimSession !== 'undefined' && SimSession.on()) {
-              const cur = SimSession.get().track;
-              SimSession.setTrack(cur === 'learn' ? 'free' : 'learn');
-              e.target.innerHTML = (SimSession.get().track === 'learn' ? 'LEARN' : 'FREE PRACTICE');
-            } else if (typeof SimLevel !== 'undefined' && SimLevel.on()) {
-              const cur = SimLevel.get().track;
-              SimLevel.setTrack(cur === 'learn' ? 'free' : 'learn');
-              e.target.innerHTML = (SimLevel.get().track === 'learn' ? 'LEARN' : 'FREE PRACTICE');
-            }
-          }
         });
       }
-    }
-    if (!$('simPick')) {
-      const p = document.createElement('div'); p.id = 'simPick';
-      p.innerHTML = `<div class="box"><h3>TRAINING SIMULATION</h3>
-        <p>Pick a drill, then LEARN or FREE PRACTICE. Screens power on, the room goes dark, and a real practice level loads. Hits cost SIM HP only — real lives are safe.</p>
-        <div class="row modes" id="simModes">
-          <button type="button" data-mode="open" class="mode on">OPEN FLIGHT</button>
-          <button type="button" data-mode="endless" class="mode">ENDLESS FLIGHT</button>
-          <button type="button" data-mode="boss" class="mode">BOSS FIGHT</button>
-        </div>
-        <p class="keys" id="simModeBlurb">Level 1's 3D open-movement hangar. Fly in every direction.</p>
-        <div class="row"><button id="simLearn">${icon('learn')}LEARN</button><button id="simFree">${icon('practice')}FREE PRACTICE</button></div>
-        <p class="keys" id="simKeys">FLAP climbs · D-PAD / ARROWS steer · DASH bursts · mount the mech to shoot · PAUSE for the menu</p>
-        <div class="row"><button class="ghost" data-df="cancel">NOT NOW</button></div></div>`;
-      el.appendChild(p);
-      p._simMode = 'open';
-      const blurbs = {
-        open: "Level 1's 3D open-movement hangar. Fly in every direction.",
-        endless: "Level 1's corridor flight, looping endlessly. Auto-forward, same walls and crows.",
-        boss: "Fight General Crow in the training field, using the mech. Same boss mechanics."
-      };
-      p.addEventListener('click', e => {
-        const df = e.target.closest('[data-df]');
-        if (df && df.dataset.df === 'cancel') { p.classList.remove('on'); api.getHo().picking = false; return; }
-        const mb = e.target.closest('[data-mode]');
-        if (mb) {
-          p._simMode = mb.dataset.mode;
-          p.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b === mb));
-          const bl = $('simModeBlurb'); if (bl) bl.textContent = blurbs[p._simMode] || '';
-          Audio.play('ui');
-          return;
-        }
-        if (e.target.closest('#simLearn')) { p.classList.remove('on'); startSim({ track: 'learn', mode: p._simMode || 'open' }); }
-        if (e.target.closest('#simFree')) { p.classList.remove('on'); startSim({ track: 'free', mode: p._simMode || 'open' }); }
-      });
     }
     if (!$('hoShop')) {
       const p = document.createElement('div'); p.id = 'hoShop';
@@ -9196,13 +9169,10 @@ function createHideBase(api) {
 
   function showPicker(preset) {
     hudBits();
-    const p = $('simPick'); if (p) p.classList.remove('on');
     api.getHo().picking = true; BB.hideout.picker = true;
     if (typeof SimSession !== 'undefined' && SimSession.openHolo) SimSession.openHolo({ preset: typeof preset === 'string' ? preset : null });
-    else { if (p) p.classList.add('on'); }
   }
   function closePicker() {
-    const p = $('simPick'); if (p) p.classList.remove('on');
     api.getHo().picking = false; BB.hideout.picker = false;
     if (typeof SimSession !== 'undefined' && SimSession.closeHolo) SimSession.closeHolo(true);
   }
@@ -9309,14 +9279,14 @@ function createHideBase(api) {
     if (SIM.waveT >= 22) { SIM.waveT = 0; SIM.wave = (SIM.wave || 1) + 1; }
   }
   function startSim(diff, mode, typ, craft) {
-    let track = 'free', simMode = 'endless';
+    let simMode = 'endless';
     if (diff && typeof diff === 'object') {
-      track = diff.track === 'learn' ? 'learn' : 'free';
       simMode = diff.simMode || diff.mode || 'endless';
       if (simMode === 'scroll' || simMode === 'arena' || simMode === 'room') simMode = 'endless';
       typ = diff.typ; craft = diff.craft; diff = diff.diff;
     }
-    if (simMode !== 'open' && simMode !== 'boss' && simMode !== 'waves') simMode = 'endless';
+    if (simMode === 'open') simMode = 'waves';   // Open Flight was removed from the menu
+    if (simMode !== 'boss' && simMode !== 'waves') simMode = 'endless';
     const o = api.getHo(); closePicker();
     o.savedPos = { x: o.x, y: o.y, z: o.z, yaw: o.yaw };
     if (o.cut) { Bubbles.reset(); Voice.stop(); capt(''); document.body.classList.remove('storyOn'); o.cut = null; }
@@ -9324,21 +9294,7 @@ function createHideBase(api) {
     hudBits();
     const se = $('simEnd'); if (se) se.classList.remove('on');
     const tz = $('hoToast'); if (tz) tz.classList.remove('on');
-    if (typeof SimSession !== 'undefined') {
-      SimSession.request({ mode: simMode, track, diff: (typeof diff === 'string' && /^(easy|normal|hard)$/.test(diff)) ? diff : 'normal' });
-      return;
-    }
-    o.phase = 'sim'; o.t = 0;
-    groups.hide.visible = true;
-    const me = api.getH() && api.getH().me && api.getH().me.group;
-    const md = 'scroll', tp = 'mixed', cr = track === 'learn' ? 'bird' : (craft || 'bird'), df = diff || 'normal';
-    SimLevel.start({ diff: df, mode: md, typ: tp, craft: cr, track, parent: groups.hide, hideGroup: groups.hide, me, sc });
-    if (SIM) { SIM.on = true; SIM.g = SimLevel.get().g; SIM.mode = md; SIM.type = tp; SIM.track = track; }
-    $('simHud').classList.add('on');
-    const tb = $('simTrack'); if (tb) tb.innerHTML = icon(track === 'learn' ? 'learn' : 'practice') + (track === 'learn' ? 'LEARN' : 'FREE');
-    simButtons(true);
-    BB.hideout.sim = { started: true, diff: df, mode: md, type: tp, craft: cr, wave: 1, ended: false, dmg: 0, kills: 0 };
-    needSnap = true;
+    SimSession.request({ mode: simMode, diff: (typeof diff === 'string' && /^(easy|normal|hard)$/.test(diff)) ? diff : 'normal' });
   }
 
   function spawnCrow(i, df, kind, z0) {
@@ -9411,7 +9367,6 @@ function createHideBase(api) {
     const o = api.getHo(); o.phase = 'play'; o.t = 0;
     o.x = B.midX + 2; o.z = B.midZ; o.y = 0; o.vy = 0; o.yaw = 0; needSnap = true;
     $('simHud').classList.remove('on');
-    const ls = $('simLesson'); if (ls) ls.classList.remove('on');
     const pv = $('simPause'); if (pv) pv.classList.remove('on');
     const bb = $('bossBar'); if (bb) bb.classList.remove('on');
     const note = $('simNote'); if (note) note.classList.remove('show');
@@ -9759,8 +9714,6 @@ function createHideBase(api) {
       if (is('pause') || is('back') || code === 'BtnStart' || code === 'Escape') {
         if (SimLevel.get().paused && (is('back') || code === 'Escape')) { /* stay in pause; Leave is a button */ }
         SimLevel.setPaused(!SimLevel.get().paused);
-        const pt = $('simPauseTrack');
-        if (pt) pt.textContent = SimLevel.get().track === 'learn' ? 'FREE PRACTICE' : 'LEARN';
         return true;
       }
       if (SimLevel.get().paused) return true;
@@ -11030,21 +10983,13 @@ const SimLevel = (() => {
      open    — Free.enterRoom() 3D open-movement hangar
      endless — escape corridor, looping before the transport cut
      boss    — Hangar field + General Crow, mech already mounted
-   LEARN / FREE layer on top. SIM HP only; real lives are never spent.
+   internal v3: no learn/practice choice; every program asks for a difficulty, keeps a per-mode/per-difficulty
+   high score, and teaches the controls with small contextual hints while you play. SIM HP only; real lives are never spent.
    Level 1 and the darkened final sky zone are left untouched.
    ===================================================================== */
 const SimSession = (() => {
-  const LESSONS = [
-    { id: 'fly',    ic: 'flap',  title: 'FLY',           text: "Now you'll learn to fly",                         hint: 'Press FLAP to climb. Do it a few times.' },
-    { id: 'turn',   ic: 'left',  title: 'TURN',          text: 'Press LEFT to turn while flying',                  hint: 'Steer with LEFT, then RIGHT.' },
-    { id: 'dash',   ic: 'dash',  title: 'DASH',          text: 'DASH does this',                                   hint: 'Press DASH for a short burst of speed.' },
-    { id: 'mech',   ic: 'mech',  title: 'MECH',          text: 'Mount the mech to shoot',                          hint: 'Press 2, or fly into the mech pickup.' },
-    { id: 'shoot',  ic: 'fire',  title: 'SHOOT',         text: 'Now shoot this target',                            hint: 'Press FIRE to hit the target ahead.' },
-    { id: 'moving', ic: 'crow',  title: 'MOVING TARGET', text: 'The target can move',                              hint: 'Lead the moving target and shoot.' },
-    { id: 'fast',   ic: 'speed', title: 'SPEED',         text: 'Fly faster and shoot',                             hint: 'DASH, then FIRE at the target.' },
-    { id: 'power',  ic: 'bolt',  title: 'POWER-UP',      text: "Here's a power-up and how power-ups work",        hint: 'Fly through the glowing pickup.' },
-  ];
-  const MODE_NAME = { open: 'OPEN FLIGHT', endless: 'ENDLESS FLIGHT', boss: 'BOSS FIGHT', waves: 'CROW WAVES' };
+  const MODE_NAME = { endless: 'ENDLESS FLIGHT', boss: 'BOSS FIGHT', waves: 'CROW WAVES' };
+  const DIFF_MULT = { easy: 1, normal: 1.5, hard: 2 };
   const DIFF_NAME = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD' };
   // ---- Training programs per level (future-proofing hook) ----
   // Each level that has been played/unlocked lists the programs it offers. A Boss Fight entry only exists for a
@@ -11055,10 +11000,9 @@ const SimSession = (() => {
     level1: {
       name: 'LEVEL 1',
       programs: [
-        { mode: 'waves',   label: 'Open Fight · Crow Waves', diff: true },
-        { mode: 'open',    label: 'Open Flight' },
-        { mode: 'endless', label: 'Endless Flight' },
-        { mode: 'boss',    label: 'Boss Fight · General Crow', boss: 'General Crow' },
+        { mode: 'waves',   label: 'Crow Waves', diff: true },
+        { mode: 'endless', label: 'Endless Flight', diff: true },
+        { mode: 'boss',    label: 'Boss Fight · General Crow', diff: true, boss: 'General Crow' },
       ],
       locks: [],          // e.g. { feature: 'ult', from: 'v5.0' } — added over time, none yet
     },
@@ -11079,10 +11023,9 @@ const SimSession = (() => {
   function baseApi() { return (typeof BB !== 'undefined' && BB.Story && BB.Story.base) || null; }
   function ho() { return (typeof BB !== 'undefined' && BB.Story && BB.Story.ho) || null; }
   const S = {
-    on: false, mode: 'endless', track: 'free', diff: 'normal', pts: 0, ptT: 0,
+    on: false, mode: 'endless', diff: 'normal', pts: 0, ptT: 0,
     trans: null, paused: false, wrapN: 0, power0: 0, t: 0, kills0: 0,
-    lesson: 0, learn: {}, stars: [0, 0, 0, 0, 0, 0, 0, 0],
-    lastFire: 0, lastDash: 0, lastHits: 0, oc: [],
+    lastFire: 0, lastDash: 0, lastHits: 0, oc: [], hint: null,
   };
 
   function on() { return !!S.on; }
@@ -11115,6 +11058,7 @@ const SimSession = (() => {
         <div class="holoBootLab">SYSTEM</div>
         <p class="holoLine" id="holoLine"></p>
         <p class="holoSub" id="holoSub"></p>
+        <div class="holoBest" id="holoBest"></div>
         <div class="holoOpts" id="holoOpts"></div>
       </div>`;
       view.appendChild(h);
@@ -11137,7 +11081,7 @@ const SimSession = (() => {
   function setHoloOpts(list) {
     const box = $('holoOpts'); if (!box) return;
     S.holoList = list || [];
-    box.innerHTML = S.holoList.map((it, i) => `<button type="button" data-holo="${it.act}"${it.val ? ` data-val="${it.val}"` : ''}><i>${i + 1}</i>${it.label}</button>`).join('');
+    box.innerHTML = S.holoList.map((it, i) => `<button type="button" data-holo="${it.act}"${it.val ? ` data-val="${it.val}"` : ''}><i>${i + 1}</i>${it.label}${it.sub ? `<em>${it.sub}</em>` : ''}</button>`).join('');
   }
   // The AI only ever appears inside the chamber: if the player is anywhere else (e.g. at Quill by the gate),
   // fade, put them on the pad, then boot the hologram there.
@@ -11214,10 +11158,15 @@ const SimSession = (() => {
     if (line) say(line);
     if (BB.hideout && BB.hideout.holo) Object.assign(BB.hideout.holo, { step }, extra || {});
   }
-  function askDiff() {
-    holoStep('diff', 'Crow Waves loaded. Choose your difficulty.', [
-      { act: 'diff', val: 'easy', label: 'Easy' }, { act: 'diff', val: 'normal', label: 'Normal' }, { act: 'diff', val: 'hard', label: 'Hard' },
-    ], { mode: 'waves' });
+  // ---- high scores: best session score per mode and difficulty (persist copy saves, nosave copy keeps memory only)
+  function bestGet(mode, diff) { const b = Save.data && Save.data.simBest; return (b && b[mode + '.' + diff]) || 0; }
+  function bestSet(mode, diff, v) { Save.data.simBest = Save.data.simBest || {}; Save.data.simBest[mode + '.' + diff] = v; Save.save(); }
+  function askDiff(mode) {
+    mode = mode || S.holoMode || 'waves';
+    S.holoMode = mode;
+    const nm = (MODE_NAME[mode] || 'Program');
+    const opts = ['easy', 'normal', 'hard'].map(d => ({ act: 'diff', val: d, label: DIFF_NAME[d][0] + DIFF_NAME[d].slice(1).toLowerCase(), sub: 'BEST ' + bestGet(mode, d) }));
+    holoStep('diff', nm.charAt(0) + nm.slice(1).toLowerCase() + ' loaded. Choose your difficulty.', opts, { mode });
   }
   function holoKey(code) {
     if (!S.holo || !S.holoList || !S.holoList.length || S.holoStep === 'boot') return false;
@@ -11236,27 +11185,18 @@ const SimSession = (() => {
       return;
     }
     if (act === 'cont') {
-      if (S.holoPreset === 'waves') { askDiff(); return; }
+      if (S.holoPreset === 'waves') { askDiff('waves'); return; }
       holoStep('mode', 'Which training program shall we run?', trainingCfg().programs.map(pr => ({ act: 'mode', val: pr.mode, label: pr.label })));
       return;
     }
     if (act === 'mode') {
-      S.holoMode = (val === 'open' || val === 'boss' || val === 'waves') ? val : 'endless';
-      if (S.holoMode === 'waves') { askDiff(); return; }
-      holoStep('track', 'Learn each move, or begin free practice.', [
-        { act: 'track', val: 'learn', label: 'LEARN' },
-        { act: 'track', val: 'free', label: 'FREE PRACTICE' },
-      ], { mode: S.holoMode });
+      S.holoMode = (val === 'boss' || val === 'waves') ? val : 'endless';
+      askDiff(S.holoMode);
       return;
     }
     if (act === 'diff') {
-      S.holoMode = 'waves'; S.holoDiff = DIFF_NAME[val] ? val : 'normal'; S.holoTrack = 'free';
+      S.holoDiff = DIFF_NAME[val] ? val : 'normal';
       goTransfer({ diff: S.holoDiff });
-      return;
-    }
-    if (act === 'track') {
-      S.holoTrack = val === 'learn' ? 'learn' : 'free';
-      goTransfer({ track: S.holoTrack });
     }
   }
   function goTransfer(extra) {
@@ -11268,14 +11208,14 @@ const SimSession = (() => {
     setTimeout(() => beginTransfer(), 650);
   }
   function beginTransfer() {
-    const mode = S.holoMode || 'endless', track = S.holoTrack || 'free', diff = S.holoDiff || 'normal';
+    const mode = S.holoMode || 'endless', diff = S.holoDiff || 'normal';
     const h = $('simHolo'); if (h) h.classList.remove('on', 'ready', 'booting');
     const api = baseApi();
     if (api && api.setChamberHolo) api.setChamberHolo(false, 0);
     if (api && api.setHoloPanel) api.setHoloPanel(false, 0);
     if (typeof Voice !== 'undefined') Voice.stop();
     S.holo = false; S.holoStep = null; document.body.classList.remove('simHoloOn');
-    request({ mode, track, diff });
+    request({ mode, diff });
   }
   function setXfer(on, k) {
     ensureUI();
@@ -11314,13 +11254,11 @@ const SimSession = (() => {
   function request(opts) {
     if (S.on || (S.trans && S.trans.dir === 'in')) return;
     S.mode = (opts && opts.mode) || 'endless';
-    if (S.mode !== 'open' && S.mode !== 'boss' && S.mode !== 'waves') S.mode = 'endless';
+    if (S.mode === 'open') S.mode = 'waves';   // the Open Flight program was removed from the menu
+    if (S.mode !== 'boss' && S.mode !== 'waves') S.mode = 'endless';
     S.diff = DIFF_NAME[opts && opts.diff] ? opts.diff : 'normal';
-    S.track = S.mode === 'waves' ? 'free' : ((opts && opts.track) === 'learn' ? 'learn' : 'free');
-    S.wrapN = 0; S.t = 0; S.paused = false; S._trainT = 0; S.pts = 0; S.ptT = 0; S.waveN = 0; S.wavesCleared = 0;
-    S.learn = { flaps: 0, lefts: 0, rights: 0, dashes: 0, hits: 0, moveHits: 0, fastHits: 0, powers: 0 };
-    S.stars = LESSONS.map(() => 0);
-    S.lesson = (S.mode === 'boss' || S.mode === 'waves') ? 4 : 0;
+    S.mult = DIFF_MULT[S.diff] || 1; S.hint = null; S.hintUsed = {};
+    S.wrapN = 0; S.t = 0; S.paused = false; S._trainT = 0; S.pts = 0; S.ptT = 0; S.bossFrac = 0; S.waveN = 0; S.wavesCleared = 0;
     S.power0 = Save.data.basePower || 0;
     S.kills0 = G.crowsDowned || 0;
     ensureUI();
@@ -11342,7 +11280,7 @@ const SimSession = (() => {
     }
     cutShot('door', 0, true);
     Audio.play('slide');
-    BB.hideout = Object.assign(BB.hideout || {}, { sim: { started: true, mode: S.mode, track: S.track, diff: S.diff, ended: false }, cut: { phase: 'door', beats: ['door'] } });
+    BB.hideout = Object.assign(BB.hideout || {}, { sim: { started: true, mode: S.mode, diff: S.diff, ended: false }, cut: { phase: 'door', beats: ['door'] } });
   }
 
   // camera shots for the chamber cutscene (all inside the dark screen room)
@@ -11493,7 +11431,7 @@ const SimSession = (() => {
       const h = $('simHud'); if (!h) return;
       el = document.createElement('span'); el.id = 'simTrain'; h.appendChild(el);
     }
-    el.textContent = (S.on ? 'PTS ' + (S.pts || 0) + ' · ' : '') + 'TRAINING LV ' + trainLv();
+    el.textContent = (S.on ? 'PTS ' + (S.pts || 0) + ' · BEST ' + Math.max(S.pts || 0, bestGet(S.mode, S.diff)) + ' · ' : '') + 'TRAINING LV ' + trainLv();
   }
   function waveStart(n, count) { S.waveN = n; banner('WAVE ' + n + ' · ' + count + ' CROWS · ' + (DIFF_NAME[S.diff] || ''), 2200); updWaveTag(); }
   function waveClear(n, mult) { S.wavesCleared = (S.wavesCleared || 0) + 1; const p = Math.round(30 * n * (mult || 1)); addPts(p); banner('WAVE ' + n + ' CLEARED  +' + p, 2000); Audio.play('checkpoint'); }
@@ -11566,7 +11504,7 @@ const SimSession = (() => {
       snapSimCam();
     } else {
       Hangar.enter(true);
-      if (typeof Hangar.prepSim === 'function') Hangar.prepSim('boss');
+      if (typeof Hangar.prepSim === 'function') Hangar.prepSim('boss', { diff: S.diff });
       if (Free.F && Free.F.room) Free.F.room.visible = false;
       P.invuln = 0;
       bird.group.visible = true;
@@ -11576,12 +11514,12 @@ const SimSession = (() => {
     hideSimChrome();
     showHud();
     S.camHold = 1.0;
-    setTrack(S.track, true);
-    const label = 'SIMULATION · ' + (MODE_NAME[S.mode] || S.mode.toUpperCase()) + (S.mode === 'waves' ? ' · ' + (DIFF_NAME[S.diff] || '') : ' · PRACTICE');
+    updTrainHud();
+    const label = 'SIMULATION · ' + (MODE_NAME[S.mode] || S.mode.toUpperCase()) + ' · ' + (DIFF_NAME[S.diff] || '');
     HUD.sys(label);
     banner(label, 3200);
     Audio.play('ready');
-    BB.hideout.sim = Object.assign(BB.hideout.sim || {}, { booted: true, mode: S.mode, track: S.track, sec: G.sec });
+    BB.hideout.sim = Object.assign(BB.hideout.sim || {}, { booted: true, mode: S.mode, diff: S.diff, sec: G.sec });
   }
 
   function spawnOpenCrows() {
@@ -11666,7 +11604,7 @@ const SimSession = (() => {
     // fresh obstacles and crows for the next lap (none are in view at either corner)
     if (typeof resetObstacles === 'function') resetObstacles();
     if (typeof spawnCrows === 'function') spawnCrows();
-    S.wrapN += 1;
+    S.wrapN += 1; addPts(Math.round(20 * (S.mult || 1)));
     updWaveTag();
     BB.hideout.sim = Object.assign(BB.hideout.sim || {}, { laps: S.wrapN });
   }
@@ -11678,10 +11616,10 @@ const SimSession = (() => {
     if (tag) tag.innerHTML = '<b>SIM · ' + (MODE_NAME[S.mode] || '') + '</b>';
     updWaveTag();
     updHp();
-    updTrackBtn();
+    updTrainHud();
   }
   function hideHud() {
-    ['simHud', 'simLesson', 'simPause', 'simNote', 'simBanner', 'simGrid'].forEach(id => {
+    ['simHud', 'simPause', 'simNote', 'simBanner', 'simGrid', 'simHint'].forEach(id => {
       const e = $(id); if (e) e.classList.remove('on', 'show');
     });
     const note = $('simNote'); if (note) note.classList.remove('show');
@@ -11693,82 +11631,86 @@ const SimSession = (() => {
     if (hp) hp.textContent = 'SIM HP ' + Math.max(0, Math.round(cur));
     if (bar) bar.style.width = (100 * cur / max) + '%';
   }
-  function updTrackBtn() {
-    updTrainHud();
-    const tb = $('simTrack');
-    if (tb) tb.innerHTML = (typeof icon === 'function' ? icon(S.track === 'learn' ? 'learn' : 'practice') : '') + (S.track === 'learn' ? 'LEARN' : 'FREE');
-    const pt = $('simPauseTrack');
-    if (pt) pt.textContent = S.track === 'learn' ? 'FREE PRACTICE' : 'LEARN';
-  }
+  function noteHit() { /* hit hook kept for the open-room bullets; nothing to track now */ }
 
-  function setTrack(track, silent) {
-    S.track = track === 'learn' ? 'learn' : 'free';
-    updTrackBtn();
-    const ls = $('simLesson');
-    if (S.track === 'learn') {
-      if (ls) ls.classList.add('on');
-      renderLesson();
-    } else if (ls) ls.classList.remove('on');
-    if (!silent) Audio.play('ui');
+  // ---- contextual control hints (sim only): one small white pill at a time, shown at the right moment, fading after a
+  // few seconds or as soon as the player uses that control. Never blocks play (pointer-events none).
+  const MOBILE_KEY = { flap: 'FLAP', dash: 'DASH', fire: 'FIRE', lock: 'LOCK', ult: 'ULT', left: 'D-PAD', right: 'D-PAD', up: 'D-PAD', down: 'D-PAD' };
+  function keyOf(a, max) {
+    if (typeof G !== 'undefined' && G.mode === 'mobile') return MOBILE_KEY[a] || a.toUpperCase();
+    if (a === 'ult') return (keysFor('ult', 1) || 'Q') + ' / ' + (keysFor('ult2', 1) || 'E');
+    if (a === 'steer') return pairKeys('left', 'right');
+    return keysFor(a, max || 2) || a.toUpperCase();
   }
-  function lessonDone(i) {
-    const L = LESSONS[i], st = S.learn;
-    if (!L) return true;
-    if (L.id === 'fly') return st.flaps >= 4;
-    if (L.id === 'turn') return st.lefts >= 1 && st.rights >= 1;
-    if (L.id === 'dash') return st.dashes >= 1;
-    if (L.id === 'mech') return P.machineT > 0;
-    if (L.id === 'shoot') return st.hits >= 1;
-    if (L.id === 'moving') return st.moveHits >= 1;
-    if (L.id === 'fast') return st.fastHits >= 1;
-    if (L.id === 'power') return st.powers >= 1;
-    return false;
-  }
-  function renderLesson() {
-    const L = LESSONS[S.lesson], box = $('simLesson');
-    if (!L || !box) return;
-    const ic = box.querySelector('.lsIc'), title = box.querySelector('.lsTitle'), text = box.querySelector('.lsText'), hint = box.querySelector('.lsHint');
-    if (title) title.textContent = 'LEARN · ' + L.title;
-    if (text) text.textContent = L.text;
-    if (hint) hint.textContent = L.hint;
-    if (ic && typeof icon === 'function') ic.innerHTML = icon(L.ic);
-    const stars = $('simStars');
-    if (stars) stars.innerHTML = LESSONS.map((x, i) => '<i class="' + (S.stars[i] ? 'on' : '') + (i === S.lesson ? ' cur' : '') + '"></i>').join('');
-  }
-  function noteHit() {
-    S.learn.hits = (S.learn.hits || 0) + 1;
-    if (S.lastDash > G.time - 1.1) S.learn.fastHits = (S.learn.fastHits || 0) + 1;
-    if (S.mode !== 'open' || S.oc.some(c => c.alive)) S.learn.moveHits = (S.learn.moveHits || 0) + 1;
-  }
-  function stepLearn() {
-    if (S.track !== 'learn' || S.paused) return;
-    if (input.flap) S.learn.flaps = (S.learn.flaps || 0) + 1;
-    if (typeof held === 'function') {
-      if (held('left')) S.learn.lefts = (S.learn.lefts || 0) + 1;
-      if (held('right')) S.learn.rights = (S.learn.rights || 0) + 1;
+  const HINTS = {
+    endless: [
+      { id: 'flap',  a: ['flap'],          at: 0.5,  keys: ['flap'],  text: 'flap to climb' },
+      { id: 'steer', a: ['left', 'right'], at: 3.5,  keys: ['steer'], text: 'steer around the walls' },
+      { id: 'dash',  a: ['dash'],          at: 9,    keys: ['dash'],  text: 'dash for a burst of speed' },
+      { id: 'fire',  a: ['fire'],          at: 14,   keys: ['fire'],  text: 'fire when you are in the mech', when: () => P.machineT > 0 },
+    ],
+    waves: [
+      { id: 'fire',  a: ['fire'],          at: 0.8,  keys: ['fire'],  text: 'fire at the crows' },
+      { id: 'flap',  a: ['flap'],          at: 5,    keys: ['flap'],  text: 'hold to thrust, let go to hover' },
+      { id: 'steer', a: ['left', 'right', 'up', 'down'], at: 9, keys: ['steer', 'up', 'down'], text: 'steer and tilt' },
+      { id: 'dash',  a: ['dash'],          at: 14,   keys: ['dash'],  text: 'dash to ram a crow or dodge' },
+      { id: 'lock',  a: ['lock'],          at: 19,   keys: ['lock'],  text: 'hold to lock on to a crow' },
+      { id: 'ult',   a: ['ult', 'ult2'],   at: 26,   keys: ['ult'],   text: 'ultimates, when the meter is full' },
+    ],
+  };
+  HINTS.boss = [
+    { id: 'fire',  a: ['fire'],          at: 0.8,  keys: ['fire'],  text: 'fire at the General' },
+    { id: 'flap',  a: ['flap'],          at: 5,    keys: ['flap'],  text: 'hold to thrust, let go to hover' },
+    { id: 'steer', a: ['left', 'right', 'up', 'down'], at: 9, keys: ['steer', 'up', 'down'], text: 'steer and tilt, stay in the ring' },
+    { id: 'dash',  a: ['dash'],          at: 14,   keys: ['dash'],  text: 'dash to dodge his charge' },
+    { id: 'lock',  a: ['lock'],          at: 19,   keys: ['lock'],  text: 'hold to lock on' },
+    { id: 'ult',   a: ['ult', 'ult2'],   at: 26,   keys: ['ult'],   text: 'ultimates, when the meter is full' },
+  ];
+  const anyHeld = list => list.some(a => (typeof held === 'function' && held(a)) || (a === 'flap' && input.flap) || (a === 'dash' && input.dash) || (a === 'fire' && input.fire));
+  function hintEl() {
+    let el = $('simHint');
+    if (!el) {
+      const view = $('view'); if (!view) return null;
+      el = document.createElement('div'); el.id = 'simHint';
+      el.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 9.5h7M4.5 6.5h1M7.5 6.5h1M10.5 6.5h1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span class="hk"></span><span class="ht"></span>';
+      view.appendChild(el);
     }
-    if (input.dash) { S.learn.dashes = (S.learn.dashes || 0) + 1; S.lastDash = G.time; }
-    if ((G.bulletHits || 0) > S.lastHits) { noteHit(); S.lastHits = G.bulletHits || 0; }
-    if (P.machineT > 0 && LESSONS[S.lesson] && LESSONS[S.lesson].id === 'mech') { /* counted by lessonDone */ }
-    if (S.stars[7] === 0 && (P.machineT > 0 && S.mode === 'open' && Free && Free.F && !Free.F.pad && S.t > 2.5)) S.learn.powers = 1;
-    if (S.mode === 'endless' && P.s > 80 && S.stars[7] === 0) {
-      // a pickup collected sets machineT; count a late mount or any health bump as power-up practice
+    return el;
+  }
+  function stepHints(dt) {
+    if (S.paused || S.trans) return;
+    const list = HINTS[S.mode] || HINTS.endless;
+    const H = S.hint || (S.hint = { cur: null, t: 0, gap: 0.4, done: {}, log: [] });
+    for (const d of list) if (!H.done[d.id] && !(H.cur && H.cur.id === d.id) && anyHeld(d.a)) { S.hintUsed[d.id] = true; }
+    const el = hintEl(); if (!el) return;
+    if (H.cur) {
+      H.t += dt;
+      const used = anyHeld(H.cur.a);
+      if (used && !H.usedAt) H.usedAt = H.t;
+      const life = H.usedAt ? Math.min(5.2, H.usedAt + 0.9) : 5.2;
+      el.classList.toggle('fade', H.t > life - 0.6);
+      if (H.t >= life) { el.classList.remove('on', 'fade'); H.done[H.cur.id] = true; H.cur = null; H.gap = 1.1; }
+      return;
     }
-    if (lessonDone(S.lesson) && !S.stars[S.lesson]) {
-      S.stars[S.lesson] = 1;
-      addPts(25);
-      Audio.play('checkpoint');
-      if (S.lesson < LESSONS.length - 1) { S.lesson++; renderLesson(); }
-      else { HUD.sys('LEARN COMPLETE — switch to FREE PRACTICE whenever you like'); banner('LEARN COMPLETE', 2400); }
+    if (H.gap > 0) { H.gap -= dt; return; }
+    for (const d of list) {
+      if (H.done[d.id] || S.t < d.at) continue;
+      if (d.when && !d.when()) continue;
+      if (S.hintUsed[d.id]) { H.done[d.id] = true; continue; }
+      H.cur = d; H.t = 0; H.usedAt = 0; H.log.push(d.id);
+      el.querySelector('.hk').innerHTML = d.keys.map(k => '<kbd>' + keyOf(k) + '</kbd>').join('');
+      el.querySelector('.ht').textContent = d.text;
+      el.classList.remove('fade'); el.classList.add('on');
+      BB.hideout.sim = Object.assign(BB.hideout.sim || {}, { hints: H.log.slice() });
+      break;
     }
   }
+  function clearHint() { const el = $('simHint'); if (el) el.classList.remove('on', 'fade'); S.hint = null; }
 
   function setPaused(on) {
     S.paused = !!on;
     const pv = $('simPause');
     if (pv) pv.classList.toggle('on', S.paused);
-    const pt = $('simPauseTrack');
-    if (pt) pt.textContent = S.track === 'learn' ? 'FREE PRACTICE' : 'LEARN';
     if (!on && G.state === 'paused') setState('playing');
   }
 
@@ -11779,13 +11721,17 @@ const SimSession = (() => {
     if (S.camHold > 0) { S.camHold -= dt; snapSimCam(); }
     S.t += dt;
     S.ptT = (S.ptT || 0) + dt;
-    if (S.ptT >= 4) { S.ptT -= 4; addPts(1); }
+    if (S.ptT >= 4) { S.ptT -= 4; addPts(Math.max(1, Math.round(S.mult || 1))); }
     const kills = G.crowsDowned || 0;
-    if (kills > (S.kills0 || 0)) { if (S.mode !== 'waves') addPts(10 * (kills - S.kills0)); S.kills0 = kills; }
+    if (kills > (S.kills0 || 0)) { if (S.mode !== 'waves') addPts(Math.round(10 * (kills - S.kills0) * (S.mult || 1))); S.kills0 = kills; }
+    if (S.mode === 'boss' && typeof Hangar !== 'undefined' && Hangar.E && Hangar.E.gen && Hangar.E.gen.maxHp) {
+      const g = Hangar.E.gen, fr = clamp(1 - Math.max(0, g.hp) / g.maxHp, 0, 1);
+      if (fr > (S.bossFrac || 0)) { addPts(Math.round((fr - (S.bossFrac || 0)) * 100 * (S.mult || 1))); S.bossFrac = fr; }
+    }
     updTrainHud();
     updHp();
     if (S.mode === 'open') stepOpenCrows(dt);
-    stepLearn();
+    stepHints(dt);
     if (S.mode === 'endless' && G.sec === 'escape' && P.s >= LOOP.from) wrapEndless();
   }
 
@@ -11798,7 +11744,7 @@ const SimSession = (() => {
     if (!S.on) return;
     HUD.sys('SIMULATION · GENERAL DEFEATED — practice complete');
     banner('BOSS DEFEATED · SIMULATION', 3200);
-    addPts(150);
+    addPts(Math.round(150 * (S.mult || 1)));
     Audio.play('victory');
     Tut.show('The General is down. This is a simulation — the real final zone stays locked. Leave when you are ready.', 'tip', 4);
     BB.hideout.sim = Object.assign(BB.hideout.sim || {}, { bossWin: true });
@@ -11812,7 +11758,7 @@ const SimSession = (() => {
     S.paused = false;
     if (G.state === 'dead' || (G.state === 'paused' && reason !== 'pause')) setState('playing');
     if (S.trans && S.trans.dir === 'in') { endReveal(); }
-    S.endPts = S.pts || 0; S.endT = Math.round(S.t || 0); S.endWaves = S.wavesCleared || 0; S.endMode = S.mode;
+    S.endPts = S.pts || 0; S.endT = Math.round(S.t || 0); S.endWaves = S.wavesCleared || 0; S.endMode = S.mode; S.endDiff = S.diff;
     S.trans = { dir: 'out', phase: 'shut', t: 0, reason, t0: nowMs() };
     document.body.classList.add('simTransOn', 'simCut');
     if (!S._iv) S._iv = setInterval(() => { if (S.trans) tickTrans(0); if (S.holo) tickHolo(0); }, 50);
@@ -11822,7 +11768,7 @@ const SimSession = (() => {
 
   function finishTeardown(reason) {
     clearOpenCrows();
-    hideHud();
+    hideHud(); clearHint();
     const lives = P.lives;
     if (typeof Hangar !== 'undefined' && Hangar.reset) Hangar.reset();
     if (typeof Free !== 'undefined' && Free.reset) Free.reset();
@@ -11849,7 +11795,10 @@ const SimSession = (() => {
     const before = Save.data.basePower || 0;
     const gained = awardTrain(pts / 100);
     const after = Save.data.basePower || 0;
-    S.lastReport = { pts, gained: +gained.toFixed(2), before: +before.toFixed(2), after: +after.toFixed(2), reason, mode: S.endMode, secs: S.endT, waves: S.endWaves, lv: trainLv() };
+    const bestBefore = bestGet(S.endMode, S.endDiff), isNew = pts > 0 && pts > bestBefore;
+    if (isNew) bestSet(S.endMode, S.endDiff, pts);
+    const bestNow = Math.max(bestBefore, pts);
+    S.lastReport = { pts, gained: +gained.toFixed(2), before: +before.toFixed(2), after: +after.toFixed(2), reason, mode: S.endMode, diff: S.endDiff, best: bestNow, prevBest: bestBefore, newBest: isNew, secs: S.endT, waves: S.endWaves, lv: trainLv() };
     ensureUI();
     const o = ho(); if (o) o.picking = true;
     S.holo = true; S.holoTitle = 'SESSION COMPLETE'; S.holoT0 = nowMs(); document.body.classList.add('simHoloOn');
@@ -11857,11 +11806,16 @@ const SimSession = (() => {
     const api = baseApi();
     if (api && api.setChamberHolo) api.setChamberHolo(true, 1);
     const head = reason === 'down' ? 'Simulation ended.' : 'Session complete.';
-    const line = head + ' You earned ' + pts + ' training points.' + (gained > 0.004 ? ' Base power +' + gained.toFixed(2) + '.' : (after >= 80 ? ' Base power is at its limit.' : ''));
+    const line = head + ' You earned ' + pts + ' training points.' + (gained > 0.004 ? ' Base power +' + gained.toFixed(2) + '.' : (after >= 80 ? ' Base power is at its limit.' : '')) + (isNew ? ' New high score.' : '');
     S.holoStep = 'report';
     setHoloLine(line);
     setHoloOpts([{ act: 'done', label: 'Continue' }]);
-    const sub = $('holoSub'); if (sub) sub.textContent = (MODE_NAME[S.endMode] || '') + (S.endWaves ? ' · ' + S.endWaves + ' waves cleared' : '') + ' · ' + (S.endT || 0) + 's · TRAINING LV ' + trainLv() + ' · real lives unchanged';
+    const sub = $('holoSub'); if (sub) sub.textContent = (MODE_NAME[S.endMode] || '') + ' · ' + (DIFF_NAME[S.endDiff] || '') + (S.endWaves ? ' · ' + S.endWaves + ' waves cleared' : '') + ' · ' + (S.endT || 0) + 's · TRAINING LV ' + trainLv() + ' · real lives unchanged';
+    const hb = $('holoBest');
+    if (hb) {
+      hb.innerHTML = (isNew ? '<span class="nb"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.6l1.9 4 4.3.5-3.2 2.9.9 4.3L8 11.1 4.1 13.3l.9-4.3L1.8 6.1l4.3-.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>NEW HIGH SCORE</span>' : '') + '<span class="bs">BEST ' + bestNow + '</span><span class="sc">SCORE ' + pts + '</span>';
+      hb.classList.add('on');
+    }
     say(line, { rate: 0.95 });
     Audio.play(reason === 'down' ? 'deny' : 'checkpoint');
     if (BB.hideout && BB.hideout.sim) Object.assign(BB.hideout.sim, { ended: true, reason, t: S.endT, wrap: S.wrapN, report: S.lastReport });
@@ -11875,6 +11829,7 @@ const SimSession = (() => {
     S.holo = false; S.holoStep = null; document.body.classList.remove('simHoloOn');
     const h = $('simHolo'); if (h) h.classList.remove('on', 'ready', 'booting', 'report');
     const sub = $('holoSub'); if (sub) sub.textContent = '';
+    const hb2 = $('holoBest'); if (hb2) { hb2.innerHTML = ''; hb2.classList.remove('on'); }
     setHoloOpts([]);
     const api = baseApi();
     if (api && api.setChamberHolo) api.setChamberHolo(false, 0);
@@ -11887,7 +11842,7 @@ const SimSession = (() => {
   }
   function showEnd(reason) { showReport(reason); }
 
-  return { request, bootPlay, tickTrans, step, leave, down, on, get, setTrack, setPaused, wrapEndless, roomBullet, onBossWin, showHud, updHp, noteHit, openHolo, closeHolo, holoOn, holoChoose, tickHolo, holoKey, waveStart, waveClear, waveKill, addPts, featureLocked, trainingCfg, TRAINING, LOOP };
+  return { request, bootPlay, tickTrans, step, leave, down, on, get, bestGet, bestSet, HINTS, setPaused, wrapEndless, roomBullet, onBossWin, showHud, updHp, noteHit, openHolo, closeHolo, holoOn, holoChoose, tickHolo, holoKey, waveStart, waveClear, waveKill, addPts, featureLocked, trainingCfg, TRAINING, LOOP };
 })();
 
 /* =====================================================================
