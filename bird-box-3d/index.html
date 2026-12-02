@@ -603,6 +603,30 @@
   #hoHud.simOn .hoHint,#hoHud.simOn .hoToast{display:none}
   #hoHud .simNote{position:absolute;left:10px;bottom:12px;display:none;max-width:min(560px,82vw);background:rgba(255,255,255,.9);border:1px solid #dfe5ec;border-radius:999px;padding:3px 10px;font:600 8px/1.2 "Inter",sans-serif;color:#3a4656;letter-spacing:.03em;z-index:8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .55s ease}
   #hoHud.simOn .simNote.show{display:block;opacity:1}
+  #simHud #simTrack{pointer-events:auto;cursor:pointer;border:1px solid #dfe5ec;background:rgba(255,255,255,.96);color:#3a4656;border-radius:999px;padding:4px 10px;font:800 9px/1 "Inter",sans-serif;letter-spacing:.1em;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 8px rgba(40,60,90,.1)}
+  #simHud #simTrack svg{width:12px;height:12px;color:#4a90e2}
+  #simLesson{position:absolute;left:10px;top:52px;width:min(230px,34vw);display:none;z-index:9;pointer-events:none}
+  #simLesson.on{display:block}
+  #simLesson .box{background:rgba(255,255,255,.96);border:1px solid #dfe5ec;border-radius:12px;padding:10px 12px 10px;box-shadow:0 4px 16px rgba(40,60,90,.12)}
+  #simLesson .lsHead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  #simLesson .lsIc{width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:#3a4656}
+  #simLesson .lsIc svg{width:18px;height:18px}
+  #simLesson .lsTitle{font:800 9px/1 "Inter",sans-serif;letter-spacing:.14em;color:#3a4656}
+  #simLesson .lsText{font:600 11px/1.35 "Inter",sans-serif;color:#3a4656;margin:0 0 4px}
+  #simLesson .lsHint{font:600 9px/1.35 "Inter",sans-serif;color:#7a8594;margin:0}
+  #simStars{display:flex;gap:3px;margin-top:8px;flex-wrap:wrap}
+  #simStars i{width:12px;height:12px;display:inline-flex;color:#d0d5dc}
+  #simStars i svg{width:12px;height:12px}
+  #simStars i.on{color:#c9a227}
+  #simPause{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:12;background:rgba(20,28,40,.18)}
+  #simPause.on{display:flex;pointer-events:auto}
+  #simPause .box{background:rgba(255,255,255,.96);border:1px solid #dfe5ec;border-radius:14px;padding:16px 18px 14px;min-width:220px;max-width:86%;box-shadow:0 8px 28px rgba(40,60,90,.16);text-align:center}
+  #simPause h3{margin:0 0 8px;font:800 12px/1.2 "Inter",sans-serif;letter-spacing:.14em;color:#3a4656}
+  #simPause p{margin:0 0 12px;font:600 10px/1.4 "Inter",sans-serif;color:#5a6574}
+  #simPause .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  #simPause button{pointer-events:auto;cursor:pointer;border:1px solid #dfe5ec;background:#fff;color:#3a4656;border-radius:999px;padding:7px 12px;font:800 10px/1 "Inter",sans-serif;letter-spacing:.1em}
+  #simPause button.primary{background:#3a4656;color:#fff;border-color:#3a4656}
+  #simPause button.ghost{background:transparent;font-weight:700;color:#7a8594}
 
   /* v4.17.1 secret code entry + NO SAVE label */
   #secretCode{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:40}
@@ -935,6 +959,10 @@ const ICON_PATHS = {
   phone:   '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
   scan:    '<path d="M7 4H4v3M17 4h3v3M7 20H4v-3M17 20h3v-3"/><path d="M8 12h8"/>',
   feather: '<path d="M20 4s-6 1-10 8c-2 3.5-2.5 7-2.5 7s3.5-.5 7-2.5C21 13 20 4 20 4z"/><path d="M7.5 16.5l5-5"/>',
+  star:    '<path d="M12 3.2l2.2 6.4H21l-5.4 4 2.1 6.4L12 16.4 6.3 20l2.1-6.4L3 9.6h6.8z"/>',
+  learn:   '<path d="M4 7.5L12 4l8 3.5v9.5L12 20l-8-3.5z"/><path d="M12 4v16M8 9.5l8 3.5"/>',
+  practice:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  crow:    '<path d="M4 14c0-4 3.2-7.2 7.2-7.2 2.4 0 4.4 1.2 5.5 3.1l3.3.6-2.8 1.5c-.3 3.8-3.2 6.5-7.1 6.5H5.4z"/><circle cx="14.1" cy="10.1" r=".8"/><path d="M8.2 18.6l-.9 2.4M11 18.6l-.5 2.4"/>',
 };
 function icon(name, cls) {
   const p = ICON_PATHS[name]; if (!p) return '';
@@ -965,22 +993,23 @@ fillIcons();
             A no-save build must never wipe another build's stored save
             (they share an origin). Flip this in the no-save assemble step.
 
-   SECRET_CODE — typed code on LEVEL SELECT (unlocks the next level) and in
-            the pause menu (advances to the next ZONE of the current level,
-            reusing CodeMode.skip). Placeholder until Johnny picks a final
-            word: BIRDTOPIA
+   SECRET_CODE — typed code on LEVEL SELECT auto-BEATS the current highest
+            unbeaten level (same hideout / completed / reward flags as a real
+            clear) and unlocks the next level. Further entries beat the next
+            level. In the pause menu the same word only advances to the next
+            ZONE (CodeMode.skip). Placeholder: BIRDTOPIA
    ===================================================================== */
 const BUILD_CHANNEL = 'test';
 const SAVE_MODE = 'persist';
 const SECRET_CODE = 'BIRDTOPIA';
-const BUILD_ID = 'BirdBox3D v4.17.1 (2026-12-01) #2026-12-01T17:19:00-07:00';
+const BUILD_ID = 'BirdBox3D v4.17.2 (2026-12-01) #2026-12-01T18:00:01-07:00';
 
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.17.1 (2026-12-01)';
+const VERSION = 'BirdBox3D v4.17.2 (2026-12-01)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -3348,7 +3377,21 @@ function onKey(code) {
       else if (is('confirm') || is('flap') || code === 'BtnStart') { Audio.play('ui'); startFromMenu(); }
       break;
     case 'cutscene': skipCutscene(); break;
-    case 'story': case 'hideout': Story.key(code); break;   // v4.12
+    case 'story': case 'hideout':
+      // v4.17.2: while the sim is running, wire FLAP/DASH/FIRE/ULT exactly like level 1
+      // (G.state stays 'hideout', so these edges used to be dropped and flight did nothing).
+      if (G.simRun) {
+        if (is('flap')) input.flap = true;
+        if (is('dash')) input.dash = true;
+        if (is('headbutt')) input.headbutt = true;
+        if (is('fire')) input.fire = true;
+        if (is('ult')) input.ult = true;
+        if (is('lock')) input.lockTap = true;
+        if (is('super')) input.superKey = true;
+        if (G.mode === 'mobile' ? code === 'BtnUlt2' : is('ult2')) input.ult2 = true;
+      }
+      Story.key(code);
+      break;
     case 'playing':
       if (Transport.cutOn && !is('pause') && !is('mute')) { Transport.skipCut(); break; }   // v4.10: any key skips the transport cutscene
       if (is('flap')) input.flap = true;
@@ -8185,15 +8228,9 @@ function createHideBase(api) {
     const hl2 = new THREE.PointLight(0xffe0b0, 14, 14, 1.6); hl2.position.set((HALL2.x0 + HALL2.x1) / 2, 4.0, (HALL2.z0 + HALL2.z1) / 2); g.add(hl2);
     const midX = (TECH.x0 + TECH.x1) / 2, midZ = (TECH.z0 + TECH.z1) / 2;
     // tech interior
-    // conduits run along the inner west wall (previous 5.2-long X-axis runs pierced the wall)
-    for (let i = 0; i < 8; i++) {
-      const wz = TECH.z0 + 1.9 + i * 2.0;
-      if (wz > TECH.z1 - 1.6) break;
-      const wr = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 5), wire);
-      wr.position.set(TECH.x0 + 0.08, 3.35 + (i % 3) * 0.12, wz);
-      wr.rotation.x = Math.PI / 2;
-      g.add(wr);
-    }
+    // v4.17.2: no wall conduits — the thin dark lines sat just above the blue
+    // tech panels and read as floating wires from the hallway. Framed dressWalls
+    // fixtures stay; no extra plates or cables.
     // v4.17.1: unframed black "screens" on these walls were floating in front of
     // the dressed tech panels. Framed fixtures from dressWalls stay; no extra floating plates.
     const pad = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24), basic(0x1848a0, { t: true, o: 0.4, add: true, ds: true }));
@@ -8291,53 +8328,56 @@ function createHideBase(api) {
     }
     if (!$('simHud')) {
       const s = document.createElement('div'); s.id = 'simHud';
-      s.innerHTML = `<div class="hoPill" id="simTag"></div><div class="simHpRow"><div class="simBar"><i id="simBarI"></i></div><span id="simHp"></span></div>`;
+      s.innerHTML = `<div class="hoPill" id="simTag"></div><div class="simHpRow"><div class="simBar"><i id="simBarI"></i></div><span id="simHp"></span></div><button type="button" id="simTrack"></button>`;
       el.appendChild(s);
+      s.querySelector('#simTrack').addEventListener('click', e => {
+        e.stopPropagation();
+        if (!SimLevel.on()) return;
+        const cur = SimLevel.get().track;
+        SimLevel.setTrack(cur === 'learn' ? 'free' : 'learn');
+        Audio.play('ui');
+      });
       if (!$('simNote')) { const n = document.createElement('div'); n.className = 'simNote'; n.id = 'simNote';
         n.textContent = 'Damage is real in here. If SIM HP reaches 0 the program shuts off. Real lives are not at risk. Training slowly raises base power.';
         el.appendChild(n); }
+      if (!$('simLesson')) {
+        const ls = document.createElement('div'); ls.id = 'simLesson';
+        ls.innerHTML = `<div class="box"><div class="lsHead"><span class="lsIc"></span><span class="lsTitle"></span></div><p class="lsText"></p><p class="lsHint"></p><div id="simStars"></div></div>`;
+        el.appendChild(ls);
+      }
+      if (!$('simPause')) {
+        const pv = document.createElement('div'); pv.id = 'simPause';
+        pv.innerHTML = `<div class="box"><h3>PAUSED</h3><p>Switch training mode or leave the sim.</p>
+          <div class="row"><button class="primary" id="simResume">RESUME</button>
+          <button id="simPauseTrack">FREE PRACTICE</button>
+          <button class="ghost" id="simLeave">LEAVE</button></div></div>`;
+        el.appendChild(pv);
+        pv.addEventListener('click', e => {
+          e.stopPropagation();
+          if (e.target.id === 'simResume') { SimLevel.setPaused(false); }
+          if (e.target.id === 'simLeave') { endSim('leave'); }
+          if (e.target.id === 'simPauseTrack') {
+            const cur = SimLevel.get().track;
+            SimLevel.setTrack(cur === 'learn' ? 'free' : 'learn');
+            e.target.innerHTML = (SimLevel.get().track === 'learn' ? 'LEARN' : 'FREE PRACTICE');
+          }
+        });
+      }
     }
     if (!$('simPick')) {
       const p = document.createElement('div'); p.id = 'simPick';
       p.innerHTML = `<div class="box"><h3>TRAINING SIMULATION</h3>
-        <p>Endless waves. Pick a drill and your opponents. Difficulty rises the longer you train. Hits deal real damage to SIM HP only.</p>
-        <div class="lab">DRILL</div>
-        <div class="row" id="simModes">${['scroll','arena','boss'].map(k => `<button data-md="${k}">${icon(MODES[k].ic)}${MODES[k].name}</button>`).join('')}</div>
-        <div class="lab">OPPONENTS</div>
-        <div class="row" id="simTypes">${['scout','soldier','mech','mixed'].map(k => `<button data-tp="${k}">${icon(TYPES[k].ic)}${TYPES[k].short}</button>`).join('')}</div>
-        <div class="lab">STARTING INTENSITY</div>
-        <div class="row" id="simDiffs">${['easy','normal','hard'].map(k => `<button data-df="${k}">${DIFFS[k].name}</button>`).join('')}</div>
-        <div class="lab">CRAFT</div>
-        <div class="row" id="simCrafts">${['bird','mech','flap'].map(k => `<button data-cr="${k}">${icon(SimLevel.crafts[k].ic)}${SimLevel.crafts[k].name}</button>`).join('')}</div>
-        <div class="lab">CONTROLS</div>
-        <p class="keys" id="simKeys"></p>
-        <div class="row"><button id="simGo">${icon('play')}START</button><button class="ghost" data-df="cancel">NOT NOW</button></div></div>`;
+        <p>Learn each move one at a time, or jump into free practice. Hits deal real damage to SIM HP only. Real lives are safe.</p>
+        <div class="row"><button id="simLearn">${icon('learn')}LEARN</button><button id="simFree">${icon('practice')}FREE PRACTICE</button></div>
+        <p class="keys" id="simKeys">FLAP climbs · D-PAD / ARROWS steer · DASH bursts · mount the mech to shoot · PAUSE for the menu</p>
+        <div class="row"><button class="ghost" data-df="cancel">NOT NOW</button></div></div>`;
       el.appendChild(p);
-      const keyMap = () => {
-        const fire = pickCraft === 'bird' ? ' · CTRL headbutt (no FIRE — mount the mech to shoot)' : ' · CTRL fires';
-        if (G.mode === 'mobile') return 'D-PAD steer · FLAP climb · HEADBUTT ram' + (pickCraft === 'bird' ? '' : ' · FIRE shoots') + ' · PAUSE leave';
-        if (pickCraft === 'flap') return 'WASD / ARROWS steer · SPACE thrust · CTRL fire · C super · Q / E ult · 1 bird · 2 mech · 3 flatcraft · ESC leave';
-        return 'WASD / ARROWS steer · SPACE flap' + fire + ' · SHIFT dash · C super · Q ult · 1 bird · 2 mech · 3 flatcraft · ESC leave';
-      };
-      const mark = () => {
-        p.querySelectorAll('[data-md]').forEach(b => b.classList.toggle('on', b.dataset.md === pickMode));
-        p.querySelectorAll('[data-tp]').forEach(b => b.classList.toggle('on', b.dataset.tp === pickType));
-        p.querySelectorAll('[data-df]').forEach(b => { if (b.dataset.df !== 'cancel') b.classList.toggle('on', b.dataset.df === pickDiff); });
-        p.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('on', b.dataset.cr === pickCraft));
-        const ks = p.querySelector('#simKeys'); if (ks) ks.textContent = keyMap();
-      };
       p.addEventListener('click', e => {
-        const md = e.target.closest('[data-md]'); const tp = e.target.closest('[data-tp]'); const df = e.target.closest('[data-df]'); const cr = e.target.closest('[data-cr]'); const go = e.target.closest('#simGo');
-        if (md) { pickMode = md.dataset.md; mark(); return; }
-        if (tp) { pickType = tp.dataset.tp; mark(); return; }
-        if (cr) { pickCraft = cr.dataset.cr; mark(); return; }
-        if (df) {
-          if (df.dataset.df === 'cancel') { p.classList.remove('on'); api.getHo().picking = false; return; }
-          pickDiff = df.dataset.df; mark(); return;
-        }
-        if (go) { p.classList.remove('on'); startSim(pickDiff, pickMode, pickType, pickCraft); }
+        const df = e.target.closest('[data-df]');
+        if (df && df.dataset.df === 'cancel') { p.classList.remove('on'); api.getHo().picking = false; return; }
+        if (e.target.closest('#simLearn')) { p.classList.remove('on'); startSim({ track: 'learn' }); }
+        if (e.target.closest('#simFree')) { p.classList.remove('on'); startSim({ track: 'free' }); }
       });
-      mark();
     }
     if (!$('hoShop')) {
       const p = document.createElement('div'); p.id = 'hoShop';
@@ -8561,6 +8601,11 @@ function createHideBase(api) {
     if (SIM.waveT >= 22) { SIM.waveT = 0; SIM.wave = (SIM.wave || 1) + 1; }
   }
   function startSim(diff, mode, typ, craft) {
+    let track = 'free';
+    if (diff && typeof diff === 'object') {
+      track = diff.track === 'learn' ? 'learn' : 'free';
+      mode = diff.mode; typ = diff.typ; craft = diff.craft; diff = diff.diff;
+    }
     const o = api.getHo(); closePicker();
     o.savedPos = { x: o.x, y: o.y, z: o.z, yaw: o.yaw };
     if (o.cut) { Bubbles.reset(); Voice.stop(); capt(''); document.body.classList.remove('storyOn'); o.cut = null; }
@@ -8569,10 +8614,11 @@ function createHideBase(api) {
     groups.hide.visible = true;
     hudBits();
     const me = api.getH() && api.getH().me && api.getH().me.group;
-    const md = mode || pickMode, tp = typ || pickType, cr = craft || pickCraft, df = diff || pickDiff;
-    SimLevel.start({ diff: df, mode: md, typ: tp, craft: cr, parent: groups.hide, hideGroup: groups.hide, me, sc });
-    if (SIM) { SIM.on = true; SIM.g = SimLevel.get().g; SIM.mode = md; SIM.type = tp; }
+    const md = 'scroll', tp = 'mixed', cr = track === 'learn' ? 'bird' : (craft || 'bird'), df = diff || 'normal';
+    SimLevel.start({ diff: df, mode: md, typ: tp, craft: cr, track, parent: groups.hide, hideGroup: groups.hide, me, sc });
+    if (SIM) { SIM.on = true; SIM.g = SimLevel.get().g; SIM.mode = md; SIM.type = tp; SIM.track = track; }
     $('simHud').classList.add('on'); const se = $('simEnd'); if (se) se.classList.remove('on');
+    const tb = $('simTrack'); if (tb) tb.innerHTML = icon(track === 'learn' ? 'learn' : 'practice') + (track === 'learn' ? 'LEARN' : 'FREE');
     const tz = $('hoToast'); if (tz) tz.classList.remove('on');
     simButtons(true);
     BB.hideout.sim = { started: true, diff: df, mode: md, type: tp, craft: cr, wave: 1, ended: false, dmg: 0, kills: 0 };
@@ -8648,6 +8694,8 @@ function createHideBase(api) {
     const o = api.getHo(); o.phase = 'play'; o.t = 0;
     o.x = B.midX + 2; o.z = B.midZ; o.y = 0; o.vy = 0; o.yaw = 0; needSnap = true;
     $('simHud').classList.remove('on');
+    const ls = $('simLesson'); if (ls) ls.classList.remove('on');
+    const pv = $('simPause'); if (pv) pv.classList.remove('on');
     const bb = $('bossBar'); if (bb) bb.classList.remove('on');
     const note = $('simNote'); if (note) note.classList.remove('show');
     simButtons(false);
@@ -8991,7 +9039,14 @@ function createHideBase(api) {
       return true;
     }
     if (o.phase === 'sim') {
-      if (is('pause') || is('back') || code === 'BtnStart') { endSim('leave'); return true; }
+      if (is('pause') || is('back') || code === 'BtnStart' || code === 'Escape') {
+        if (SimLevel.get().paused && (is('back') || code === 'Escape')) { /* stay in pause; Leave is a button */ }
+        SimLevel.setPaused(!SimLevel.get().paused);
+        const pt = $('simPauseTrack');
+        if (pt) pt.textContent = SimLevel.get().track === 'learn' ? 'FREE PRACTICE' : 'LEARN';
+        return true;
+      }
+      if (SimLevel.get().paused) return true;
       if (SimLevel.key(code)) return true;
       return true;
     }
@@ -9174,7 +9229,9 @@ const SimLevel = (() => {
     scout:   { id: 'scout',   short: 'SCOUTS',   ic: 'crow',  hp: 3,  spd: 1.05, fire: 1.00, scale: 1.00, dmg: 8,  elite: false },
     soldier: { id: 'soldier', short: 'SOLDIERS', ic: 'crow',  hp: 6,  spd: 0.90, fire: 1.15, scale: 1.15, dmg: 11, elite: true },
     mech:    { id: 'mech',    short: 'MECHS',    ic: 'fire',  hp: 8,  spd: 0.80, fire: 1.30, scale: 1.25, dmg: 13, elite: true },
-    mixed:   { id: 'mixed',   short: 'MIXED',    ic: 'crow',  hp: 5,  spd: 0.95, fire: 1.10, scale: 1.10, dmg: 10, elite: false },
+    mixed:    { id: 'mixed',    short: 'MIXED',    ic: 'crow',  hp: 5,  spd: 0.95, fire: 1.10, scale: 1.00, dmg: 10, elite: false },
+    electric: { id: 'electric', short: 'ELECTRIC', ic: 'bolt',  hp: 4,  spd: 1.12, fire: 1.20, scale: 1.00, dmg: 9,  elite: false },
+    skyland:  { id: 'skyland',  short: 'SKYLAND',  ic: 'crow',  hp: 5,  spd: 1.08, fire: 1.10, scale: 1.00, dmg: 10, elite: false },
   };
   const DIFFS = {
     easy:   { id: 'easy',   name: 'EASY',   hp: 140, spd: 0.85, n: 3, dmg: 0.75 },
@@ -9189,6 +9246,9 @@ const SimLevel = (() => {
     t: 0, inv: 0, hp: 110, max: 110, wave: 1, waveT: 0, spawnT: 0.4, fireCd: 0,
     power0: 0, reason: null, savedFar: 0, noteT: 0, hbBuf: 0, hbCd: 0,
     snap: null, birdParent: null, lock: null, kills: 0,
+    track: 'free', paused: false, lesson: 0, lessonT: 0, stars: [],
+    learn: { flaps: 0, lefts: 0, rights: 0, dashes: 0, hits: 0, moveHits: 0, fastHits: 0, powerups: 0 },
+    pickups: [], lines: [], hooks: { hallway: null, rooms: [] },
   };
   const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3();
   const _e = new THREE.Euler(), _q = new THREE.Quaternion();
@@ -9350,7 +9410,7 @@ const SimLevel = (() => {
         const b = kit.tower(3, 14 + (i % 4) * 3, 3, i);
         const c = kit.cloud(8 + (i % 3) * 2, 5, i * 17);
         const d = kit.island(4 + (i % 2), true);
-        [a, b, c, d].forEach(m => { if (m) { holoify(m); cg.add(m); } });
+        [a, b, c, d].forEach(m => { if (m) cg.add(m); });
       }
       S.g.add(cg); S.chunks.push(cg);
     }
@@ -9393,22 +9453,51 @@ const SimLevel = (() => {
         layoutChunk(ch, ((ch.userData.seed || 0) + 29) | 0, S.mode);
       }
     });
+    if (S.corrSegs && S.corrSegs.length) {
+      const cspan = 48, clen = S.corrSegs.length * cspan;
+      S.corrSegs.forEach(sg => {
+        while (sg.position.z - pz > cspan * 1.1) sg.position.z -= clen;
+        while (pz - sg.position.z > clen - cspan * 0.4) sg.position.z -= clen;
+      });
+    }
   }
 
   function build(parent) {
     if (S.g) return S.g;
     const g = new THREE.Group(); g.visible = false; g.position.set(0, ORIGIN_Y, 0); parent.add(g); S.g = g;
-    g.add(new THREE.AmbientLight(0xc8d0d6, 0.55));
+    // Same lights as level 1 (p3-scene). Fog/background applied in start() from CFG.
+    g.add(new THREE.AmbientLight(0xffffff, 0.28));
     g.add(new THREE.HemisphereLight(0xffffff, 0x8d96a0, 2.1));
     const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(3, 10, 4); g.add(key);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(240, 20, 14), new THREE.MeshBasicMaterial({ color: 0xb8c4ce, side: THREE.BackSide, fog: false, depthWrite: false }));
+    const fogCol = (typeof CFG !== 'undefined' && CFG.FOG_COLOR) ? CFG.FOG_COLOR : 0xd3d9df;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(260, 20, 14), new THREE.MeshBasicMaterial({ color: fogCol, side: THREE.BackSide, fog: false, depthWrite: false }));
     g.add(dome); S.dome = dome;
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(90, 28), new THREE.MeshStandardMaterial({ color: 0x9aa8b4, transparent: true, opacity: 0.28, roughness: 0.9, metalness: 0.15 }));
-    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.02; g.add(floor); S.floor = floor;
-    // subtle hologram lane marks — never a solid box around the camera
-    const laneM = new THREE.MeshBasicMaterial({ color: 0x7ad4ff, transparent: true, opacity: 0.18 });
-    for (const x of [-11, 11]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 80), laneM); rail.position.set(x, 0.04, 0); g.add(rail);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x6a6e76, roughness: 0.82, metalness: 0.22 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x7a7e86, roughness: 0.88, metalness: 0.12 });
+    const accent = new THREE.MeshStandardMaterial({ color: 0x8aa0b0, roughness: 0.45, metalness: 0.35, emissive: 0x16344c, emissiveIntensity: 0.18 });
+    const hw = (typeof CFG !== 'undefined' && CFG.CORRIDOR_W) ? CFG.CORRIDOR_W / 2 : 8;
+    const hh = (typeof CFG !== 'undefined' && CFG.CORRIDOR_H) ? CFG.CORRIDOR_H : 12;
+    const span = 48;
+    S.corrSegs = [];
+    for (let i = 0; i < 8; i++) {
+      const sg = new THREE.Group();
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 0.16, span), floorMat); fl.position.set(0, -0.08, 0); sg.add(fl);
+      const cl = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 0.16, span), wallMat); cl.position.set(0, hh, 0); sg.add(cl);
+      for (const sx of [-1, 1]) {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.4, hh, span), wallMat); w.position.set(sx * (hw + 0.2), hh / 2, 0); sg.add(w);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, span), accent); trim.position.set(sx * hw, 0.12, 0); sg.add(trim);
+      }
+      sg.position.z = -i * span;
+      g.add(sg); S.corrSegs.push(sg);
+    }
+    S.floor = g;
+    // speed lines — recycle in tick so the corridor streams
+    S.lines = [];
+    const lineM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28 });
+    for (let i = 0; i < 18; i++) {
+      const ln = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 2.8 + (i % 3)), lineM);
+      ln.position.set((i % 2 ? -1 : 1) * (hw - 0.7 - (i % 4) * 0.35), 1.2 + (i % 5) * 1.5, -i * 6);
+      g.add(ln); S.lines.push(ln);
     }
     buildChunks();
     // lock-on reticle: a thin ring, never a giant translucent sphere
@@ -9427,15 +9516,34 @@ const SimLevel = (() => {
   }
 
   function rollType() {
-    if (S.typ === 'mixed') return typOf(['scout', 'soldier', 'mech'][(Math.random() * 3) | 0]);
+    if (S.typ === 'mixed') return typOf(['scout', 'soldier', 'mech', 'electric', 'skyland'][(Math.random() * 5) | 0]);
     return typOf(S.typ);
   }
 
-  function spawnCrow(kind, z0) {
-    const typ = rollType();
-    const mesh = makeCrowMesh(!!typ.elite);
+  function makeSimEnemy(typ) {
+    // Real level-1 meshes at level-1 scale. No extra halo, no extra typ.scale bloat.
+    const id = typ.id || typ;
+    if (id === 'soldier') return makeCrowMesh(true);             // elite corridor crow (built-in 1.15)
+    if (id === 'mech') { const m = makeCrowMesh(true); return m; }
+    const m = makeCrowMesh(false);
+    if (id === 'electric' && m.group) {
+      m.group.traverse(o => {
+        if (o.isMesh && o.material && o.material.color && o.material.isMeshBasicMaterial && o.material.color.getHex() === 0x4ff3ff)
+          o.material = new THREE.MeshBasicMaterial({ color: 0x3ff0ff });
+      });
+    }
+    if (id === 'skyland' && m.group) {
+      m.group.traverse(o => {
+        if (o.isMesh && o.material && o.material.color && o.material.isMeshBasicMaterial && o.material.color.getHex() === 0x4ff3ff)
+          o.material = new THREE.MeshBasicMaterial({ color: 0xff3fd0 });
+      });
+    }
+    return m;
+  }
+  function spawnCrow(kind, z0, typId) {
+    const typ = typId ? typOf(typId) : rollType();
+    const mesh = makeSimEnemy(typ);
     const g = mesh.group;
-    g.scale.setScalar((g.scale.x || 1) * typ.scale);
     S.g.add(g);
     const ws = waveScale();
     const c = {
@@ -9475,7 +9583,8 @@ const SimLevel = (() => {
     const o = opts || {};
     build(o.parent);
     clearWorld();
-    S.mode = o.mode || 'scroll'; S.typ = typOf(o.typ).id; S.diff = dfOf(o.diff).id;
+    S.mode = o.mode || 'scroll'; S.typ = typOf(o.typ || 'mixed').id; S.diff = dfOf(o.diff || 'normal').id;
+    S.track = (o.track === 'learn') ? 'learn' : 'free'; S.paused = false;
     const df = dfOf(S.diff);
     S.on = true; G.simRun = true; S.t = 0; S.inv = 0.8; S.hp = df.hp; S.max = df.hp;
     S.wave = 1; S.waveT = 0; S.spawnT = 0.35; S.fireCd = 0; S.hbBuf = 0; S.hbCd = 0;
@@ -9489,14 +9598,26 @@ const SimLevel = (() => {
     resetChunks(S.mode);
     attachBird();
     mountCraft(o.craft || 'bird');
-    if (S.mode === 'arena') { for (let i = 0; i < df.n; i++) spawnCrow('orbit'); }
+    S.learn = { flaps: 0, lefts: 0, rights: 0, dashes: 0, hits: 0, moveHits: 0, fastHits: 0, powerups: 0 };
+    S.lesson = 0; S.lessonT = 0; S.stars = (Save.data && Save.data.simStars) ? Save.data.simStars.slice() : [];
+    S.pickups = S.pickups || [];
+    if (S.track === 'learn') {
+      S.mode = 'scroll'; S.typ = 'mixed';
+      beginLesson(0);
+    } else if (S.mode === 'arena') { for (let i = 0; i < df.n; i++) spawnCrow('orbit'); }
     else if (S.mode === 'scroll') { for (let i = 0; i < 3; i++) spawnCrow('dive', S.pz - 16 - i * 7); }
     else spawnBoss();
     S.g.visible = true;
     if (o.hideGroup) o.hideGroup.children.forEach(ch => { if (ch !== S.g && ch !== (o.me)) ch.visible = false; });
     if (o.me) o.me.visible = false;
     const sc = o.sc;
-    if (sc) { sc.background = new THREE.Color(0xb8c4ce); sc.fog = new THREE.Fog(0xb8c4ce, 48, 170); }
+    if (sc) {
+      const col = (typeof CFG !== 'undefined' && CFG.FOG_COLOR) ? CFG.FOG_COLOR : 0xd3d9df;
+      const near = (typeof CFG !== 'undefined' && CFG.FOG_NEAR) ? CFG.FOG_NEAR : 45;
+      const far = (typeof CFG !== 'undefined' && CFG.FOG_FAR) ? CFG.FOG_FAR : 190;
+      sc.background = new THREE.Color(col); sc.fog = new THREE.Fog(col, near, far);
+      if (S.dome && S.dome.material) S.dome.material.color.setHex(col);
+    }
     S.savedFar = camera.far; camera.far = 420; camera.updateProjectionMatrix();
     showNote();
     syncHudButtons();
@@ -9523,10 +9644,10 @@ const SimLevel = (() => {
     const n = $('simNote'); if (!n) return;
     const fire = canFire() ? (G.mode === 'mobile' ? ' · FIRE shoots' : ' · CTRL fires') : '';
     const map = G.mode === 'mobile'
-      ? ('D-PAD steer · FLAP climb · HEADBUTT ram' + fire + ' · PAUSE leave')
+      ? ('D-PAD steer · FLAP climb · HEADBUTT ram' + fire + ' · PAUSE menu')
       : (S.craft === 'flap'
         ? ('WASD / ARROWS steer · SPACE thrust · CTRL fire · C super · Q / E ult · ESC leave')
-        : ('WASD / ARROWS steer · SPACE flap · CTRL headbutt' + fire + ' · C super · Q ult · ESC leave'));
+        : ('WASD / ARROWS steer · SPACE flap · CTRL headbutt' + fire + ' · C super · Q ult · ESC pause'));
     n.textContent = map;
     n.classList.add('show');
     S.noteT = 4.2;
@@ -9546,6 +9667,11 @@ const SimLevel = (() => {
     if (!c || c.hp <= 0 && c._dead) return;
     c.hp = 0; c._dead = true;
     S.kills++;
+    if (S.track === 'learn') {
+      S.learn.hits++;
+      if (c && c.moving) S.learn.moveHits++;
+      if (P.dashT > 0) S.learn.fastHits++;
+    }
     if (typeof Ult !== 'undefined' && Ult.gain) Ult.gain(8);
     P.superM = Math.min(100, (P.superM || 0) + 4);
     gainPower(0.15);
@@ -9585,10 +9711,9 @@ const SimLevel = (() => {
 
   function updHud() {
     const tag = $('simTag'), hp = $('simHp'), bar = $('simBarI');
-    const md = S.mode === 'scroll' ? 'SCROLL DRILL' : S.mode === 'boss' ? 'BOSS FIGHT' : 'OPEN FLIGHT';
-    const typ = typOf(S.typ).short;
+    const md = S.track === 'learn' ? 'LEARN' : 'FREE PRACTICE';
     const cr = (CRAFTS[S.craft] || CRAFTS.bird).name;
-    if (tag) tag.innerHTML = '<b>' + md + ' · ' + typ + ' · ' + cr + ' · W' + (S.wave || 1) + '</b>';
+    if (tag) tag.innerHTML = '<b>' + md + ' · ' + cr + (S.track === 'free' ? ' · W' + (S.wave || 1) : '') + '</b>';
     if (hp) hp.textContent = 'SIM HP ' + Math.max(0, Math.round(S.hp));
     if (bar) bar.style.width = (100 * Math.max(0, S.hp) / S.max) + '%';
     if (S.boss) {
@@ -9616,7 +9741,8 @@ const SimLevel = (() => {
     if (S.boss) consider(S.boss, S.boss.x, S.boss.y, S.boss.z, S.boss.rad || 2);
     S.lock = best;
     if (S.lockRing) {
-      if (best) {
+      const show = !!(best && (canFire() || S.hbBuf > 0 || (typeof held === 'function' && held('lock')) || input.lockTap));
+      if (show) {
         S.lockRing.visible = true;
         S.lockRing.position.set(best.x, best.y, best.z);
         S.lockRing.rotation.x = Math.PI / 2;
@@ -9756,11 +9882,194 @@ const SimLevel = (() => {
     }
   }
 
+
+  const LESSONS = [
+    { id: 'fly',    ic: 'flap',  title: 'FLY',           text: "Now you'll learn to fly",                         hint: 'Press FLAP to climb. Do it a few times.' },
+    { id: 'turn',   ic: 'left',  title: 'TURN',          text: 'Press LEFT to turn while flying',                  hint: 'Steer with LEFT, then RIGHT.' },
+    { id: 'dash',   ic: 'dash',  title: 'DASH',          text: 'DASH does this',                                   hint: 'Press DASH for a short burst of speed.' },
+    { id: 'mech',   ic: 'mech',  title: 'MECH',          text: 'Mount the mech to shoot',                          hint: 'Press 2, or fly into the mech pickup.' },
+    { id: 'shoot',  ic: 'fire',  title: 'SHOOT',         text: 'Now shoot this target',                            hint: 'Press FIRE to hit the target ahead.' },
+    { id: 'moving', ic: 'crow',  title: 'MOVING TARGET', text: 'The target can move',                              hint: 'Lead the moving target and shoot.' },
+    { id: 'fast',   ic: 'speed', title: 'SPEED',         text: 'Fly faster and shoot',                             hint: 'DASH, then FIRE at the target.' },
+    { id: 'power',  ic: 'bolt',  title: 'POWER-UP',      text: "Here's a power-up and how power-ups work",        hint: 'Fly through the glowing pickup.' },
+  ];
+
+  function lessonDone(i) {
+    const L = LESSONS[i], st = S.learn;
+    if (!L) return true;
+    if (L.id === 'fly') return st.flaps >= 4;
+    if (L.id === 'turn') return st.lefts >= 1 && st.rights >= 1;
+    if (L.id === 'dash') return st.dashes >= 1;
+    if (L.id === 'mech') return S.craft === 'mech';
+    if (L.id === 'shoot') return st.hits >= 1;
+    if (L.id === 'moving') return st.moveHits >= 1;
+    if (L.id === 'fast') return st.fastHits >= 1;
+    if (L.id === 'power') return st.powerups >= 1;
+    return false;
+  }
+
+  function clearLessonSpawns() {
+    S.crows.forEach(c => { if (c.g && c.g.parent) c.g.parent.remove(c.g); }); S.crows = [];
+    S.pickups.forEach(pk => { if (pk.m && pk.m.parent) pk.m.parent.remove(pk.m); }); S.pickups = [];
+  }
+
+  function dropPickup(kind, zOff) {
+    const z = S.pz - (zOff || 16), x = 0, y = S.py;
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.08, 8, 18), (typeof pickupRingMat !== 'undefined' ? pickupRingMat : new THREE.MeshBasicMaterial({ color: 0xffd400 })));
+    ring.rotation.x = Math.PI / 2; g.add(ring);
+    if (kind === 'mech') {
+      const { drone } = makeDrone(); drone.scale.setScalar(0.7); drone.position.y = -0.2; g.add(drone);
+    } else {
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), new THREE.MeshStandardMaterial({ color: 0xffe080, emissive: 0x886010, emissiveIntensity: 0.7, metalness: 0.4, roughness: 0.35 }));
+      g.add(orb);
+    }
+    g.position.set(x, y, z); S.g.add(g);
+    S.pickups.push({ m: g, kind, x, y, z, t: 0 });
+    return g;
+  }
+
+  function maybeDropPower() {
+    if (S.track !== 'free') return;
+    if (Math.random() > 0.35) return;
+    dropPickup('power', 18 + Math.random() * 8);
+  }
+
+  function stepPickups(dt) {
+    for (let i = S.pickups.length - 1; i >= 0; i--) {
+      const pk = S.pickups[i];
+      pk.t += dt; pk.m.rotation.y += dt * 2;
+      pk.m.position.y = pk.y + Math.sin(pk.t * 3) * 0.25;
+      if (S.mode !== 'arena') pk.z = pk.m.position.z;
+      const d = Math.hypot(pk.m.position.x - S.px, pk.m.position.y - S.py, pk.m.position.z - S.pz);
+      if (d < 1.6) {
+        if (pk.kind === 'mech') { mountCraft('mech'); showNote(); }
+        else { gainPower(1); S.learn.powerups++; Audio.play('coin'); }
+        if (pk.m.parent) pk.m.parent.remove(pk.m);
+        S.pickups.splice(i, 1);
+      } else if (S.mode !== 'arena' && pk.m.position.z > S.pz + 8) {
+        if (pk.m.parent) pk.m.parent.remove(pk.m);
+        S.pickups.splice(i, 1);
+      }
+    }
+  }
+
+  function spawnLessonTarget(moving) {
+    const c = spawnCrow('dive', S.pz - 16, 'scout');
+    c.hp = 2; c.fire = 99; c.moving = !!moving; c.dmg = 0;
+    if (c.g) c.g.position.set(c.x, c.y, c.z);
+    return c;
+  }
+
+  function beginLesson(i) {
+    S.lesson = i; S.lessonT = 0;
+    if (i === 0) S.learn.flaps = S.learn.lefts = S.learn.rights = S.learn.dashes = S.learn.hits = S.learn.moveHits = S.learn.fastHits = S.learn.powerups = 0;
+    if (i >= LESSONS.length) { setTrack('free', true); return; }
+    clearLessonSpawns();
+    const L = LESSONS[i];
+    if (L.id === 'mech') dropPickup('mech', 14);
+    if (L.id === 'shoot') spawnLessonTarget(false);
+    if (L.id === 'moving' || L.id === 'fast') spawnLessonTarget(true);
+    if (L.id === 'power') dropPickup('power', 14);
+    updLessonHud();
+    Audio.play('chime');
+  }
+
+  function awardStar(id) {
+    if (S.stars.indexOf(id) < 0) S.stars.push(id);
+    if (Save.data) { Save.data.simStars = S.stars.slice(); Save.save(); }
+    Audio.play('buy');
+  }
+
+  function noteLearnInput() {
+    if (input.flap) S.learn.flaps++;
+    if (input.left || (typeof held === 'function' && held('left'))) S.learn.lefts++;
+    if (input.right || (typeof held === 'function' && held('right'))) S.learn.rights++;
+    if (input.dash) S.learn.dashes++;
+  }
+
+  function stepLesson(dt) {
+    S.lessonT += dt;
+    const i = S.lesson, L = LESSONS[i];
+    if (!L) return;
+    // keep a shoot/moving target available
+    if ((L.id === 'shoot' || L.id === 'moving' || L.id === 'fast') && S.crows.length === 0) spawnLessonTarget(L.id !== 'shoot');
+    if ((L.id === 'mech') && S.craft !== 'mech' && S.pickups.length === 0) dropPickup('mech', 14);
+    if ((L.id === 'power') && S.learn.powerups < 1 && S.pickups.length === 0) dropPickup('power', 14);
+    // moving targets drift
+    S.crows.forEach(c => { if (c.moving) { c.x = Math.sin(S.t * 1.4) * 5; c.y = 4 + Math.sin(S.t * 0.9) * 1.4; } });
+    if (S.lessonT > 0.4 && lessonDone(i)) {
+      awardStar(L.id);
+      beginLesson(i + 1);
+    }
+  }
+
+  function updLessonHud() {
+    const box = $('simLesson');
+    if (!box) return;
+    const on = S.on && S.track === 'learn' && !S.paused;
+    box.classList.toggle('on', on);
+    if (!on) return;
+    const L = LESSONS[S.lesson];
+    const title = box.querySelector('.lsTitle'), body = box.querySelector('.lsText'), hint = box.querySelector('.lsHint'), ic = box.querySelector('.lsIc'), stars = box.querySelector('#simStars');
+    if (L) {
+      if (ic) ic.innerHTML = icon(L.ic);
+      if (title) title.textContent = L.title;
+      if (body) body.textContent = L.text;
+      if (hint) hint.textContent = L.hint;
+    }
+    if (stars) {
+      stars.innerHTML = LESSONS.map(ls => '<i class="' + (S.stars.indexOf(ls.id) >= 0 ? 'on' : '') + '">' + icon('star') + '</i>').join('');
+    }
+  }
+
+  function setPaused(on) {
+    S.paused = !!on;
+    const el = $('simPause'); if (el) el.classList.toggle('on', S.paused);
+    if (S.paused) releaseAllKeys && releaseAllKeys();
+    return S.paused;
+  }
+
+  function setTrack(track, fromLessonEnd) {
+    const next = track === 'learn' ? 'learn' : 'free';
+    if (S.track === next && !fromLessonEnd) return next;
+    S.track = next;
+    S.paused = false;
+    const el = $('simPause'); if (el) el.classList.remove('on');
+    if (next === 'learn') {
+      mountCraft('bird');
+      beginLesson(0);
+    } else {
+      clearLessonSpawns();
+      const box = $('simLesson'); if (box) box.classList.remove('on');
+      if (fromLessonEnd) {
+        const n = $('simNote');
+        if (n) { n.textContent = 'LEARN complete. Free practice — everything is available.'; n.classList.add('show'); S.noteT = 4.5; }
+      }
+      S.mode = 'scroll'; S.typ = 'mixed';
+      for (let i = 0; i < 3; i++) spawnCrow('dive', S.pz - 16 - i * 7);
+    }
+    updHud(); updLessonHud();
+    const tb = $('simTrack');
+    if (tb) tb.innerHTML = icon(S.track === 'learn' ? 'learn' : 'practice') + (S.track === 'learn' ? 'LEARN' : 'FREE');
+    return S.track;
+  }
+
   function tick(dt) {
     if (!S.on) return;
+    if (typeof readKeyboard === 'function' && !(typeof DEBUG !== 'undefined' && DEBUG.autoplay)) readKeyboard();
+    if (S.paused) { updHud(); updLessonHud(); return; }
     dt = Math.min(dt, 0.05);
     S.t += dt; S.waveT += dt;
+    if (S.lines) {
+      const hw = (typeof CFG !== 'undefined' && CFG.CORRIDOR_W) ? CFG.CORRIDOR_W / 2 : 8;
+      S.lines.forEach((ln, i) => {
+        ln.position.z += (S.mode === 'arena' ? 0 : 28) * dt;
+        if (ln.position.z > S.pz + 10) ln.position.z -= 110;
+      });
+    }
     timers(dt);
+    if (S.track === 'learn') noteLearnInput();
     if (typeof Super !== 'undefined') Super.step(dt);
     if (typeof Ult !== 'undefined') Ult.step(dt);
     if (S.craft === 'flap') flapFlight(dt);
@@ -9849,35 +10158,35 @@ const SimLevel = (() => {
       }
       if (s.life <= 0) { if (s.m.parent) s.m.parent.remove(s.m); S.eshots.splice(i, 1); }
     }
-    // waves
-    if (S.mode !== 'boss') {
+    // waves (FREE PRACTICE only — LEARN spawns its own targets)
+    if (S.track !== 'learn' && S.mode !== 'boss') {
       S.spawnT -= dt;
       const interval = Math.max(0.55, (2.15 - S.t * 0.012) / dfOf(S.diff).spd);
       if (S.spawnT <= 0) {
         S.spawnT = interval;
         spawnCrow(S.mode === 'arena' ? 'orbit' : 'dive', S.pz - 24);
       }
-      if (S.waveT > 22) { S.wave++; S.waveT = 0; gainPower(0.4); }
+      if (S.waveT > 22) { S.wave++; S.waveT = 0; gainPower(0.4); maybeDropPower(); }
     }
+    stepPickups(dt);
+    if (S.track === 'learn') stepLesson(dt);
     updHud();
+    updLessonHud();
   }
 
   function cam(a, b) {
     if (!S.on || !S.g) return false;
     const gx = S.g.position.x, gy = S.g.position.y, gz = S.g.position.z;
-    if (S.mode === 'scroll') {
-      a.set(gx + S.px - S.bank * 0.9, gy + S.py + 5.2, gz + S.pz + 14.0);
-      b.set(gx + S.px, gy + S.py + 0.2, gz + S.pz - 26);
-    } else if (S.mode === 'boss') {
-      const bx = S.boss ? S.boss.x : 0, by = S.boss ? S.boss.y : 6, bz = S.boss ? S.boss.z : S.pz - 18;
-      a.set(gx + S.px - S.bank * 0.5, gy + S.py + 5.0, gz + S.pz + 13.0);
-      b.set(gx + (S.px + bx) * 0.5, gy + (S.py + by) * 0.5 + 0.3, gz + bz + 2);
-    } else {
+    // Same chase as level 1 corridor (CAM_SECTIONS default: behind 8.5, up 2.6, look 14).
+    if (S.mode === 'arena') {
       const hd = S.craft === 'flap' ? (P.hd || 0) : S.yaw;
       const fx = S.craft === 'flap' ? Math.sin(hd) : -Math.sin(hd);
       const fz = S.craft === 'flap' ? Math.cos(hd) : -Math.cos(hd);
-      a.set(gx + S.px - fx * 16.5, gy + S.py + 6.8, gz + S.pz - fz * 16.5);
-      b.set(gx + S.px + fx * 2.6, gy + S.py + 0.5, gz + S.pz + fz * 2.6);
+      a.set(gx + S.px - fx * 8.5, gy + S.py + 2.6, gz + S.pz - fz * 8.5);
+      b.set(gx + S.px + fx * 14, gy + S.py + 0.4, gz + S.pz + fz * 14);
+    } else {
+      a.set(gx + S.px - S.bank * 0.4, gy + S.py + 2.6, gz + S.pz + 8.5);
+      b.set(gx + S.px * 0.65, gy + lerp(S.py, 6, 0.25), gz + S.pz - 14);
     }
     return true;
   }
@@ -9911,7 +10220,7 @@ const SimLevel = (() => {
 
   return {
     build, start, stop, tick, cam, key, on, canFire, world, hurt, ultTargets, mountCraft,
-    crafts: CRAFTS, types: TYPES, diffs: DIFFS,
+    setPaused, setTrack, beginLesson, crafts: CRAFTS, types: TYPES, diffs: DIFFS,
     get: () => S,
   };
 })();
@@ -9979,9 +10288,10 @@ const CodeMode = (() => {
 })();
 
 /* =====================================================================
-   v4.17.1 SECRET CODE — typed entry on LEVEL SELECT (unlock next LEVEL)
-   and in the pause menu (next ZONE of the current level, via CodeMode.skip).
-   Same word in both places. Unlocks persist only if SAVE_MODE is 'persist'.
+   v4.17.2 SECRET CODE — typed entry on LEVEL SELECT auto-beats the current
+   highest unbeaten level (same flags/rewards as a real clear) and unlocks the
+   next level. Pause menu: next ZONE only (CodeMode.skip).
+   Unlocks persist only if SAVE_MODE is 'persist'.
    ===================================================================== */
 const SecretCode = (() => {
   const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -10009,23 +10319,50 @@ const SecretCode = (() => {
     Audio.play('deny');
   }
   function maxLevelN() { return LEVELS.reduce((m, l) => Math.max(m, l.n), 1); }
-  function unlockNext() {
-    const cur = Math.max(1, Save.data.unlockedLevel || 1);
-    const cap = maxLevelN();
+  function hint(msg) {
     const tip = $('codeHint');
-    if (cur >= cap) {
-      if (tip) { tip.textContent = 'No further levels to unlock.'; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 2400); }
-      Audio.play('tick');
-      return cur;
+    if (tip) { tip.textContent = msg; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 2600); }
+  }
+  function awardBeat(n) {
+    Save.data.completed = Save.data.completed || {};
+    Save.data.best = Save.data.best || {};
+    const already = !!Save.data.completed[n];
+    if (n === 1) {
+      // Same beat flags as Story.levelEnd + Tally.calc (hideout + completed + banked clear).
+      Save.data.hideout = 1;
+      if (!already) {
+        const award = 1000;   // 'Level cleared' row; time/combat bonuses need a real run
+        Save.data.points = (Save.data.points || 0) + award;
+        Save.data.best[1] = Math.max(Save.data.best[1] || 0, award);
+        BB.lastAward = award;
+      }
     }
-    Save.data.unlockedLevel = cur + 1;
+    Save.data.completed[n] = true;
+    const cap = maxLevelN();
+    Save.data.unlockedLevel = Math.max(Save.data.unlockedLevel || 1, Math.min(n + 1, cap));
     Save.save();
+    return !already;
+  }
+  function beatNext() {
+    const cap = maxLevelN();
+    let n = 1;
+    while (n <= cap && Save.data.completed && Save.data.completed[n]) n++;
+    if (n > cap) {
+      hint('All listed levels are already beaten.');
+      Audio.play('tick');
+      BB.lastBeat = { n: cap, done: true, t: G.time };
+      return cap;
+    }
+    awardBeat(n);
     Audio.play('buy');
     if (typeof renderLevels === 'function') renderLevels();
-    if (tip) { tip.textContent = 'Level ' + Save.data.unlockedLevel + ' unlocked.'; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 2400); }
-    BB.lastUnlock = { n: Save.data.unlockedLevel, t: G.time };
-    return Save.data.unlockedLevel;
+    if (n === 1) hint('Level 1 beaten. Hideout unlocked. Level 2 unlocked.');
+    else if (n < cap) hint('Level ' + n + ' beaten. Level ' + (n + 1) + ' unlocked.');
+    else hint('Level ' + n + ' beaten.');
+    BB.lastBeat = { n, hideout: !!(Save.data.hideout), unlocked: Save.data.unlockedLevel, t: G.time };
+    return n;
   }
+  function unlockNext() { return beatNext(); }
   function submit() {
     const i = input();
     const got = norm(i ? i.value : '');
@@ -10037,7 +10374,7 @@ const SecretCode = (() => {
       if (typeof CodeMode !== 'undefined' && CodeMode.skip) CodeMode.skip();
       return true;
     }
-    unlockNext();
+    beatNext();
     return true;
   }
   const lv = $('lvCode'), ps = $('pauseCode'), ok = $('codeOk'), no = $('codeCancel'), inp = $('codeInput');
@@ -10051,7 +10388,7 @@ const SecretCode = (() => {
   }
   const wrap = panel();
   if (wrap) wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
-  return { open, close, submit, active, unlockNext, word };
+  return { open, close, submit, active, unlockNext, beatNext, word };
 })();
 
 /* =====================================================================
