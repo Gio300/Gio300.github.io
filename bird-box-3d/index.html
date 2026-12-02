@@ -601,8 +601,8 @@
   #simHud .simBar i{display:block;height:100%;width:100%;background:#e25555;border-radius:999px}
   #simHud #simHp{font:800 10px/1 "Inter",sans-serif;letter-spacing:.08em;color:#3a4656}
   #hoHud.simOn .hoHint,#hoHud.simOn .hoToast{display:none}
-  #hoHud .simNote{position:absolute;left:10px;bottom:14px;display:none;max-width:min(240px,70vw);background:rgba(255,255,255,.92);border:1px solid #dfe5ec;border-radius:8px;padding:5px 8px;font:600 9px/1.35 "Inter",sans-serif;color:#3a4656;letter-spacing:.03em;z-index:8}
-  #hoHud.simOn .simNote{display:block}
+  #hoHud .simNote{position:absolute;left:10px;bottom:12px;display:none;max-width:min(560px,82vw);background:rgba(255,255,255,.9);border:1px solid #dfe5ec;border-radius:999px;padding:3px 10px;font:600 8px/1.2 "Inter",sans-serif;color:#3a4656;letter-spacing:.03em;z-index:8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .55s ease}
+  #hoHud.simOn .simNote.show{display:block;opacity:1}
   #simPick,#hoShop,#simEnd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:8}
   #simPick.on,#hoShop.on,#simEnd.on{display:flex;pointer-events:auto}
   #simPick .box,#hoShop .box,#simEnd .box{background:rgba(255,255,255,.96);border:1px solid #dfe5ec;border-radius:14px;padding:16px 18px 14px;min-width:240px;max-width:86%;box-shadow:0 8px 28px rgba(40,60,90,.16);text-align:center}
@@ -709,7 +709,7 @@
         <div class="sub">LEVEL 1 — ESCAPE THE NEST FACILITY</div>
         <div class="row">
           <button class="ui primary" id="titlePlay"><i data-ic="play"></i>PLAY LEVEL 1</button>
-          <button class="ui" id="titleLevels"><i data-ic="grid"></i>LEVEL SELECT & BIRD SHOP</button>
+          <button class="ui" id="titleLevels"><i data-ic="grid"></i>LEVEL SELECT &amp; BIRD SHOP</button>
         </div>
         <div class="sub pointsBadge" id="titlePoints"></div>
         <div class="sub blink" id="titleHint" style="margin-top:1.5cqh;font-size:clamp(9px,1.6cqw,15px)">Tap / START / SPACE to play · L = level select</div>
@@ -935,14 +935,14 @@ fillIcons();
    release: Never auto-wipe. Normal save data is kept across versions.
    ===================================================================== */
 const BUILD_CHANNEL = 'test';
-const BUILD_ID = 'BirdBox3D v4.16.2 (2026-12-01) #2026-12-01T16:36:00-07:00';
+const BUILD_ID = 'BirdBox3D v4.17 (2026-12-01) #2026-12-01T16:55:00-07:00';
 
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.16.2 (2026-12-01)';
+const VERSION = 'BirdBox3D v4.17 (2026-12-01)';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -1839,6 +1839,7 @@ function applyMode(m) {
   G.mode = m === 'mobile' ? 'mobile' : 'computer';
   document.body.classList.toggle('mobile', G.mode === 'mobile');
   if (typeof Perf !== 'undefined') { Perf.scale = 1; Perf.apply(); }   // v4.12 render resolution follows the mode
+  if (typeof Voice !== 'undefined' && Voice.init) Voice.init();
 }
 function chooseMode(m) { applyMode(m); Audio.init(); Voice.init(); Audio.play('ui'); setState('intro'); }
 document.querySelectorAll('.modeBtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); chooseMode(b.dataset.mode); }));
@@ -2927,6 +2928,7 @@ const Voice = {
   },
   /** speak; calls done() when finished (or immediately-ish if speech isn't available). Returns true if speaking. */
   speak(text, done, opt = {}) {
+    if (!this.inited) this.init();
     BB.voice = null;
     if (!this.ok || Audio.muted) return false;
     try {
@@ -3119,7 +3121,7 @@ function buyUpgrade(id) {
    boot(mode picker) -> intro -> title -> cutscene -> playing <-> paused -> dead | complete -> levels <-> shop
    ===================================================================== */
 const G = { state: 'boot', mode: 'computer', cpIdx: 0, time: 0, levelTime: 0, trigIdx: 0, shake: 0, hits: 0, crowsDowned: 0, turretsDowned: 0,
-  dyingT: 0, completeT: 0, alarm: 0, alarmBase: 0, hbTarget: null, mechsUsed: 0, shotsFired: 0, bulletHits: 0, headbutts: 0, cut: null, sec: 'escape', free: false };
+  dyingT: 0, completeT: 0, alarm: 0, alarmBase: 0, hbTarget: null, mechsUsed: 0, shotsFired: 0, bulletHits: 0, headbutts: 0, cut: null, sec: 'escape', free: false, simRun: false };
 window.BB = { VERSION, G, P, crows, shots, pickups, bullets, obstacles, CFG, LEVEL, errors: [], hitLog: [], tutLog: [], sysLog: [], Save, buyUpgrade, computeStats, STATS: ST, voice: null };
 
 const SCREENS = ['bootScreen', 'titleScreen', 'pauseScreen', 'deadScreen', 'completeScreen', 'levelScreen', 'shopScreen'];
@@ -3441,8 +3443,9 @@ function crowAhead(fx, fz, back = 2) { return (fx - P.fx) * Math.sin(P.hd) + (fz
 function crowSide(fx, fz) { return (fx - P.fx) * Math.cos(P.hd) - (fz - P.fz) * Math.sin(P.hd) >= 0 ? 1 : -1; }
 function crowInView(fx, fy, fz, m = 1.06) { Free.world(fx, fy, fz, _ivV).project(camera); return _ivV.z < 1 && _ivV.z > -1 && Math.abs(_ivV.x) < m && Math.abs(_ivV.y) < m + 0.12; }
 function crowFair(fx, fy, fz) { const ok = crowAhead(fx, fz, 0.6) && crowInView(fx, fy, fz); if (!ok) BB.fairBlocked = (BB.fairBlocked || 0) + 1; return ok; }
-function birdW(out = new THREE.Vector3()) { return G.free ? Free.world(P.fx, P.fy, P.fz, out) : toWorld(P.s, P.x, P.y, out); }
+function birdW(out = new THREE.Vector3()) { if (G.simRun && typeof SimLevel !== 'undefined' && SimLevel.world) return SimLevel.world(out); return G.free ? Free.world(P.fx, P.fy, P.fz, out) : toWorld(P.s, P.x, P.y, out); }
 function damage(amount, sound = 'hurt', setInvuln = true, color = 0xff3050) {
+  if (G.simRun && typeof SimLevel !== 'undefined' && SimLevel.on && SimLevel.on()) { SimLevel.hurt(amount); return; }
   if (typeof Super !== 'undefined' && Super.on && !P.dead) { Super.blocked(); return; }   // v4.12 SUPER FORM: invincible
   if (DEBUG.god) amount = 0;
   if (P.machineT > 0) amount *= CFG.MACHINE_DAMAGE_MULT;   // riding a mech = armour
@@ -6665,6 +6668,7 @@ const Ult = (() => {
 
   const craft = () => P.machineT > 0 && G.free;
   function blocked() {
+    if (G.simRun && !P.dead) return false;
     if (G.state !== 'playing' || P.dead || G.sec === 'pixel' || G.sec === 'breakout') return true;
     if ((G.sec === 'field' || G.sec === 'run') && Hangar.cine()) return true;
     if (G.sec === 'sky' && (Sky.cine() || Sky.lockedOut())) return true;
@@ -6674,6 +6678,7 @@ const Ult = (() => {
   // ---- targets in the current zone: {x,y,z (zone coords), w (world), gen, kill(how, dmg)}
   function targets(R) {
     const out = [];
+    if (G.simRun && typeof SimLevel !== 'undefined' && SimLevel.ultTargets) return SimLevel.ultTargets(R).sort((a, b) => a.d - b.d);
     if (!G.free) {   // corridor crows (s, x, y)
       for (const cr of crows) if (cr.alive && cr.state !== 'hidden' && cr.mesh.group.visible) {
         const d = Math.hypot(cr.s - P.s, cr.x - P.x, cr.y - P.y); if (d > R) continue;
@@ -6807,7 +6812,7 @@ const Ult = (() => {
   // ---- HUD (bottom bar meters + mobile buttons)
   let hudKey = '';
   function hud() {
-    const show = G.state === 'playing' && G.sec !== 'pixel' && !blocked(), cr = craft();
+    const show = ((G.state === 'playing' && G.sec !== 'pixel') || G.simRun) && !blocked(), cr = craft();
     const a = cr ? meterOf('Q') : meterOf('B'), b = meterOf('E');
     const key = [show, cr, a | 0, b | 0, G.mode].join('|'); if (key === hudKey) return; hudKey = key;
     const g1 = $('ultGrp'), g2 = $('ult2Grp'), m = G.mode === 'mobile';
@@ -6844,7 +6849,7 @@ const Lock = (() => {
   const C = { R_AUTO: 75, R_MAN: 120, CONE: 1.15, KEEP: 2.1, LONG: 0.5, FACE: 9.0, STRAFE: 20, DIST: 17, GRACE: 0.7 };
   const L = { mode: 'auto', t: null, hold: -1, longDone: false, grace: 0, msgT: 0, presses: 0, cycles: 0, clears: 0, faced: 0, lockT: 0 };
   const _v = new THREE.Vector3(); let lid = 0;
-  const on = () => P.machineT > 0 && G.free && G.state === 'playing' && !P.dead;
+  const on = () => P.machineT > 0 && G.free && (G.state === 'playing' || G.simRun) && !P.dead;
   function list() {
     if (!on()) return [];
     const raw = G.sec === 'field' ? Hangar.lockList() : G.sec === 'sky' ? Sky.lockList() : [];
@@ -6972,7 +6977,7 @@ const Super = (() => {
   const C = { FILL: 28, DUR: 12, DASHES: 5, DASH_T: 0.5, BOOST: 62, HIT_R: 4.6, HOLD: 0.42, KILL_GAIN: 4 };
   const S = { holdT: 0, hitSet: null, last: 0, fx: [] };
   const _v = new THREE.Vector3(), _u = new THREE.Vector3();
-  const playing = () => G.state === 'playing' && !P.dead;
+  const playing = () => (G.state === 'playing' || G.simRun) && !P.dead;
   // ---- visuals: golden aura shell + spikes around the bird, sparks while dashing
   const auraMat = new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
   const coreMat = new THREE.MeshBasicMaterial({ color: 0xfff6c0, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide });
@@ -7024,7 +7029,7 @@ const Super = (() => {
   // ---- per frame: aura + HUD ring
   let hk = '';
   function draw(dt) {
-    const on = P.superT > 0 && G.state === 'playing' && !P.dead;
+    const on = P.superT > 0 && (G.state === 'playing' || G.simRun) && !P.dead;
     aura.visible = on;
     if (on) {
       birdW(aura.position); aura.quaternion.copy(camera.quaternion); aura.rotateZ(G.time * 3);
@@ -7033,7 +7038,7 @@ const Super = (() => {
       if (P.superDash > 0 && Math.random() < 0.7) burst(aura.position, Math.random() < 0.5 ? 0xffd23a : 0xffffff, 3, 4, 0.35);
     }
     const m = Math.round(P.superM || 0), ready = m >= 100 && !on;
-    const key = [m, ready, on, P.superN || 0, G.mode, G.state === 'playing'].join('|'); if (key === hk) return; hk = key;
+    const key = [m, ready, on, P.superN || 0, G.mode, G.state === 'playing' || G.simRun].join('|'); if (key === hk) return; hk = key;
     const pct = on ? Math.round((P.superN || 0) / C.DASHES * 100) : m;
     const grp = $('superGrp'); if (grp) {
       grp.classList.toggle('ready', ready); grp.classList.toggle('active', on);
@@ -7628,8 +7633,9 @@ const Story = (() => {
     if (fr.f.sage && !sageMet()) { o.talking = null; sageCut(fr); return; }
     if (Base && Base.tryTalkSpecial(fr)) { o.talking = null; return; }
     const dur = t => clamp(1.6 + t.split(' ').length * 0.32, 2.2, 6.5);
+    const shopV = (fr.f.id === 'barley' || fr.f.role === 'shop') && Base && Base.voices ? Base.voices.barley : null;
     const lines = fr.f.sage ? SAGE_AGAIN.map(t => ({ who: 'friend', id: 'fr', name: fr.f.name, text: t, anchor, dur: dur(t), voice: SAGE_V }))
-      : [{ who: 'friend', id: 'fr', name: fr.f.name, text: fr.f.chat[0], anchor, dur: dur(fr.f.chat[0]) },   // quick exchange: their line, then the yellow bird answers (text only)
+      : [{ who: 'friend', id: 'fr', name: fr.f.name, text: fr.f.chat[0], anchor, dur: dur(fr.f.chat[0]), voice: shopV },
          { who: 'bird', id: 'me', name: 'YOU', text: fr.f.chat[1], anchor: meAnchor, dur: dur(fr.f.chat[1]) }];
     Bubbles.play(lines, () => { o.talking = null; });
     Audio.play('birdChirp'); fr.hop = 0.35;
@@ -7901,7 +7907,7 @@ function createHideBase(api) {
     mech:    { id: 'mech',    name: 'MECH TURRETS',  short: 'MECHS',    ic: 'mech',     hp: 5, spd: 0.72, dmg: 1.12, scale: 1.12, fire: 0.85, halo: 0xff8040 },
     mixed:   { id: 'mixed',   name: 'MIXED WAVE',    short: 'MIXED',    ic: 'grid',     hp: 3, spd: 1.00, dmg: 1.00, scale: 1.00, fire: 1.00, halo: 0x9ad0ff },
   };
-  let B = null, SIM = null, needSnap = false, pickMode = 'scroll', pickDiff = 'normal', pickType = 'mixed';
+  let B = null, SIM = null, needSnap = false, pickMode = 'scroll', pickDiff = 'normal', pickType = 'mixed', pickCraft = 'bird';
 
   function inAABB(x, z, r) { return x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1; }
   function inGate(x, z) { return x >= GATE.x - 1.2 && x <= GATE.x + 1.6 && z >= GATE.z0 && z <= GATE.z1; }
@@ -8202,61 +8208,9 @@ function createHideBase(api) {
   }
 
   function buildSim(parent) {
-    const g = new THREE.Group(); g.visible = false; g.position.set(0, 220, 0); parent.add(g);
-    const W = 26, Hgt = 14, D = 40;
-    const gridTex = canvasTex(512, 512, (c, Ww, Hh) => {
-      c.fillStyle = '#07141c'; c.fillRect(0, 0, Ww, Hh);
-      c.strokeStyle = '#4ae0ff'; c.lineWidth = 4;
-      for (let i = 0; i <= 16; i++) {
-        c.beginPath(); c.moveTo(i * Ww / 16, 0); c.lineTo(i * Ww / 16, Hh); c.stroke();
-        c.beginPath(); c.moveTo(0, i * Hh / 16); c.lineTo(Ww, i * Hh / 16); c.stroke();
-      }
-    });
-    function gridMat(rx, ry) {
-      const tex = gridTex.clone(); tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry);
-      return new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
-    }
-    const floorMat = gridMat(1, 2.4), ceilMat = gridMat(1, 2.4), sideMat = gridMat(2.4, 1), endMat = gridMat(1, 1);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
-    floor.rotation.x = -Math.PI / 2; g.add(floor);
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilMat);
-    ceil.rotation.x = Math.PI / 2; ceil.position.y = Hgt; g.add(ceil);
-    const end0 = new THREE.Mesh(new THREE.PlaneGeometry(W, Hgt), endMat); end0.position.set(0, Hgt / 2, -D / 2); g.add(end0);
-    const end1 = new THREE.Mesh(new THREE.PlaneGeometry(W, Hgt), endMat); end1.position.set(0, Hgt / 2, D / 2); end1.rotation.y = Math.PI; g.add(end1);
-    const side0 = new THREE.Mesh(new THREE.PlaneGeometry(D, Hgt), sideMat); side0.position.set(-W / 2, Hgt / 2, 0); side0.rotation.y = Math.PI / 2; g.add(side0);
-    const side1 = new THREE.Mesh(new THREE.PlaneGeometry(D, Hgt), sideMat); side1.position.set(W / 2, Hgt / 2, 0); side1.rotation.y = -Math.PI / 2; g.add(side1);
-    // keep a faint lane floor; hide the cyan box so level-1 scenery can read around it
-    ceil.visible = end0.visible = end1.visible = side0.visible = side1.visible = false;
-    floor.material.opacity = 0.55; floor.material.transparent = true;
-    const lines = [];
-    const lineM = basic(0xc8f4ff, { t: true, o: 0, add: true, ds: true });
-    for (let i = 0; i < 20; i++) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 3.4), lineM.clone()); m.visible = false; g.add(m);
-      lines.push({ m, vz: 0, life: 0 });
-    }
-    const barM = basic(0x4ad8ff, { t: true, o: 0.45, add: true });
-    for (const [x, z] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]]) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 0.12), barM); b.position.set(x, 0.6, z); g.add(b);
-    }
-    // level 1 lighting setup (same hemi / key values as p3-scene)
-    g.add(new THREE.AmbientLight(0xc8d0d6, 0.55));
-    g.add(new THREE.HemisphereLight(0xffffff, 0x8d96a0, 2.1));
-    const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(3, 10, 4); g.add(key);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(220, 20, 14), new THREE.MeshBasicMaterial({ color: 0xb8c4ce, side: THREE.BackSide, fog: false, depthWrite: false }));
-    g.add(dome);
-    const chunks = [];
-    const kit = (typeof Sky !== 'undefined' && Sky.kit) ? Sky.kit : null;
-    if (kit) {
-      for (let i = 0; i < 7; i++) {
-        const cg = new THREE.Group();
-        cg.add(kit.island(5 + (i % 3), i % 2 === 0));
-        cg.add(kit.tower(3, 14 + (i % 4) * 3, 3, i));
-        cg.add(kit.cloud(5, 5, 11 + i * 17));
-        cg.add(kit.island(3.2, false));
-        g.add(cg); chunks.push(cg);
-      }
-    }
-    SIM = { g, W, Hgt, D, floor, floorMat, ceilMat, sideMat, lines, shots: [], orbs: [], crows: [], obs: [], shocks: [], rings: [], chunks, chunkSpan: 28, on: false, t: 0, inv: 0, hp: 100, max: 100, diff: 'normal', mode: 'scroll', type: 'mixed', reason: null, won: false, boss: null };
+    // v4.17: the old boxed sim is retired. SimLevel owns the training space.
+    const g = SimLevel.build(parent);
+    SIM = { g, on: false, t: 0, hp: 100, max: 100, diff: 'normal', mode: 'scroll', type: 'mixed', reason: null };
   }
 
   function hudBits() {
@@ -8282,30 +8236,35 @@ function createHideBase(api) {
         <div class="row" id="simTypes">${['scout','soldier','mech','mixed'].map(k => `<button data-tp="${k}">${icon(TYPES[k].ic)}${TYPES[k].short}</button>`).join('')}</div>
         <div class="lab">STARTING INTENSITY</div>
         <div class="row" id="simDiffs">${['easy','normal','hard'].map(k => `<button data-df="${k}">${DIFFS[k].name}</button>`).join('')}</div>
+        <div class="lab">CRAFT</div>
+        <div class="row" id="simCrafts">${['bird','mech','flap'].map(k => `<button data-cr="${k}">${icon(SimLevel.crafts[k].ic)}${SimLevel.crafts[k].name}</button>`).join('')}</div>
         <div class="lab">CONTROLS</div>
         <p class="keys" id="simKeys"></p>
         <div class="row"><button id="simGo">${icon('play')}START</button><button class="ghost" data-df="cancel">NOT NOW</button></div></div>`;
       el.appendChild(p);
       const keyMap = () => {
-        if (pickMode === 'scroll') return 'WASD / ARROWS steer the lane · CTRL fire · SHIFT dash · ESC leave';
-        if (pickMode === 'boss') return 'WASD / ARROWS strafe and climb · CTRL fire · SHIFT dash · ESC leave';
-        return 'WASD / ARROWS turn and fly · SPACE flap · CTRL fire · SHIFT dash · ESC leave';
+        const fire = pickCraft === 'bird' ? ' · CTRL headbutt (no FIRE — mount the mech to shoot)' : ' · CTRL fires';
+        if (G.mode === 'mobile') return 'D-PAD steer · FLAP climb · HEADBUTT ram' + (pickCraft === 'bird' ? '' : ' · FIRE shoots') + ' · PAUSE leave';
+        if (pickCraft === 'flap') return 'WASD / ARROWS steer · SPACE thrust · CTRL fire · C super · Q / E ult · 1 bird · 2 mech · 3 flatcraft · ESC leave';
+        return 'WASD / ARROWS steer · SPACE flap' + fire + ' · SHIFT dash · C super · Q ult · 1 bird · 2 mech · 3 flatcraft · ESC leave';
       };
       const mark = () => {
         p.querySelectorAll('[data-md]').forEach(b => b.classList.toggle('on', b.dataset.md === pickMode));
         p.querySelectorAll('[data-tp]').forEach(b => b.classList.toggle('on', b.dataset.tp === pickType));
         p.querySelectorAll('[data-df]').forEach(b => { if (b.dataset.df !== 'cancel') b.classList.toggle('on', b.dataset.df === pickDiff); });
+        p.querySelectorAll('[data-cr]').forEach(b => b.classList.toggle('on', b.dataset.cr === pickCraft));
         const ks = p.querySelector('#simKeys'); if (ks) ks.textContent = keyMap();
       };
       p.addEventListener('click', e => {
-        const md = e.target.closest('[data-md]'); const tp = e.target.closest('[data-tp]'); const df = e.target.closest('[data-df]'); const go = e.target.closest('#simGo');
+        const md = e.target.closest('[data-md]'); const tp = e.target.closest('[data-tp]'); const df = e.target.closest('[data-df]'); const cr = e.target.closest('[data-cr]'); const go = e.target.closest('#simGo');
         if (md) { pickMode = md.dataset.md; mark(); return; }
         if (tp) { pickType = tp.dataset.tp; mark(); return; }
+        if (cr) { pickCraft = cr.dataset.cr; mark(); return; }
         if (df) {
           if (df.dataset.df === 'cancel') { p.classList.remove('on'); api.getHo().picking = false; return; }
           pickDiff = df.dataset.df; mark(); return;
         }
-        if (go) { p.classList.remove('on'); startSim(pickDiff, pickMode, pickType); }
+        if (go) { p.classList.remove('on'); startSim(pickDiff, pickMode, pickType, pickCraft); }
       });
       mark();
     }
@@ -8431,9 +8390,9 @@ function createHideBase(api) {
 
   function simButtons(on) {
     const fire = $('tpFire'), head = $('tpHead'), ctx = $('tpCtx'), dash = $('tpDash'), talk = $('hoTalk');
-    if (head) head.classList.remove('on');
     if (talk) talk.classList.remove('on');
-    if (fire) fire.classList.toggle('on', !!on);
+    if (head) head.classList.toggle('on', !!on);
+    if (fire) fire.classList.toggle('on', !!(on && typeof SimLevel !== 'undefined' && SimLevel.canFire()));
     if (dash) dash.classList.toggle('on', !!on);
     if (ctx) ctx.classList.toggle('has', !!on);
     const hud = $('hoHud'); if (hud) hud.classList.toggle('simOn', !!on);
@@ -8530,52 +8489,22 @@ function createHideBase(api) {
     SIM.waveT = (SIM.waveT || 0) + dt;
     if (SIM.waveT >= 22) { SIM.waveT = 0; SIM.wave = (SIM.wave || 1) + 1; }
   }
-  function startSim(diff, mode, typ) {
+  function startSim(diff, mode, typ, craft) {
     const o = api.getHo(); closePicker();
-    const df = DIFFS[diff] || DIFFS.normal;
-    const md = MODES[mode] ? mode : 'scroll';
-    const tp = TYPES[typ] ? typ : (TYPES[pickType] ? pickType : 'mixed');
     o.savedPos = { x: o.x, y: o.y, z: o.z, yaw: o.yaw };
     if (o.cut) { Bubbles.reset(); Voice.stop(); capt(''); document.body.classList.remove('storyOn'); o.cut = null; }
     Save.data.sciMet = 1; Save.save();
     o.phase = 'sim'; o.t = 0;
     groups.hide.visible = true;
-    SIM.on = true; SIM.t = 0; SIM.inv = 0.8; SIM.hp = df.hp; SIM.max = df.hp; SIM.diff = diff; SIM.mode = md; SIM.type = tp; SIM.typ = TYPES[tp];
-    SIM.reason = null; SIM.won = false; SIM.spawnT = 0.35; SIM.scroll = 14 * df.spd; SIM.power0 = Save.data.basePower || 0;
-    SIM.wave = 1; SIM.waveT = 0; SIM.bank = 0; SIM.pitch = 0; SIM.strafe = 0; SIM.ringT = 0.6;
-    clearSimWorld();
-    if (SIM.floorMat && SIM.floorMat.map) SIM.floorMat.map.offset.set(0, 0);
-    if (SIM.ceilMat && SIM.ceilMat.map) SIM.ceilMat.map.offset.set(0, 0);
-    if (SIM.sideMat && SIM.sideMat.map) SIM.sideMat.map.offset.set(0, 0);
-    if (SIM.lines) SIM.lines.forEach(l => { l.m.visible = false; l.life = 0; });
-    SIM.px = 0; SIM.py = 4; SIM.pz = md === 'arena' ? 8 : 10; SIM.vy = 0; SIM.yaw = md === 'arena' ? Math.PI : 0; SIM.fireCd = 0; SIM.dashT = 0;
-    resetChunks(md);
-    if (md === 'arena') {
-      for (let i = 0; i < df.n; i++) spawnCrow(i, df, 'orbit');
-      for (let i = 0; i < df.obs; i++) spawnObs(rand(-9, 9), 2 + (i % 4) * 1.6, rand(-12, 12), 0);
-    } else if (md === 'scroll') {
-      for (let i = 0; i < 3; i++) spawnCrow(i, df, 'dive', -16 - i * 6);
-    } else {
-      spawnBoss(df);
-    }
-    hudBits(); $('simHud').classList.add('on'); const se = $('simEnd'); if (se) se.classList.remove('on');
-    const tz = $('hoToast'); if (tz) tz.classList.remove('on');
-    updSimHud();
-    const note = $('simNote');
-    if (note) {
-      const keys = md === 'scroll' ? 'WASD / ARROWS steer the lane · CTRL fire · SHIFT dash · ESC leave'
-        : md === 'boss' ? 'WASD / ARROWS strafe and climb · CTRL fire · SHIFT dash · ESC leave'
-        : 'WASD / ARROWS turn and fly · SPACE flap · CTRL fire · SHIFT dash · ESC leave';
-      note.textContent = 'Damage is real in here. If SIM HP reaches 0 the program shuts off. Real lives are not at risk. ' + keys;
-    }
-    simButtons(true);
-    sc.background = new THREE.Color(0xb8c4ce); sc.fog = new THREE.Fog(0xb8c4ce, 48, 170);
-    SIM.savedFar = camera.far; camera.far = 420; camera.updateProjectionMatrix();
-    Audio.play('superOn'); Audio.play('chime');
+    hudBits();
     const me = api.getH() && api.getH().me && api.getH().me.group;
-    groups.hide.children.forEach(ch => { if (ch !== SIM.g && ch !== me) ch.visible = false; });
-    SIM.g.visible = true; if (me) me.visible = true;
-    BB.hideout.sim = { started: true, diff, mode: md, type: tp, wave: 1, ended: false, dmg: 0, kills: 0 };
+    const md = mode || pickMode, tp = typ || pickType, cr = craft || pickCraft, df = diff || pickDiff;
+    SimLevel.start({ diff: df, mode: md, typ: tp, craft: cr, parent: groups.hide, hideGroup: groups.hide, me, sc });
+    if (SIM) { SIM.on = true; SIM.g = SimLevel.get().g; SIM.mode = md; SIM.type = tp; }
+    $('simHud').classList.add('on'); const se = $('simEnd'); if (se) se.classList.remove('on');
+    const tz = $('hoToast'); if (tz) tz.classList.remove('on');
+    simButtons(true);
+    BB.hideout.sim = { started: true, diff: df, mode: md, type: tp, craft: cr, wave: 1, ended: false, dmg: 0, kills: 0 };
     needSnap = true;
   }
 
@@ -8640,25 +8569,27 @@ function createHideBase(api) {
     if (SIM.hp <= 0) endSim('down');
   }
   function endSim(reason) {
-    if (!SIM.on) return;
-    SIM.on = false; SIM.reason = reason; SIM.g.visible = false;
-    groups.hide.children.forEach(ch => { if (ch !== SIM.g) ch.visible = true; });
+    if (!(typeof SimLevel !== 'undefined' && SimLevel.on()) && !(SIM && SIM.on)) return;
+    const info = SimLevel.stop(reason) || {};
+    if (SIM) { SIM.on = false; SIM.reason = reason; }
+    groups.hide.children.forEach(ch => { if (SIM && ch === SIM.g) return; ch.visible = true; });
     sc.background = new THREE.Color(HO_BG); sc.fog = new THREE.Fog(HO_FOG, HO_NEAR, HO_FAR);
-    if (SIM.savedFar) { camera.far = SIM.savedFar; camera.updateProjectionMatrix(); SIM.savedFar = 0; }
     const o = api.getHo(); o.phase = 'play'; o.t = 0;
     o.x = B.midX + 2; o.z = B.midZ; o.y = 0; o.vy = 0; o.yaw = 0; needSnap = true;
     $('simHud').classList.remove('on');
+    const bb = $('bossBar'); if (bb) bb.classList.remove('on');
+    const note = $('simNote'); if (note) note.classList.remove('show');
     simButtons(false);
-    const gained = Math.floor((Save.data.basePower || 0) - (SIM.power0 || 0));
-    const me = api.getH() && api.getH().me && api.getH().me.group; if (me) me.scale.set(1, 1, 1);
-    const waves = SIM.wave || 1, secs = Math.round(SIM.t || 0);
+    const me = api.getH() && api.getH().me && api.getH().me.group; if (me) { me.visible = true; me.scale.set(1, 1, 1); }
+    const gained = Math.floor((Save.data.basePower || 0) - (info.power0 || 0));
+    const waves = info.wave || 1, secs = Math.round(info.t || 0);
     const extra = ' Wave ' + waves + ' · ' + secs + 's' + (gained >= 1 ? '. Base power ' + Math.round(Save.data.basePower || 0) : '') + '. Real lives unchanged.';
     const box = $('simEnd'); if (box) { $('seTitle').textContent = reason === 'down' ? 'SIMULATION ENDED' : 'TRAINING ENDED';
       $('seBody').textContent = (reason === 'down' ? 'The program shut off. You are unharmed.' : 'Grid offline. You are back in the tech room.') + extra;
       box.classList.add('on'); setTimeout(() => box.classList.remove('on'), 2800); }
     toast((reason === 'down' ? 'SIMULATION ENDED' : 'TRAINING ENDED') + ' — wave ' + waves, 3.4);
     Audio.play(reason === 'down' ? 'deny' : 'checkpoint');
-    if (BB.hideout.sim) Object.assign(BB.hideout.sim, { ended: true, reason, hp: SIM.hp, power: Save.data.basePower || 0, wave: waves, t: secs });
+    if (BB.hideout.sim) Object.assign(BB.hideout.sim, { ended: true, reason, hp: info.hp, power: Save.data.basePower || 0, wave: waves, t: secs, kills: info.kills });
     BB.hideout.simEnd = reason;
   }
 
@@ -8910,17 +8841,14 @@ function createHideBase(api) {
   }
 
   function simUpdate(dt, o) {
-    const df = DIFFS[SIM.diff] || DIFFS.normal;
-    SIM.t += dt; SIM.inv = Math.max(0, SIM.inv - dt); SIM.fireCd = Math.max(0, SIM.fireCd - dt); SIM.dashT = Math.max(0, SIM.dashT - dt);
-    gainPower(dt * 0.02);
-    if (SIM.mode === 'scroll') scrollUpdate(dt, df);
-    else if (SIM.mode === 'boss') bossUpdate(dt, df);
-    else arenaUpdate(dt, df);
-    if (!SIM.on) return;
-    updateChunks(dt);
-    stepShots(dt); stepOrbs(dt);
-    posePlayer(o);
-    updSimHud();
+    if (!SimLevel.on()) return;
+    SimLevel.tick(dt);
+    const st = SimLevel.get();
+    o.x = st.g.position.x + st.px;
+    o.y = st.g.position.y + st.py - 0.88;
+    o.z = st.g.position.z + st.pz;
+    o.yaw = st.craft === 'flap' ? (P.hd || 0) : (st.mode === 'arena' ? st.yaw : 0);
+    if (BB.hideout.sim) { BB.hideout.sim.wave = st.wave; BB.hideout.sim.t = st.t; }
   }
 
   function tryTalkSpecial(fr) {
@@ -8953,6 +8881,14 @@ function createHideBase(api) {
 
   let offer = null;
   function closeShop() { const p = $('hoShop'); if (p) p.classList.remove('on'); offer = null; }
+
+  function barleySay(text, dur) {
+    if (!B || !B.deal) return;
+    if (typeof Voice !== 'undefined' && Voice.init) Voice.init();
+    const d = dur || clamp(1.6 + String(text).split(' ').length * 0.32, 2.2, 6.5);
+    const anchor = out => { B.deal.m.group.updateMatrixWorld(); return out.setFromMatrixPosition(B.deal.m.group.matrixWorld).add(_c.set(0, 1.7, 0)); };
+    Bubbles.say({ who: 'friend', id: 'barley', name: 'BARLEY', text, dur: d, anchor, voice: BV });
+  }
   function openShop(st) {
     hudBits(); offer = st;
     const owned = !!(Save.data.hoBuy && Save.data.hoBuy[st.it.id]);
@@ -8961,15 +8897,17 @@ function createHideBase(api) {
     $('hsBuy').disabled = owned || (Save.data.points || 0) < st.it.cost;
     $('hsBuy').textContent = owned ? 'OWNED' : 'BUY';
     $('hoShop').classList.add('on');
+    barleySay(owned ? 'Already packed. Still a prototype, but it is yours.' : ('This ' + st.it.name.toLowerCase() + ' will run you ' + st.it.cost + ' feathers. ' + st.it.blurb));
   }
   function confirmBuy() {
     if (!offer) return;
     const it = offer.it;
     Save.data.hoBuy = Save.data.hoBuy || {};
-    if (Save.data.hoBuy[it.id]) { toast('Already packed.', 2); closeShop(); return; }
-    if ((Save.data.points || 0) < it.cost) { Audio.play('deny'); toast('Not enough feathers.', 2); return; }
+    if (Save.data.hoBuy[it.id]) { toast('Already packed.', 2); barleySay('Already packed.'); closeShop(); return; }
+    if ((Save.data.points || 0) < it.cost) { Audio.play('deny'); toast('Not enough feathers.', 2); barleySay('Not enough feathers, friend. Come back when the nest is fuller.'); return; }
     Save.data.points -= it.cost; Save.data.hoBuy[it.id] = 1; Save.save(); updMoney();
     Audio.play('buy'); toast('Packed for later · ' + it.name, 3);
+    barleySay('A deal is a deal. I will pack the ' + it.name.toLowerCase() + ' for later.');
     BB.hideout.bought = Object.assign(BB.hideout.bought || {}, { [it.id]: true });
     closeShop();
   }
@@ -8983,8 +8921,7 @@ function createHideBase(api) {
     }
     if (o.phase === 'sim') {
       if (is('pause') || is('back') || code === 'BtnStart') { endSim('leave'); return true; }
-      if (is('dash') && SIM.dashT <= 0) { SIM.dashT = 0.28; Audio.play('dash'); }
-      if (is('flap') && SIM.mode === 'arena') Audio.play('flap');
+      if (SimLevel.key(code)) return true;
       return true;
     }
     if (o.picking) {
@@ -9092,23 +9029,7 @@ function createHideBase(api) {
   }
 
   function cam(o) {
-    if (o.phase === 'sim') {
-      const gx = SIM.g.position.x, gy = SIM.g.position.y, gz = SIM.g.position.z;
-      const bank = SIM.bank || 0;
-      if (SIM.mode === 'scroll') {
-        _a.set(gx + SIM.px - bank * 0.9, gy + SIM.py + 4.6, gz + SIM.pz + 12.2);
-        _b.set(gx + SIM.px, gy + SIM.py + 0.15, gz + SIM.pz - 24);
-      } else if (SIM.mode === 'boss') {
-        const bx = SIM.boss ? SIM.boss.x : 0, by = SIM.boss ? SIM.boss.y : 5, bz = SIM.boss ? SIM.boss.z : -8;
-        _a.set(gx + SIM.px - bank * 0.5, gy + SIM.py + 4.4, gz + SIM.pz + 11.2);
-        _b.set(gx + (SIM.px + bx) / 2, gy + (SIM.py + by) / 2 + 0.4, gz + bz);
-      } else {
-        const fx = -Math.sin(SIM.yaw), fz = -Math.cos(SIM.yaw);
-        _a.set(gx + SIM.px - fx * 15.5, gy + SIM.py + 6.6, gz + SIM.pz - fz * 15.5);
-        _b.set(gx + SIM.px + fx * 2.4, gy + SIM.py + 0.5, gz + SIM.pz + fz * 2.4);
-      }
-      return true;
-    }
+    if (o.phase === 'sim') return SimLevel.cam(_a, _b);
     if (o.phase === 'shopcut' && B) {
       const bx = B.tabX, bz = B.deal.z;
       _a.set(clamp((o.x + bx) * 0.5, SHOP.x0 + 2.6, SHOP.x1 - 2.6), 3.9, SHOP.z0 + 1.3);
@@ -9159,9 +9080,770 @@ function createHideBase(api) {
     TECH, SHOP, HALL, HALL2, GATE, SCAN, TREE, ITEMS, DEMO, DIFFS, MODES, TYPES,
     build, update, key, cam, placeRescued, rescue, demoRescue, tryTalkSpecial, updFound, startSim, endSim,
     zoneOf, roamTarget, nearScan, get sim() { return SIM; }, get B() { return B; }, get _snap() { return needSnap; }, set _snap(v) { needSnap = !!v; },
-    endIfSim() { if (SIM && SIM.on) endSim('leave'); },
+    endIfSim() { if ((SIM && SIM.on) || (typeof SimLevel !== 'undefined' && SimLevel.on())) endSim('leave'); },
+    voices: { barley: BV }, barleySay,
   };
 }
+/* =====================================================================
+   v4.17 SIM LEVEL — a standalone training level (own group, own loop).
+   Instantiates level 1's player, crafts, combat, crow/boss models and AI.
+   Sim-only layer: hologram reskin, recycling scenery, wave scaling,
+   mode / opponent / craft picker, and SIM HP (real lives never change).
+   Character mechanics match level 1 so a level 1 player is never confused.
+   FIRE is mech/flatcraft only. The base bird headbutts / rams.
+   ===================================================================== */
+const SimLevel = (() => {
+  const ORIGIN_Y = 220;
+  const CRAFTS = {
+    bird: { id: 'bird', name: 'BIRD', ic: 'birdi' },
+    mech: { id: 'mech', name: 'MECH', ic: 'fire' },
+    flap: { id: 'flap', name: 'FLATCRAFT', ic: 'flap' },
+  };
+  const TYPES = {
+    scout:   { id: 'scout',   short: 'SCOUTS',   ic: 'crow',  hp: 3,  spd: 1.05, fire: 1.00, scale: 1.00, dmg: 8,  elite: false },
+    soldier: { id: 'soldier', short: 'SOLDIERS', ic: 'crow',  hp: 6,  spd: 0.90, fire: 1.15, scale: 1.15, dmg: 11, elite: true },
+    mech:    { id: 'mech',    short: 'MECHS',    ic: 'fire',  hp: 8,  spd: 0.80, fire: 1.30, scale: 1.25, dmg: 13, elite: true },
+    mixed:   { id: 'mixed',   short: 'MIXED',    ic: 'crow',  hp: 5,  spd: 0.95, fire: 1.10, scale: 1.10, dmg: 10, elite: false },
+  };
+  const DIFFS = {
+    easy:   { id: 'easy',   name: 'EASY',   hp: 140, spd: 0.85, n: 3, dmg: 0.75 },
+    normal: { id: 'normal', name: 'NORMAL', hp: 110, spd: 1.00, n: 4, dmg: 1.00 },
+    hard:   { id: 'hard',   name: 'HARD',   hp: 90,  spd: 1.18, n: 5, dmg: 1.25 },
+  };
+  const S = {
+    on: false, g: null, dome: null, floor: null, chunks: [], chunkSpan: 42,
+    crows: [], shots: [], eshots: [], boss: null, lockRing: null,
+    mode: 'scroll', typ: 'mixed', craft: 'bird', diff: 'normal',
+    px: 0, py: 4, pz: 10, vx: 0, vy: 0, vz: 0, yaw: 0, bank: 0, pitch: 0,
+    t: 0, inv: 0, hp: 110, max: 110, wave: 1, waveT: 0, spawnT: 0.4, fireCd: 0,
+    power0: 0, reason: null, savedFar: 0, noteT: 0, hbBuf: 0, hbCd: 0,
+    snap: null, birdParent: null, lock: null, kills: 0,
+  };
+  const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3();
+  const _e = new THREE.Euler(), _q = new THREE.Quaternion();
+
+  const typOf = id => TYPES[id] || TYPES.mixed;
+  const dfOf = id => DIFFS[id] || DIFFS.normal;
+  const waveScale = () => 1 + Math.min(2.2, S.t / 90);
+  const on = () => !!S.on;
+  const canFire = () => S.on && S.craft !== 'bird' && P.machineT > 0;
+  const world = (out = new THREE.Vector3()) => {
+    if (!S.g) return out.set(0, ORIGIN_Y + 4, 0);
+    S.g.updateMatrixWorld();
+    return out.set(S.px, S.py, S.pz).applyMatrix4(S.g.matrixWorld);
+  };
+
+  function holoify(root) {
+    root.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      const list = [].concat(o.material);
+      const out = list.map(m => {
+        const c = m.clone();
+        c.transparent = true;
+        if (c.opacity == null || c.opacity > 0.92) c.opacity = 0.86;
+        if (c.emissive) {
+          c.emissive = (c.emissive && c.emissive.clone) ? c.emissive.clone() : new THREE.Color(0x000000);
+          c.emissive.lerp(new THREE.Color(0x1a4c6a), 0.55);
+          c.emissiveIntensity = Math.max(c.emissiveIntensity || 0, 0.4);
+        }
+        if (c.color && c.color.offsetHSL) c.color.offsetHSL(0.03, 0.06, 0.05);
+        return c;
+      });
+      o.material = Array.isArray(o.material) ? out : out[0];
+    });
+  }
+
+  function facePlayer(obj) {
+    if (!obj) return;
+    obj.updateMatrixWorld();
+    obj.getWorldPosition(_w);
+    world(_t);
+    const dx = _t.x - _w.x, dy = _t.y - _w.y, dz = _t.z - _w.z;
+    if (dx * dx + dy * dy + dz * dz < 1e-8) return;
+    // makeCrowMesh faces +Z (beak). Yaw/pitch so the beak looks at the bird.
+    obj.rotation.y = Math.atan2(dx, dz);
+    obj.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz));
+    obj.rotation.z = 0;
+  }
+
+  function makeBossModel() {
+    const m = makeCrowMesh(true);
+    m.group.scale.setScalar(2.3);
+    const gold = new THREE.MeshStandardMaterial({ color: 0xffc400, metalness: 0.9, roughness: 0.25 });
+    const cape = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.6), new THREE.MeshStandardMaterial({ color: 0xb0122a, roughness: 0.8, side: THREE.DoubleSide }));
+    cape.position.set(0, -0.15, -0.62); cape.rotation.x = 0.25; m.group.add(cape);
+    for (const sx of [-1, 1]) { const pad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.6), gold); pad.position.set(0.5 * sx, 0.3, 0); m.group.add(pad); }
+    for (let i = 0; i < 3; i++) {
+      const md = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 10), i === 1 ? new THREE.MeshBasicMaterial({ color: 0xff3040 }) : gold);
+      md.rotation.x = Math.PI / 2; md.position.set(-0.22 + i * 0.12, 0.05, 0.6); m.group.add(md);
+    }
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 1.7), gold); trim.position.y = -0.92; m.group.add(trim);
+    return m;
+  }
+
+  function yellowize() {
+    if (!riddenDrone) return;
+    const y = new THREE.MeshStandardMaterial({ color: 0xffd21a, emissive: 0x8a6400, emissiveIntensity: 0.8, metalness: 0.45, roughness: 0.3 });
+    riddenDrone.traverse(o => {
+      if (o.isMesh && o.material && o.material.isMeshStandardMaterial && o.material.color.getHex() !== 0x111111) o.material = y;
+      if (o.isMesh && o.material && o.material.isMeshBasicMaterial && o.material.color.getHex() === 0xff2d4a) o.material = new THREE.MeshBasicMaterial({ color: 0xff8a00 });
+    });
+  }
+
+  function mountCraft(kind) {
+    S.craft = CRAFTS[kind] ? kind : 'bird';
+    if (P.machineT > 0) { try { endMachine(true); } catch (e) {} }
+    G.free = false;
+    P.machineT = 0;
+    if (S.craft === 'mech' || S.craft === 'flap') {
+      const { drone } = makeDrone();
+      scene.add(drone);
+      startMachine(drone);
+      P.machineT = 9999;          // training: the chosen craft stays on
+      if (S.craft === 'flap') { G.free = true; yellowize(); P.fx = S.px; P.fy = S.py; P.fz = S.pz; P.hd = S.yaw; P.fv = 0; }
+    }
+    syncHudButtons();
+  }
+
+  function syncHudButtons() {
+    const fire = $('tpFire'), head = $('tpHead'), ctx = $('tpCtx'), dash = $('tpDash');
+    const on = S.on;
+    if (head) head.classList.toggle('on', !!on);          // bird + crafts can headbutt/ram
+    if (fire) fire.classList.toggle('on', !!(on && canFire()));
+    if (dash) dash.classList.toggle('on', !!on);
+    if (ctx) ctx.classList.toggle('has', !!on);
+  }
+
+  function snapshotP() {
+    S.snap = {
+      health: P.health, lives: P.lives, stamina: P.stamina, machineT: P.machineT,
+      s: P.s, x: P.x, y: P.y, vx: P.vx, vy: P.vy, fx: P.fx, fy: P.fy, fz: P.fz,
+      hd: P.hd, fv: P.fv, free: G.free, sec: G.sec, superT: P.superT, superM: P.superM,
+      ultB: P.ultB, ultQ: P.ultQ, ultE: P.ultE, dead: P.dead, grounded: P.grounded,
+      mechsUsed: G.mechsUsed,
+    };
+  }
+  function restoreP() {
+    const s = S.snap; if (!s) return;
+    if (P.machineT > 0) { try { endMachine(true); } catch (e) {} }
+    P.health = s.health; P.lives = s.lives; P.stamina = s.stamina; P.machineT = 0;
+    P.s = s.s; P.x = s.x; P.y = s.y; P.vx = s.vx; P.vy = s.vy;
+    P.fx = s.fx; P.fy = s.fy; P.fz = s.fz; P.hd = s.hd; P.fv = s.fv;
+    P.superT = 0; P.superM = s.superM; P.ultB = s.ultB; P.ultQ = s.ultQ; P.ultE = s.ultE;
+    P.dead = s.dead; P.grounded = s.grounded; P.invuln = 0;
+    G.free = s.free; G.mechsUsed = s.mechsUsed;
+    S.snap = null;
+  }
+
+  function attachBird() {
+    if (!bird || !bird.group) return;
+    S.birdParent = bird.group.parent;
+    S.g.add(bird.group);
+    bird.group.visible = true;
+    bird.group.position.set(S.px, S.py, S.pz);
+    bird.group.scale.setScalar(1);
+  }
+  function detachBird() {
+    if (!bird || !bird.group) return;
+    const p = S.birdParent || scene;
+    p.add(bird.group);
+    bird.group.position.set(0, 0, 0);
+    if (G.state === 'hideout') bird.group.visible = false;
+    S.birdParent = null;
+  }
+
+  function poseBird(dt) {
+    if (!bird || !bird.group) return;
+    bird.group.position.set(S.px, S.py, S.pz);
+    const flap = (P.wingT || 0) > 0 ? Math.sin((P.wingT) * 40) * 0.55 : Math.sin(S.t * 14) * 0.12;
+    P.wingT = Math.max(0, (P.wingT || 0) - dt);
+    const wantPitch = clamp((S.craft === 'flap' ? -P.vy * 0.03 : -S.vy * 0.04) + (S.mode === 'scroll' ? -0.12 : 0), -0.7, 0.5);
+    const wantBank = clamp(-(S.vx || 0) * 0.08 - (S.craft === 'flap' ? 0 : 0) + (S.mode === 'arena' && S.craft !== 'flap' ? 0 : 0), -0.7, 0.7);
+    S.pitch = lerp(S.pitch, wantPitch, 1 - Math.exp(-8 * dt));
+    S.bank = lerp(S.bank, wantBank, 1 - Math.exp(-8 * dt));
+    const yaw = S.craft === 'flap' ? (P.hd || 0) : (S.mode === 'arena' ? S.yaw : 0);
+    _e.set(S.pitch, yaw, S.bank, 'YXZ');
+    bird.group.quaternion.setFromEuler(_e);
+    if (bird.wings) {
+      bird.wings.forEach(w => { if (w && w.pivot) w.pivot.rotation.z = (w.sx || 1) * (0.25 + flap); });
+    }
+  }
+
+  function buildChunks() {
+    S.chunks = [];
+    const kit = (typeof Sky !== 'undefined' && Sky.kit) ? Sky.kit : null;
+    for (let i = 0; i < 8; i++) {
+      const cg = new THREE.Group();
+      if (kit) {
+        const a = kit.island(5 + (i % 3), i % 2 === 0);
+        const b = kit.tower(3, 14 + (i % 4) * 3, 3, i);
+        const c = kit.cloud(8 + (i % 3) * 2, 5, i * 17);
+        const d = kit.island(4 + (i % 2), true);
+        [a, b, c, d].forEach(m => { if (m) { holoify(m); cg.add(m); } });
+      }
+      S.g.add(cg); S.chunks.push(cg);
+    }
+  }
+  function layoutChunk(ch, seed, mode) {
+    let x = (seed || 1) | 0;
+    const r = () => { x = (x * 16807) % 2147483647; return (x & 0xffff) / 0xffff; };
+    const kids = ch.children;
+    const lane = mode === 'scroll' || mode === 'boss';
+    if (kids[0]) { kids[0].visible = true; kids[0].position.set(-20 - r() * 10, r() * 1.2, (r() - 0.5) * 8); kids[0].rotation.y = r() * 6.28; kids[0].scale.setScalar(0.7 + r() * 0.7); }
+    if (kids[1]) { kids[1].visible = r() > 0.22; kids[1].position.set(18 + r() * 10, 0, (r() - 0.5) * 8); kids[1].rotation.y = r() * 6.28; kids[1].scale.setScalar(0.65 + r() * 0.55); }
+    if (kids[2]) { kids[2].visible = true; kids[2].position.set((r() - 0.5) * 30, 11 + r() * 8, (r() - 0.5) * 8); kids[2].rotation.y = r() * 6.28; kids[2].scale.setScalar(0.8 + r() * 0.6); }
+    if (kids[3]) { kids[3].visible = r() > 0.35; kids[3].position.set((r() > 0.5 ? -1 : 1) * (24 + r() * 8), r() * 2, 6 + r() * 6); kids[3].rotation.y = r() * 6.28; kids[3].scale.setScalar(0.5 + r() * 0.5); }
+    // keep the flight lane clear so the boss / bird never clip scenery
+    if (lane) kids.forEach(k => { if (Math.abs(k.position.x) < 9) k.position.x += (k.position.x < 0 ? -10 : 10); });
+    ch.userData.seed = seed; ch.userData.mode = mode;
+  }
+  function resetChunks(mode) {
+    const span = S.chunkSpan;
+    S.chunks.forEach((ch, i) => {
+      layoutChunk(ch, 100 + i * 13, mode);
+      if (mode === 'arena') {
+        const a = i / S.chunks.length * Math.PI * 2;
+        ch.position.set(Math.sin(a) * 36, 0, Math.cos(a) * 36);
+      } else {
+        ch.position.set(0, 0, -i * span);
+      }
+      ch.visible = true;
+    });
+  }
+  function updateChunks(dt) {
+    if (S.mode === 'arena') return;
+    const span = S.chunkSpan, n = S.chunks.length, length = n * span;
+    const pz = S.pz;
+    S.chunks.forEach(ch => {
+      // recycle behind the bird so the world streams forward
+      while (ch.position.z - pz > span * 1.2) ch.position.z -= length;
+      while (pz - ch.position.z > length - span * 0.4) {
+        ch.position.z -= length;
+        layoutChunk(ch, ((ch.userData.seed || 0) + 29) | 0, S.mode);
+      }
+    });
+  }
+
+  function build(parent) {
+    if (S.g) return S.g;
+    const g = new THREE.Group(); g.visible = false; g.position.set(0, ORIGIN_Y, 0); parent.add(g); S.g = g;
+    g.add(new THREE.AmbientLight(0xc8d0d6, 0.55));
+    g.add(new THREE.HemisphereLight(0xffffff, 0x8d96a0, 2.1));
+    const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(3, 10, 4); g.add(key);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(240, 20, 14), new THREE.MeshBasicMaterial({ color: 0xb8c4ce, side: THREE.BackSide, fog: false, depthWrite: false }));
+    g.add(dome); S.dome = dome;
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(90, 28), new THREE.MeshStandardMaterial({ color: 0x9aa8b4, transparent: true, opacity: 0.28, roughness: 0.9, metalness: 0.15 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.02; g.add(floor); S.floor = floor;
+    // subtle hologram lane marks — never a solid box around the camera
+    const laneM = new THREE.MeshBasicMaterial({ color: 0x7ad4ff, transparent: true, opacity: 0.18 });
+    for (const x of [-11, 11]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 80), laneM); rail.position.set(x, 0.04, 0); g.add(rail);
+    }
+    buildChunks();
+    // lock-on reticle: a thin ring, never a giant translucent sphere
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 8, 28), new THREE.MeshBasicMaterial({ color: 0xffe080, transparent: true, opacity: 0.9, depthWrite: false }));
+    ring.visible = false; ring.frustumCulled = false; g.add(ring); S.lockRing = ring;
+    return g;
+  }
+
+  function clearWorld() {
+    S.crows.forEach(c => { if (c.g && c.g.parent) c.g.parent.remove(c.g); }); S.crows = [];
+    S.shots.forEach(s => { if (s.m && s.m.parent) s.m.parent.remove(s.m); }); S.shots = [];
+    S.eshots.forEach(s => { if (s.m && s.m.parent) s.m.parent.remove(s.m); }); S.eshots = [];
+    if (S.boss && S.boss.g && S.boss.g.parent) S.boss.g.parent.remove(S.boss.g);
+    S.boss = null; S.lock = null;
+    if (S.lockRing) S.lockRing.visible = false;
+  }
+
+  function rollType() {
+    if (S.typ === 'mixed') return typOf(['scout', 'soldier', 'mech'][(Math.random() * 3) | 0]);
+    return typOf(S.typ);
+  }
+
+  function spawnCrow(kind, z0) {
+    const typ = rollType();
+    const mesh = makeCrowMesh(!!typ.elite);
+    const g = mesh.group;
+    g.scale.setScalar((g.scale.x || 1) * typ.scale);
+    S.g.add(g);
+    const ws = waveScale();
+    const c = {
+      g, typ: typ.id, body: mesh.body, rotors: mesh.rotors, kind: kind || 'orbit',
+      hp: Math.max(1, Math.round(typ.hp * (0.85 + ws * 0.15))),
+      dmg: typ.dmg, spd: dfOf(S.diff).spd * typ.spd * (0.85 + ws * 0.15),
+      fire: rand(0.5, 1.5) / typ.fire, flash: 0, rad: 0.9 * typ.scale,
+      x: 0, y: 4, z: 0, vx: 0, vy: 0, vz: 0, a: rand(0, 6.28), r: 8 + rand(0, 6),
+    };
+    if (kind === 'dive' || S.mode === 'scroll') {
+      c.x = rand(-8, 8); c.y = rand(2.4, 9); c.z = z0 != null ? z0 : S.pz - 22 - rand(0, 10);
+    } else if (S.mode === 'boss') {
+      c.x = rand(-10, 10); c.y = rand(3, 9); c.z = S.pz - 16 - rand(0, 8);
+    } else {
+      const a = c.a; c.x = Math.sin(a) * c.r; c.y = 3 + rand(0, 6); c.z = Math.cos(a) * c.r;
+    }
+    g.position.set(c.x, c.y, c.z);
+    S.crows.push(c);
+    return c;
+  }
+
+  function spawnBoss() {
+    const typ = typOf(S.typ);
+    const mesh = makeBossModel();
+    const g = mesh.group;
+    S.g.add(g);
+    const hp = Math.round(28 * typ.hp / 3 * waveScale() * dfOf(S.diff).dmg);
+    S.boss = {
+      g, typ: typ.id, body: mesh.body, hp, max: hp,
+      x: 0, y: 6.2, z: S.pz - 18, vx: 0, vy: 0, vz: 0,
+      fire: 1.1 / typ.fire, phase: 0, flash: 0, t: 0, dmg: typ.dmg + 4, rad: 2.2,
+    };
+    g.position.set(S.boss.x, S.boss.y, S.boss.z);
+  }
+
+  function start(opts) {
+    const o = opts || {};
+    build(o.parent);
+    clearWorld();
+    S.mode = o.mode || 'scroll'; S.typ = typOf(o.typ).id; S.diff = dfOf(o.diff).id;
+    const df = dfOf(S.diff);
+    S.on = true; G.simRun = true; S.t = 0; S.inv = 0.8; S.hp = df.hp; S.max = df.hp;
+    S.wave = 1; S.waveT = 0; S.spawnT = 0.35; S.fireCd = 0; S.hbBuf = 0; S.hbCd = 0;
+    S.px = 0; S.py = 4.2; S.pz = S.mode === 'arena' ? 8 : 10; S.vx = 0; S.vy = 0; S.vz = 0;
+    S.yaw = S.mode === 'arena' ? Math.PI : 0; S.bank = 0; S.pitch = 0; S.kills = 0;
+    S.power0 = Save.data.basePower || 0; S.reason = null;
+    snapshotP();
+    P.stamina = ST.stamina; P.grounded = false; P.dead = false; P.invuln = 0.4;
+    P.dashT = 0; P.dashCd = 0; P.flapCd = 0; P.fireCd = 0; P.superT = 0;
+    P.ultB = P.ultB || 0; P.ultQ = P.ultQ || 0; P.ultE = P.ultE || 0;
+    resetChunks(S.mode);
+    attachBird();
+    mountCraft(o.craft || 'bird');
+    if (S.mode === 'arena') { for (let i = 0; i < df.n; i++) spawnCrow('orbit'); }
+    else if (S.mode === 'scroll') { for (let i = 0; i < 3; i++) spawnCrow('dive', S.pz - 16 - i * 7); }
+    else spawnBoss();
+    S.g.visible = true;
+    if (o.hideGroup) o.hideGroup.children.forEach(ch => { if (ch !== S.g && ch !== (o.me)) ch.visible = false; });
+    if (o.me) o.me.visible = false;
+    const sc = o.sc;
+    if (sc) { sc.background = new THREE.Color(0xb8c4ce); sc.fog = new THREE.Fog(0xb8c4ce, 48, 170); }
+    S.savedFar = camera.far; camera.far = 420; camera.updateProjectionMatrix();
+    showNote();
+    syncHudButtons();
+    Audio.play('superOn'); Audio.play('chime');
+    needSnap = true;
+  }
+
+  function stop(reason) {
+    if (!S.on) return { reason: S.reason, wave: S.wave, t: S.t, hp: S.hp, power0: S.power0, kills: S.kills };
+    S.reason = reason || S.reason || 'leave';
+    clearWorld();
+    detachBird();
+    restoreP();
+    S.g.visible = false;
+    S.on = false; G.simRun = false;
+    if (S.savedFar) { camera.far = S.savedFar; camera.updateProjectionMatrix(); S.savedFar = 0; }
+    syncHudButtons();
+    const fire = $('tpFire'); if (fire) fire.classList.remove('on');
+    const head = $('tpHead'); if (head) head.classList.remove('on');
+    return { reason: S.reason, wave: S.wave, t: S.t, hp: S.hp, power0: S.power0, kills: S.kills };
+  }
+
+  function showNote() {
+    const n = $('simNote'); if (!n) return;
+    const fire = canFire() ? (G.mode === 'mobile' ? ' · FIRE shoots' : ' · CTRL fires') : '';
+    const map = G.mode === 'mobile'
+      ? ('D-PAD steer · FLAP climb · HEADBUTT ram' + fire + ' · PAUSE leave')
+      : (S.craft === 'flap'
+        ? ('WASD / ARROWS steer · SPACE thrust · CTRL fire · C super · Q / E ult · ESC leave')
+        : ('WASD / ARROWS steer · SPACE flap · CTRL headbutt' + fire + ' · C super · Q ult · ESC leave'));
+    n.textContent = map;
+    n.classList.add('show');
+    S.noteT = 4.2;
+  }
+
+  function hurt(n) {
+    if (!S.on || S.inv > 0 || P.invuln > 0 || (P.superT > 0)) return;
+    const amt = n * (P.machineT > 0 ? (CFG.MACHINE_DAMAGE_MULT || 0.6) : 1);
+    S.hp = Math.max(0, S.hp - amt); S.inv = 0.7;
+    Audio.play('hurt'); G.shake = 0.35;
+    if (BB.hideout.sim) BB.hideout.sim.dmg = (BB.hideout.sim.dmg || 0) + amt;
+    updHud();
+    if (S.hp <= 0) { S.reason = 'down'; if (typeof Base !== 'undefined' && Base.endSim) Base.endSim('down'); }
+  }
+
+  function kill(c, how) {
+    if (!c || c.hp <= 0 && c._dead) return;
+    c.hp = 0; c._dead = true;
+    S.kills++;
+    if (typeof Ult !== 'undefined' && Ult.gain) Ult.gain(8);
+    P.superM = Math.min(100, (P.superM || 0) + 4);
+    gainPower(0.15);
+    Audio.play('crowSquawk');
+    if (c.g) {
+      c.g.updateMatrixWorld();
+      c.g.getWorldPosition(_w);
+      burst(_w, 0xffffff, 22, 8, 0.45);
+      if (c.g.parent) c.g.parent.remove(c.g);
+    }
+    const i = S.crows.indexOf(c); if (i >= 0) S.crows.splice(i, 1);
+    if (BB.hideout.sim) BB.hideout.sim.kills = S.kills;
+  }
+
+  function hitBoss(b, dmg, how) {
+    if (!b) return;
+    b.hp -= dmg; b.flash = 0.2;
+    if (typeof Ult !== 'undefined' && Ult.gain) Ult.gain(2);
+    Audio.play('headbutt');
+    if (b.hp <= 0) {
+      Audio.play('crowSquawk');
+      burst(world(), 0xffe080, 40, 10, 0.7);
+      if (b.g && b.g.parent) b.g.parent.remove(b.g);
+      S.boss = null;
+      S.wave++; S.waveT = 0;
+      gainPower(1.2);
+      spawnBoss();
+      updHud();
+    }
+  }
+
+  function gainPower(n) {
+    const before = Save.data.basePower || 0;
+    Save.data.basePower = Math.min(80, before + n);
+    if (Save.data.basePower > before) { Save.save(); if (typeof computeStats === 'function') computeStats(); }
+  }
+
+  function updHud() {
+    const tag = $('simTag'), hp = $('simHp'), bar = $('simBarI');
+    const md = S.mode === 'scroll' ? 'SCROLL DRILL' : S.mode === 'boss' ? 'BOSS FIGHT' : 'OPEN FLIGHT';
+    const typ = typOf(S.typ).short;
+    const cr = (CRAFTS[S.craft] || CRAFTS.bird).name;
+    if (tag) tag.innerHTML = '<b>' + md + ' · ' + typ + ' · ' + cr + ' · W' + (S.wave || 1) + '</b>';
+    if (hp) hp.textContent = 'SIM HP ' + Math.max(0, Math.round(S.hp));
+    if (bar) bar.style.width = (100 * Math.max(0, S.hp) / S.max) + '%';
+    if (S.boss) {
+      const bb = $('bossBar'); if (bb) { bb.classList.add('on'); const nm = bb.querySelector('.nm'); if (nm) nm.textContent = 'SIM BOSS'; }
+      const fill = $('bossFill'); if (fill) fill.style.width = (100 * Math.max(0, S.boss.hp) / S.boss.max) + '%';
+    } else {
+      const bb = $('bossBar'); if (bb && G.state !== 'playing') bb.classList.remove('on');
+    }
+  }
+
+  function autoLock() {
+    let best = null, bestD = 28;
+    const consider = (o, x, y, z, r) => {
+      const d = Math.hypot(x - S.px, y - S.py, z - S.pz);
+      if (d < 1.2 || d > bestD + r) return;
+      // prefer targets ahead of the bird
+      const ahead = S.mode === 'arena' && S.craft !== 'flap'
+        ? (-Math.sin(S.yaw) * (x - S.px) + -Math.cos(S.yaw) * (z - S.pz))
+        : (S.craft === 'flap' ? (Math.sin(P.hd || 0) * (x - S.px) + Math.cos(P.hd || 0) * (z - S.pz)) : (S.pz - z));
+      if (S.mode !== 'arena' && ahead < -2) return;
+      const score = d - (ahead > 0 ? 4 : 0);
+      if (score < bestD) { bestD = score; best = o; }
+    };
+    S.crows.forEach(c => consider(c, c.x, c.y, c.z, c.rad || 1));
+    if (S.boss) consider(S.boss, S.boss.x, S.boss.y, S.boss.z, S.boss.rad || 2);
+    S.lock = best;
+    if (S.lockRing) {
+      if (best) {
+        S.lockRing.visible = true;
+        S.lockRing.position.set(best.x, best.y, best.z);
+        S.lockRing.rotation.x = Math.PI / 2;
+        S.lockRing.rotation.z = S.t * 2;
+        const sc = (best.rad || 1) * 1.15;
+        S.lockRing.scale.setScalar(sc);
+      } else S.lockRing.visible = false;
+    }
+    return best;
+  }
+
+  function fireMech() {
+    if (!canFire() || S.fireCd > 0 || P.fireCd > 0) return;
+    S.fireCd = CFG.MACHINE_FIRE_COOLDOWN || 0.16; P.fireCd = S.fireCd;
+    Audio.play('pew');
+    const tgt = S.lock;
+    let fx, fy, fz;
+    if (S.craft === 'flap') { fx = Math.sin(P.hd || 0); fy = 0; fz = Math.cos(P.hd || 0); }
+    else if (S.mode === 'arena') { fx = -Math.sin(S.yaw); fy = 0; fz = -Math.cos(S.yaw); }
+    else { fx = 0; fy = 0; fz = -1; }
+    const aim = tgt ? { x: tgt.x, y: tgt.y, z: tgt.z } : null;
+    for (const ox of [-0.45, 0.45]) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ color: 0x9ffcff }));
+      const sx = S.px + ox, sy = S.py - 0.15, sz = S.pz;
+      m.position.set(sx, sy, sz); S.g.add(m);
+      let vx = fx * 52, vy = fy * 52, vz = fz * 52;
+      if (aim) {
+        const dx = aim.x - sx, dy = aim.y - sy, dz = aim.z - sz;
+        const d = Math.hypot(dx, dy, dz) || 1;
+        vx = dx / d * 52; vy = dy / d * 52; vz = dz / d * 52;
+      }
+      S.shots.push({ m, vx, vy, vz, life: 0.9 });
+    }
+    G.shotsFired = (G.shotsFired || 0) + 1;
+  }
+
+  function crowShoot(c, spd) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 6), new THREE.MeshBasicMaterial({ color: 0xff5a3a }));
+    m.position.set(c.x, c.y, c.z); S.g.add(m);
+    const dx = S.px - c.x, dy = S.py - c.y, dz = S.pz - c.z, d = Math.hypot(dx, dy, dz) || 1;
+    const v = spd || 18;
+    S.eshots.push({ m, vx: dx / d * v, vy: dy / d * v, vz: dz / d * v, life: 2.0, dmg: c.dmg || 8 });
+  }
+
+  function doRam(t) {
+    if (!t || S.hbCd > 0) return;
+    S.hbCd = 0.35; P.lungeT = 0.22; P.invuln = Math.max(P.invuln, 0.35);
+    const dmg = ST.headbutt || 3;
+    if (t === S.boss) hitBoss(t, dmg * 1.2, 'headbutt');
+    else {
+      t.hp -= dmg; t.flash = 0.2;
+      if (t.hp <= 0) kill(t, 'headbutt');
+      else { Audio.play('headbutt'); Audio.play('crowSquawk'); t.z -= 4; t.stun = 0.6; }
+    }
+    if (P.machineT <= 0) hurt(CFG.HEADBUTT_SELF_DMG || 2);
+    G.shake = Math.max(G.shake, 0.45);
+    G.headbutts = (G.headbutts || 0) + 1;
+  }
+
+  function birdFlight(dt) {
+    // Same formulas as corridorMove (level 1 bird): strafe, gravity, flap, dash, auto-forward.
+    const latSpeed = CFG.LATERAL_SPEED * ST.speed / CFG.FORWARD_SPEED;
+    const lat = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    S.vx = lerp(S.vx, lat * latSpeed, 1 - Math.exp(-CFG.LATERAL_RESPONSE * dt));
+    S.vy -= CFG.GRAVITY * dt;
+    if (input.down) S.vy -= CFG.DOWN_ACCEL * dt;
+    const maxFall = input.down ? CFG.MAX_FALL : CFG.GLIDE_FALL;
+    if (S.vy < -maxFall) S.vy = lerp(S.vy, -maxFall, 1 - Math.exp(-8 * dt));
+    S.vy = Math.min(S.vy, CFG.MAX_RISE);
+    if (input.flap && P.flapCd <= 0) {
+      const cost = CFG.FLAP_COST;
+      if (P.stamina >= cost) {
+        P.stamina -= cost; P.stamRest = 0;
+        S.vy = Math.min(Math.max(S.vy, 0) + CFG.FLAP_IMPULSE, CFG.MAX_RISE);
+        P.flapCd = CFG.FLAP_COOLDOWN; P.wingT = 0.25; Audio.play('flap');
+      } else if (P.denyCd <= 0) { Audio.play('deny'); P.denyCd = 0.5; }
+    }
+    if (input.dash && P.dashCd <= 0 && typeof Super !== 'undefined' && Super.dash()) { /* super dash */ }
+    else if (input.dash && P.dashCd <= 0) {
+      if (P.stamina >= CFG.DASH_COST) { P.stamina -= CFG.DASH_COST; P.stamRest = 0; P.dashT = CFG.DASH_TIME; P.dashCd = CFG.DASH_COOLDOWN; Audio.play('dash'); }
+      else if (P.denyCd <= 0) { Audio.play('deny'); P.denyCd = 0.5; }
+    }
+    let fwd = ST.speed + (P.dashT > 0 ? ST.dash : 0) + (P.lungeT > 0 ? 10 : 0) + (typeof Super !== 'undefined' ? Super.boost() : 0);
+    if (S.mode === 'arena') {
+      // Open Flight as bird: same flap/gravity, nose yaw, hold UP to cruise forward (no auto-rail).
+      const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      S.yaw += turn * 2.2 * dt;
+      const want = input.up ? fwd : (input.down ? -fwd * 0.35 : fwd * 0.15);
+      S.vz = lerp(S.vz || 0, want, 1 - Math.exp(-3 * dt));
+      const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+      S.px += fx * S.vz * dt; S.pz += fz * S.vz * dt; S.py += S.vy * dt;
+      S.px = clamp(S.px, -22, 22); S.pz = clamp(S.pz, -22, 22);
+    } else {
+      S.px += S.vx * dt; S.py += S.vy * dt; S.pz -= fwd * dt;
+      S.px = clamp(S.px, -9.5, 9.5);
+    }
+    const hs = CFG.BIRD_HALF || 0.55;
+    if (S.py < hs) { S.py = hs; S.vy = Math.max(S.vy, 0); }
+    if (S.py > 16) { S.py = 16; S.vy = Math.min(S.vy, 0); }
+    P.x = S.px; P.y = S.py; P.s += fwd * dt; P.vx = S.vx; P.vy = S.vy;
+  }
+
+  function flapFlight(dt) {
+    // Level 1 yellow-machine scheme (craftFly): FLAP = thrust, L/R steer, U/D climb.
+    P.fx = S.px; P.fy = S.py; P.fz = S.pz;
+    craftFly(dt, { mult: 0.55 });
+    S.px = P.fx; S.py = P.fy; S.pz = P.fz; S.yaw = P.hd; S.vy = P.vy; S.vx = P.vx || 0;
+    if (S.mode !== 'arena') {
+      // keep a gentle auto-forward so Scroll / Boss still feel like a drill
+      S.pz -= (ST.speed * 0.45) * dt;
+      P.fz = S.pz;
+      S.px = clamp(S.px, -12, 12);
+    } else {
+      S.px = clamp(S.px, -24, 24); S.pz = clamp(S.pz, -24, 24);
+    }
+    if (S.py < 0.8) { S.py = 0.8; P.fy = S.py; P.vy = Math.max(P.vy, 0); }
+    if (S.py > 18) { S.py = 18; P.fy = S.py; P.vy = Math.min(P.vy, 0); }
+    P.x = S.px; P.y = S.py;
+  }
+
+  function timers(dt) {
+    P.invuln = Math.max(0, (P.invuln || 0) - dt);
+    P.flapCd = Math.max(0, (P.flapCd || 0) - dt);
+    P.dashCd = Math.max(0, (P.dashCd || 0) - dt);
+    P.dashT = Math.max(0, (P.dashT || 0) - dt);
+    P.fireCd = Math.max(0, (P.fireCd || 0) - dt);
+    P.lungeT = Math.max(0, (P.lungeT || 0) - dt);
+    P.denyCd = Math.max(0, (P.denyCd || 0) - dt);
+    P.stamRest = (P.stamRest || 0) + dt;
+    if (P.stamRest > CFG.REGEN_PAUSE) P.stamina = Math.min(ST.stamina, P.stamina + ST.regen * dt);
+    S.inv = Math.max(0, S.inv - dt);
+    S.fireCd = Math.max(0, S.fireCd - dt);
+    S.hbCd = Math.max(0, S.hbCd - dt);
+    if (S.noteT > 0) {
+      S.noteT -= dt;
+      if (S.noteT <= 0) { const n = $('simNote'); if (n) n.classList.remove('show'); }
+    }
+  }
+
+  function tick(dt) {
+    if (!S.on) return;
+    dt = Math.min(dt, 0.05);
+    S.t += dt; S.waveT += dt;
+    timers(dt);
+    if (typeof Super !== 'undefined') Super.step(dt);
+    if (typeof Ult !== 'undefined') Ult.step(dt);
+    if (S.craft === 'flap') flapFlight(dt);
+    else birdFlight(dt);
+    poseBird(dt);
+    updateChunks(dt);
+    const lock = autoLock();
+    // headbutt / ram (level 1 buffer) — never uses FIRE
+    if (input.headbutt || (!DEBUG.autoplay && held('headbutt'))) S.hbBuf = Math.max(S.hbBuf, 0.35);
+    S.hbBuf = Math.max(0, S.hbBuf - dt);
+    if (S.hbBuf > 0 && lock && S.hbCd <= 0) {
+      const d = Math.hypot(lock.x - S.px, lock.y - S.py, lock.z - S.pz);
+      if (d < 3.2 + (lock.rad || 1)) { doRam(lock); S.hbBuf = 0; }
+    }
+    // FIRE only when a craft that can shoot is mounted (mech / flatcraft)
+    let wantFire = input.fire || (typeof fireHeld === 'function' && fireHeld());
+    if (G.mode !== 'mobile' && lock && (input.headbutt || held('headbutt'))) wantFire = false;
+    if (canFire() && wantFire) fireMech();
+    input.flap = input.dash = input.fire = input.headbutt = false;
+
+    // --- enemies
+    const ws = waveScale();
+    S.crows.forEach(c => {
+      c.fire -= dt; c.flash = Math.max(0, (c.flash || 0) - dt); if (c.stun) c.stun = Math.max(0, c.stun - dt);
+      const stun = c.stun > 0 ? 0.25 : 1;
+      if (S.mode === 'arena') {
+        c.a += 0.35 * c.spd * dt * stun;
+        c.x = lerp(c.x, Math.sin(c.a) * c.r, 1 - Math.exp(-2 * dt));
+        c.z = lerp(c.z, Math.cos(c.a) * c.r, 1 - Math.exp(-2 * dt));
+        c.y = lerp(c.y, 3 + Math.sin(S.t * 0.7 + c.a) * 2, 1 - Math.exp(-1.5 * dt));
+      } else {
+        const tx = S.px + Math.sin((c.a || 0) + S.t) * 2, ty = S.py + 0.4, tz = S.pz - 10;
+        c.x += (tx - c.x) * 0.9 * c.spd * dt * stun;
+        c.y += (ty - c.y) * 0.7 * c.spd * dt * stun;
+        c.z += ((S.pz - 12) - c.z) * 0.6 * c.spd * dt * stun - 2 * dt;
+      }
+      c.g.position.set(c.x, c.y, c.z);
+      facePlayer(c.g);
+      if (c.body && c.body.material && c.body.material.emissive) c.body.material.emissive.setHex(c.flash > 0 ? 0xffe0a0 : 0x000000);
+      if (c.fire <= 0) { c.fire = rand(1.1, 2.2) / typOf(c.typ).fire; crowShoot(c, 16 * dfOf(S.diff).spd); }
+      const d = Math.hypot(c.x - S.px, c.y - S.py, c.z - S.pz);
+      if (d < 1.15 + (c.rad || 0.8) && S.inv <= 0) { hurt((c.dmg || 8) * dfOf(S.diff).dmg * 0.45); c.z -= 3; }
+    });
+    // drop crows that fell far behind in scroll
+    for (let i = S.crows.length - 1; i >= 0; i--) {
+      const c = S.crows[i];
+      if (S.mode !== 'arena' && c.z > S.pz + 8) { if (c.g && c.g.parent) c.g.parent.remove(c.g); S.crows.splice(i, 1); }
+    }
+    if (S.boss) {
+      const b = S.boss; b.t += dt; b.fire -= dt; b.flash = Math.max(0, (b.flash || 0) - dt);
+      b.x = Math.sin(b.t * 0.7) * 7;
+      b.y = 6.2 + Math.sin(b.t * 0.9) * 1.4;
+      b.z = S.pz - 18 + Math.sin(b.t * 0.4) * 1.2;
+      b.g.position.set(b.x, b.y, b.z);
+      facePlayer(b.g);
+      if (b.body && b.body.material && b.body.material.emissive) b.body.material.emissive.setHex(b.flash > 0 ? 0xffe0a0 : 0x000000);
+      if (b.fire <= 0) {
+        b.fire = 1.15 / typOf(b.typ).fire;
+        for (let k = -1; k <= 1; k++) {
+          const dummy = { x: b.x + k * 0.8, y: b.y, z: b.z, dmg: b.dmg };
+          crowShoot(dummy, 20 * dfOf(S.diff).spd);
+        }
+      }
+      if (Math.hypot(b.x - S.px, b.y - S.py, b.z - S.pz) < 2.6 && S.inv <= 0) hurt(b.dmg * dfOf(S.diff).dmg * 0.5);
+    }
+    // player bolts
+    for (let i = S.shots.length - 1; i >= 0; i--) {
+      const s = S.shots[i]; s.life -= dt; s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.m.position.z += s.vz * dt;
+      let hit = false;
+      for (const c of S.crows) {
+        if (Math.hypot(s.m.position.x - c.x, s.m.position.y - c.y, s.m.position.z - c.z) < 1.1 + (c.rad || 0.8)) {
+          c.hp -= 2; c.flash = 0.15; hit = true; if (c.hp <= 0) kill(c, 'shot'); break;
+        }
+      }
+      if (!hit && S.boss && Math.hypot(s.m.position.x - S.boss.x, s.m.position.y - S.boss.y, s.m.position.z - S.boss.z) < 2.4) {
+        hitBoss(S.boss, 2, 'shot'); hit = true;
+      }
+      if (hit || s.life <= 0) { if (s.m.parent) s.m.parent.remove(s.m); S.shots.splice(i, 1); }
+    }
+    // enemy bolts (small, never a screen-filling disc)
+    for (let i = S.eshots.length - 1; i >= 0; i--) {
+      const s = S.eshots[i]; s.life -= dt; s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.m.position.z += s.vz * dt;
+      if (Math.hypot(s.m.position.x - S.px, s.m.position.y - S.py, s.m.position.z - S.pz) < 0.85) {
+        hurt((s.dmg || 8) * dfOf(S.diff).dmg * 0.7);
+        if (s.m.parent) s.m.parent.remove(s.m); S.eshots.splice(i, 1); continue;
+      }
+      if (s.life <= 0) { if (s.m.parent) s.m.parent.remove(s.m); S.eshots.splice(i, 1); }
+    }
+    // waves
+    if (S.mode !== 'boss') {
+      S.spawnT -= dt;
+      const interval = Math.max(0.55, (2.15 - S.t * 0.012) / dfOf(S.diff).spd);
+      if (S.spawnT <= 0) {
+        S.spawnT = interval;
+        spawnCrow(S.mode === 'arena' ? 'orbit' : 'dive', S.pz - 24);
+      }
+      if (S.waveT > 22) { S.wave++; S.waveT = 0; gainPower(0.4); }
+    }
+    updHud();
+  }
+
+  function cam(a, b) {
+    if (!S.on || !S.g) return false;
+    const gx = S.g.position.x, gy = S.g.position.y, gz = S.g.position.z;
+    if (S.mode === 'scroll') {
+      a.set(gx + S.px - S.bank * 0.9, gy + S.py + 5.2, gz + S.pz + 14.0);
+      b.set(gx + S.px, gy + S.py + 0.2, gz + S.pz - 26);
+    } else if (S.mode === 'boss') {
+      const bx = S.boss ? S.boss.x : 0, by = S.boss ? S.boss.y : 6, bz = S.boss ? S.boss.z : S.pz - 18;
+      a.set(gx + S.px - S.bank * 0.5, gy + S.py + 5.0, gz + S.pz + 13.0);
+      b.set(gx + (S.px + bx) * 0.5, gy + (S.py + by) * 0.5 + 0.3, gz + bz + 2);
+    } else {
+      const hd = S.craft === 'flap' ? (P.hd || 0) : S.yaw;
+      const fx = S.craft === 'flap' ? Math.sin(hd) : -Math.sin(hd);
+      const fz = S.craft === 'flap' ? Math.cos(hd) : -Math.cos(hd);
+      a.set(gx + S.px - fx * 16.5, gy + S.py + 6.8, gz + S.pz - fz * 16.5);
+      b.set(gx + S.px + fx * 2.6, gy + S.py + 0.5, gz + S.pz + fz * 2.6);
+    }
+    return true;
+  }
+
+  function key(code) {
+    if (!S.on) return false;
+    if (code === 'Digit1' || code === 'Numpad1') { mountCraft('bird'); showNote(); return true; }
+    if (code === 'Digit2' || code === 'Numpad2') { mountCraft('mech'); showNote(); return true; }
+    if (code === 'Digit3' || code === 'Numpad3') { mountCraft('flap'); showNote(); return true; }
+    return false;
+  }
+
+  function ultTargets(R) {
+    const out = [];
+    const pw = world(new THREE.Vector3());
+    const add = (o, x, y, z, kill) => {
+      const d = Math.hypot(x - S.px, y - S.py, z - S.pz);
+      if (d > R) return;
+      out.push({
+        d, o,
+        w: (v = new THREE.Vector3()) => { S.g.updateMatrixWorld(); return v.set(x, y, z).applyMatrix4(S.g.matrixWorld); },
+        alive: () => !o._dead && (o.hp > 0),
+        kill: (how, dmg) => kill(how, dmg),
+        gen: !!o.max,
+      });
+    };
+    S.crows.forEach(c => add(c, c.x, c.y, c.z, (how, dmg) => { c.hp -= (dmg || 20); if (c.hp <= 0) kill(c, how || 'ult'); }));
+    if (S.boss) add(S.boss, S.boss.x, S.boss.y, S.boss.z, (how, dmg) => hitBoss(S.boss, dmg || 8, how || 'ult'));
+    return out.sort((a, b) => a.d - b.d);
+  }
+
+  return {
+    build, start, stop, tick, cam, key, on, canFire, world, hurt, ultTargets, mountCraft,
+    crafts: CRAFTS, types: TYPES, diffs: DIFFS,
+    get: () => S,
+  };
+})();
 
 /* =====================================================================
    11d. DEVELOPER CODE MODE (v4.7) — tiny corner toggle (or the ` key in COMPUTER mode) turns on "code listening":
@@ -9301,7 +9983,7 @@ function frame(now) {
     case 'boot': case 'title': case 'levels': case 'shop': Intro.drawOnly(now); return;
     case 'intro': if (Intro.update(now)) setState('title'); return;
   }
-  if (G.state === 'story' || G.state === 'hideout') { Story.frame(dtReal); return; }   // v4.12 story scenes
+  if (G.state === 'story' || G.state === 'hideout') { Story.frame(dtReal); if (G.simRun) { if (typeof Lock !== 'undefined') Lock.draw(); if (typeof Super !== 'undefined') Super.draw(dtReal); if (typeof Ult !== 'undefined' && Ult.hud) Ult.hud(); } return; }   // v4.12 story scenes; v4.17 sim uses level-1 super/ult/lock HUD
   if (G.state === 'playing') {
     acc += dtReal * DEBUG.speed;
     let n = 0;
