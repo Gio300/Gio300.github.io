@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.2 #20261203T005008 -->
+<!-- FreeKickStadium v0.3 #20261203T012814 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -312,6 +312,35 @@ body.cine .bars{height:9vh}
 body.ghost-mode #ghost-tint{opacity:1}
 #vig-static{position:fixed;inset:0;pointer-events:none;z-index:1;display:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.3) 100%)}
 body.lowq #vig-static{display:block}
+
+/* ===== v0.3 polish: readable glass panels, locked slot, records, countdown, focus states ===== */
+.panel.card,.modal .card{background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(246,248,252,.8));box-shadow:0 30px 80px rgba(5,10,25,.32),0 2px 8px rgba(5,10,25,.12),inset 0 1px 0 #fff}
+.panel h2,.modal h2{letter-spacing:-.025em}
+.panel::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb{background:rgba(11,16,32,.18);border-radius:99px}
+.btn:focus-visible,.mi:focus-visible,.seg button:focus-visible,.team:focus-visible,.food:focus-visible,.icon-btn:focus-visible,.pw:focus-visible{outline:2px solid var(--energy);outline-offset:2px}
+.mi{position:relative;overflow:hidden}
+.mi::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--energy2),var(--energy));opacity:0;transition:opacity .2s}
+.mi:hover::before{opacity:1}
+.mi.play::before{display:none}
+.mi.play:hover{box-shadow:0 20px 50px rgba(255,106,26,.35)}
+.menu-record{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.menu-record span{display:inline-flex;align-items:baseline;gap:5px;height:26px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.62);line-height:26px}
+.menu-record b{color:#fff;font-size:12px;letter-spacing:0;font-style:italic}
+.best-pill{display:inline-flex;align-items:center;height:26px;padding:0 12px;margin-top:10px;border-radius:999px;background:var(--paper2);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.best-pill.new{background:linear-gradient(135deg,var(--energy2),var(--energy) 55%,#e8402a);color:#fff;box-shadow:0 8px 20px rgba(255,106,26,.35)}
+.pause-keys{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;margin-top:14px;font-size:10.5px;font-weight:700;color:var(--ink2)}
+.pause-keys b{display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 5px;margin-right:4px;border-radius:5px;background:var(--paper2);color:var(--ink);font-size:9.5px;box-shadow:inset 0 -1px 0 rgba(11,16,32,.12)}
+.pw.locked{opacity:.55;filter:saturate(.3);cursor:not-allowed}
+.pw.locked .ring .fg{display:none}
+.pw-card.locked{background:linear-gradient(135deg,#2a3247,#1a2033)}
+.pw-card.locked .ic{color:rgba(255,255,255,.6)}
+#countdown{font-size:150px;color:#fff;text-shadow:0 14px 50px rgba(0,0,0,.45),0 0 60px rgba(255,138,40,.45)}
+#countdown.pop{animation:cdPop .9s cubic-bezier(.16,1,.3,1) both}
+@keyframes cdPop{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.92);opacity:.0}}
+#cine-caption .c2{font-size:38px;background:linear-gradient(180deg,#fff,#ffe7c2);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(0,0,0,.55))}
+#loading .l{animation:ldPulse 1.6s ease-in-out infinite}
+@keyframes ldPulse{0%,100%{opacity:.45}50%{opacity:.9}}
+.toast .ti{box-shadow:0 6px 14px rgba(255,106,26,.35)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .card,.toast,.ctl-card,#minimap,.sb-team,.sb-score,.sb-tag .pill{background:rgba(255,255,255,.93)}
   .pw{background:rgba(11,16,32,.8)} .sb-clock{background:#0b1020} #touch .tb{background:rgba(255,255,255,.9)} .mi{background:rgba(20,26,44,.7)}
@@ -371,21 +400,22 @@ body.lowq #vig-static{display:block}
       <div class="mark"><div class="badge"><svg class="ico"><use href="#i-flame"/></svg></div><span class="eyebrow" style="color:rgba(255,255,255,.7)">GS Workshop</span></div>
       <div class="display t1" style="margin-top:14px">Free Kick</div>
       <div class="display t2">Stadium</div>
-      <div class="sub">v0.2 &middot; Next-gen visuals</div>
+      <div class="sub" id="menu-sub">v0.3 &middot; Matchday edition</div>
     </div>
     <div class="club-chip" id="menu-club">
       <div class="crest" id="menu-crest">HK</div>
       <div><div class="n" id="menu-club-name">Harbor Kestrels</div><div class="s" id="menu-club-vs">vs Ironvale Forge</div></div>
     </div>
+    <div class="menu-record" id="menu-record"></div>
     <div class="menu-list">
       <button class="mi play" data-act="match"><svg class="ico"><use href="#i-ball"/></svg><div><div class="lbl">Play Match</div><div class="desc">One half vs AI &middot; open play + set pieces</div></div><span class="go"><svg class="ico fill"><use href="#i-play"/></svg></span></button>
       <button class="mi" data-act="freekick"><svg class="ico"><use href="#i-target"/></svg><div><div class="lbl">Free Kick Challenge</div><div class="desc">Five shots against the wall and keeper</div></div></button>
       <button class="mi" data-act="team"><svg class="ico"><use href="#i-shirt"/></svg><div><div class="lbl">Team &amp; Kit</div><div class="desc">Club, rival, jersey colors, number, hair</div></div></button>
       <button class="mi" data-act="gym"><svg class="ico"><use href="#i-dumbbell"/></svg><div><div class="lbl">Outside Gym</div><div class="desc">Nutrition, training and rest</div></div></button>
-      <button class="mi" data-act="powers"><svg class="ico"><use href="#i-bolt"/></svg><div><div class="lbl">Powers</div><div class="desc">Two slots and an ult &middot; coming soon</div></div></button>
+      <button class="mi" data-act="powers"><svg class="ico"><use href="#i-bolt"/></svg><div><div class="lbl">Powers</div><div class="desc">Tornado, dash and the Ghost ultimate</div></div></button>
       <button class="mi" data-act="settings"><svg class="ico"><use href="#i-gear"/></svg><div><div class="lbl">Settings</div><div class="desc">Sound, controls, camera, stadium</div></div></button>
     </div>
-    <div class="menu-foot"><span>Shooting engine by Nathan</span><span id="menu-build">v0.1</span></div>
+    <div class="menu-foot"><span>Shooting engine by Nathan</span><span id="menu-build">v0.3</span></div>
   </div>
 </div>
 
@@ -422,7 +452,7 @@ body.lowq #vig-static{display:block}
   <div class="head"><div><span class="eyebrow">Loadout</span><h2 class="display">Powers</h2></div><button class="icon-btn" data-close><svg class="ico"><use href="#i-close"/></svg></button></div>
   <div class="pw-grid">
     <div class="pw-card"><div class="ic"><svg class="ico" style="width:26px;height:26px"><use href="#i-tornado"/></svg></div><div class="pt">Tornado Kick</div><div class="ps">Key 1 or T. With the ball: a spinning, swerving power strike at the top corner. Without it: a spin sweep that knocks every rival in range aside. In a free kick it arms a vortex on your strike (flight unchanged).</div></div>
-    <div class="pw-card"><div class="ic"><svg class="ico" style="width:26px;height:26px"><use href="#i-wave"/></svg></div><div class="pt">Slot 2</div><div class="ps">Coming soon. Nathan is designing this power.</div></div>
+    <div class="pw-card locked"><div class="ic"><svg class="ico" style="width:26px;height:26px"><use href="#i-lock"/></svg></div><div class="pt">Slot 2</div><div class="ps">Reserved. Nathan is designing this power, so the slot stays locked until it lands.</div></div>
     <div class="pw-card ult"><div class="ic" style="width:64px;height:64px"><svg class="ico" style="width:36px;height:36px"><use href="#i-ghost"/></svg></div><div class="pt">Ghost Ultimate</div><div class="ps">Key 3 or G. Turn spectral for 7 seconds: faster, afterimages, tackles and kicks pass straight through you. Press Space in their half to fire the ghost ball, which phases through defenders and the keeper. Dash (X) is a separate burst move with its own cooldown.</div></div>
   </div>
   <div class="panel-actions"><button class="btn primary" data-close>Got it</button></div>
@@ -441,7 +471,7 @@ body.lowq #vig-static{display:block}
     <div class="row"><div><div class="k">Graphics</div><div class="v">Low turns off shadows and thins the crowd</div></div><div class="seg" data-set="quality"><button data-v="high">High</button><button data-v="low">Low</button></div></div>
   </div>
   <div class="sec"><span class="eyebrow">Controls</span>
-    <div class="note" style="margin-top:0">Move <b>WASD / Arrows</b> &middot; Sprint <b>Shift</b> &middot; Pass <b>E</b> &middot; Shoot <b>Space</b> &middot; Shift move <b>C</b> &middot; Foot combat <b>F</b> &middot; Switch <b>Q</b> &middot; Powers <b>1 2 3</b> &middot; Pause <b>Esc</b><br>Shot lock and free kicks: drag or arrows to aim, drag the ball or WASD for strike point, hold Space to charge, release in the green zone.</div>
+    <div class="note" style="margin-top:0">Move <b>WASD / Arrows</b> &middot; Sprint <b>Shift</b> &middot; Pass <b>E</b> &middot; Shoot <b>Space</b> &middot; Shift move <b>C</b> &middot; Dash <b>X</b> &middot; Foot combat <b>F</b> &middot; Switch <b>Q</b> &middot; Tornado <b>1 / T</b> &middot; Ghost <b>3 / G</b> &middot; Pause <b>Esc</b><br>Shot lock and free kicks: drag or arrows to aim, drag the ball or WASD for strike point, hold Space to charge, release in the green zone.</div>
   </div>
   <div class="panel-actions"><button class="btn ghost" id="btn-reset-save">Reset save</button><button class="btn primary" data-close>Done</button></div>
 </div></div>
@@ -459,7 +489,7 @@ body.lowq #vig-static{display:block}
   <div id="minimap"><canvas id="minimap-canvas" width="240" height="324"></canvas></div>
   <div class="powers-l">
     <button class="pw" id="pw1" title="Tornado Kick"><svg class="ring" viewBox="0 0 74 74"><circle class="bg" cx="37" cy="37" r="34"/><circle class="fg" cx="37" cy="37" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><svg class="ico"><use href="#i-tornado"/></svg><span class="key">1</span><span class="lab">TORNADO</span></button>
-    <button class="pw" id="pw2" title="Power slot 2 (coming soon)"><svg class="ring" viewBox="0 0 74 74"><circle class="bg" cx="37" cy="37" r="34"/><circle class="fg" cx="37" cy="37" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><svg class="ico"><use href="#i-wave"/></svg><span class="key">2</span><span class="lab">SOON</span></button>
+    <button class="pw locked" id="pw2" title="Slot 2 is reserved for Nathan's power"><svg class="ring" viewBox="0 0 74 74"><circle class="bg" cx="37" cy="37" r="34"/><circle class="fg" cx="37" cy="37" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><svg class="ico"><use href="#i-lock"/></svg><span class="key">2</span><span class="lab">RESERVED</span></button>
   </div>
   <div class="powers-r">
     <button class="pw ult" id="pw3" title="Ghost ultimate"><svg class="ring" viewBox="0 0 74 74"><circle class="bg" cx="37" cy="37" r="34"/><circle class="fg" cx="37" cy="37" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><svg class="ico"><use href="#i-ghost"/></svg><span class="lab">GHOST</span><span class="key">3</span></button>
@@ -550,6 +580,7 @@ body.lowq #vig-static{display:block}
   <span class="pill">Challenge complete</span>
   <h2 class="display">Full Time Report</h2>
   <div class="eyebrow">Free Kick Challenge</div>
+  <div class="best-pill" id="sum-best">Personal best 0</div>
   <div class="sumgrid"><div><span class="eyebrow">Goals</span><b id="sum-goals" class="tab">0/5</b></div><div><span class="eyebrow">Score</span><b id="sum-points" class="tab">0</b></div><div><span class="eyebrow">Top speed</span><b id="sum-speed" class="tab">0</b></div></div>
   <div class="btns"><button class="btn hot" id="btn-play-again">Play again</button><button class="btn" data-menu>Main menu</button></div>
 </div></div>
@@ -558,6 +589,7 @@ body.lowq #vig-static{display:block}
   <span class="pill" id="ft-result">Full time</span>
   <h2 class="display" id="ft-score">0 - 0</h2>
   <div class="eyebrow" id="ft-teams">Teams</div>
+  <div class="best-pill" id="ft-record">Career</div>
   <div class="sumgrid"><div><span class="eyebrow">Shots</span><b id="ft-shots" class="tab">0</b></div><div><span class="eyebrow">Tackles</span><b id="ft-tackles" class="tab">0</b></div><div><span class="eyebrow">Top speed</span><b id="ft-speed" class="tab">0</b></div></div>
   <div class="btns"><button class="btn hot" id="btn-rematch">Rematch</button><button class="btn" data-act-gym>Go to the gym</button><button class="btn" data-menu>Main menu</button></div>
 </div></div>
@@ -565,6 +597,7 @@ body.lowq #vig-static{display:block}
 <div id="pause-modal" class="modal hidden"><div class="card">
   <span class="pill">Paused</span>
   <h2 class="display">Time Out</h2>
+  <div class="pause-keys"><span><b>WASD</b>Move</span><span><b>Shift</b>Sprint</span><span><b>E</b>Pass</span><span><b>Space</b>Shoot</span><span><b>C</b>Shift</span><span><b>X</b>Dash</span><span><b>F</b>Kick</span><span><b>Q</b>Switch</span><span><b>1</b>Tornado</span><span><b>3</b>Ghost</span></div>
   <div class="btns" style="margin-top:20px"><button class="btn primary" id="btn-resume">Resume</button><button class="btn" id="btn-pause-settings">Settings</button><button class="btn" data-menu>Quit to menu</button></div>
 </div></div>
 
@@ -577,6 +610,7 @@ body.lowq #vig-static{display:block}
 <div id="toasts"></div>
 <div id="ghost-tint"></div>
 <div id="vig-static"></div>
+<div id="gl-lost" class="modal hidden"><div class="card"><span class="pill">Graphics paused</span><h2 class="display">Hold on</h2><div class="eyebrow" style="margin-top:8px">The browser reset the graphics card. The game reloads by itself when it comes back.</div><div class="btns" style="margin-top:18px"><button class="btn primary" onclick="location.reload()">Reload now</button></div></div></div>
 
 <script>
 /**
@@ -590,7 +624,7 @@ body.lowq #vig-static{display:block}
 <script>
 // ---- 00-core.js ----
 /*
- * FREE KICK STADIUM  (working title)  -  first playable v0.1, GS Workshop
+ * FREE KICK STADIUM  -  v0.3 (Matchday edition), GS Workshop
  *
  * CREDIT: The free-kick shooting engine (aim, strike-point spin, power charge + sweet spot,
  * Magnus/wind/knuckle flight physics, goalkeeper dive prediction, wall jump/collision,
@@ -599,7 +633,7 @@ body.lowq #vig-static{display:block}
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.2 #20261203T005008";
+const BUILD_ID = "FreeKickStadium v0.3 #20261203T012814";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -1165,7 +1199,7 @@ sunLight.shadow.camera.left = -40; sunLight.shadow.camera.right = 40;
 sunLight.shadow.camera.top = 42; sunLight.shadow.camera.bottom = -42;
 sunLight.shadow.camera.far = 160;
 sunLight.shadow.camera.updateProjectionMatrix();
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 1.0; // final value is set per stadium theme in 65-look.js
 function setShadowQuality(high) {
     const size = high ? 4096 : 1024;
     if (sunLight.shadow.mapSize.x !== size) {
@@ -1234,11 +1268,11 @@ const compMat = new THREE.ShaderMaterial({
     uniforms: {
         tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null },
         uBloom: { value: 0.75 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
-        uSat: { value: 1.1 }, uContrast: { value: 1.06 }, uAberr: { value: 0.006 }, uWarm: { value: 0.02 }
+        uSat: { value: 1.1 }, uContrast: { value: 1.06 }, uAberr: { value: 0.006 }, uWarm: { value: 0.02 }, uVig: { value: 0.42 }
     },
     vertexShader: POST_VS,
     fragmentShader: `uniform sampler2D tScene; uniform sampler2D tBloom1; uniform sampler2D tBloom2;
-        uniform float uBloom; uniform float uTime; uniform vec2 uRes; uniform float uSat; uniform float uContrast; uniform float uAberr; uniform float uWarm;
+        uniform float uBloom; uniform float uTime; uniform vec2 uRes; uniform float uSat; uniform float uContrast; uniform float uAberr; uniform float uWarm; uniform float uVig;
         varying vec2 vUv;
         void main(){
             vec2 d = vUv - 0.5;
@@ -1254,7 +1288,7 @@ const compMat = new THREE.ShaderMaterial({
             c = (c - 0.5) * uContrast + 0.5;
             c += vec3(uWarm, uWarm * 0.4, -uWarm) * (1.0 - l);
             float v = 1.0 - smoothstep(0.32, 0.95, sqrt(r2) * 1.35);
-            c *= mix(1.0, v, 0.42);
+            c *= mix(1.0, v, uVig);
             float n = fract(sin(dot(vUv * uRes + vec2(uTime * 61.0, uTime * 17.0), vec2(12.9898, 78.233))) * 43758.5453);
             c += (n - 0.5) * 0.016;
             gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
@@ -1262,6 +1296,10 @@ const compMat = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false
 });
 const _pv = new THREE.Vector2();
+// v0.3 safety: the post chain is verified at runtime. If a render target, the MSAA path or a shader fails
+// (exception, or a black composite while the plain render is not black), effects switch off for good and the
+// game falls back to the direct tone-mapped render, which never black-screens.
+const postGuard = { frames: 0, checks: 0, broken: false, probe: null, buf: new Uint8Array(4 * 4 * 4), noMSAA: false };
 function ensurePost() {
     renderer.getDrawingBufferSize(_pv);
     const w = Math.max(2, _pv.x | 0), h = Math.max(2, _pv.y | 0);
@@ -1269,9 +1307,10 @@ function ensurePost() {
     [post.rt, post.a, post.b, post.c, post.d].forEach((t) => { if (t) t.dispose(); });
     post.w = w; post.h = h;
     const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
-    if (renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget) {
+    const maxS = (renderer.capabilities && renderer.capabilities.maxSamples) || 0;
+    if (!postGuard.noMSAA && renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget && maxS >= 2) {
         post.rt = new THREE.WebGLMultisampleRenderTarget(w, h, opt);
-        post.rt.samples = 4;
+        post.rt.samples = Math.min(4, maxS);
     } else post.rt = new THREE.WebGLRenderTarget(w, h, opt);
     const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2);
     post.a = new THREE.WebGLRenderTarget(hw, hh, opt); post.a.depthBuffer = false;
@@ -1279,41 +1318,96 @@ function ensurePost() {
     post.c = new THREE.WebGLRenderTarget(qw, qh, opt); post.c.depthBuffer = false;
     post.d = new THREE.WebGLRenderTarget(qw, qh, opt); post.d.depthBuffer = false;
     compMat.uniforms.uRes.value.set(w, h);
+    postGuard.frames = 0; postGuard.checks = 0;
 }
 function postPass(mat, target) {
     postQuad.material = mat;
     renderer.setRenderTarget(target);
     renderer.render(postScene, postCam);
 }
+function _probeMax() {
+    renderer.readRenderTargetPixels(postGuard.probe, 0, 0, 4, 4, postGuard.buf);
+    let mx = 0;
+    const b = postGuard.buf;
+    for (let i = 0; i < b.length; i += 4) mx = Math.max(mx, b[i], b[i + 1], b[i + 2]);
+    return mx;
+}
+function disablePost(reason) {
+    if (postGuard.broken) return;
+    postGuard.broken = true;
+    post.enabled = false;
+    try { [post.rt, post.a, post.b, post.c, post.d].forEach((t) => { if (t) t.dispose(); }); } catch (e) { /* ignore */ }
+    post.rt = null;
+    renderer.setRenderTarget(null);
+    console.warn('[FreeKickStadium] post effects disabled:', reason);
+    if (typeof toast === 'function') setTimeout(() => toast('Effects simplified', 'Your graphics card skipped the bloom pass, the game runs without it', 'i-gear'), 50);
+}
+function checkPost() {
+    // compare the finished composite against a plain render of the same view (both tiny, both tone mapped)
+    if (!postGuard.probe) postGuard.probe = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat });
+    postPass(compMat, postGuard.probe);
+    const comp = _probeMax();
+    renderer.setRenderTarget(postGuard.probe);
+    renderer.render(scene, camera);
+    const direct = _probeMax();
+    renderer.setRenderTarget(null);
+    if (comp <= 3 && direct > 14) {
+        if (!postGuard.noMSAA && post.rt && post.rt.isWebGLMultisampleRenderTarget) {
+            // first try without MSAA before giving up on effects entirely
+            postGuard.noMSAA = true; post.w = 0; postGuard.checks = 0; postGuard.frames = 0;
+            console.warn('[FreeKickStadium] MSAA target came back black, retrying without it');
+            return;
+        }
+        disablePost('black composite (' + comp + ' vs ' + direct + ')');
+    }
+}
 function renderFrame(t) {
-    if (!post.enabled) {
+    if (!post.enabled || postGuard.broken) {
         renderer.setRenderTarget(null);
         renderer.render(scene, camera);
         return;
     }
-    ensurePost();
-    renderer.setRenderTarget(post.rt);
-    renderer.render(scene, camera);
-    // bloom level 1 (half res)
-    brightMat.uniforms.tDiffuse.value = post.rt.texture;
-    postPass(brightMat, post.a);
-    blurMat.uniforms.tDiffuse.value = post.a.texture; blurMat.uniforms.uDir.value.set(1.4 / post.a.width, 0);
-    postPass(blurMat, post.b);
-    blurMat.uniforms.tDiffuse.value = post.b.texture; blurMat.uniforms.uDir.value.set(0, 1.4 / post.a.height);
-    postPass(blurMat, post.a);
-    // bloom level 2 (quarter res, wider)
-    copyMat.uniforms.tDiffuse.value = post.a.texture;
-    postPass(copyMat, post.c);
-    blurMat.uniforms.tDiffuse.value = post.c.texture; blurMat.uniforms.uDir.value.set(2.2 / post.c.width, 0);
-    postPass(blurMat, post.d);
-    blurMat.uniforms.tDiffuse.value = post.d.texture; blurMat.uniforms.uDir.value.set(0, 2.2 / post.c.height);
-    postPass(blurMat, post.c);
-    compMat.uniforms.tScene.value = post.rt.texture;
-    compMat.uniforms.tBloom1.value = post.a.texture;
-    compMat.uniforms.tBloom2.value = post.c.texture;
-    compMat.uniforms.uTime.value = (t || 0) % 100;
-    postPass(compMat, null);
+    try {
+        ensurePost();
+        renderer.setRenderTarget(post.rt);
+        renderer.render(scene, camera);
+        // bloom level 1 (half res)
+        brightMat.uniforms.tDiffuse.value = post.rt.texture;
+        postPass(brightMat, post.a);
+        blurMat.uniforms.tDiffuse.value = post.a.texture; blurMat.uniforms.uDir.value.set(1.4 / post.a.width, 0);
+        postPass(blurMat, post.b);
+        blurMat.uniforms.tDiffuse.value = post.b.texture; blurMat.uniforms.uDir.value.set(0, 1.4 / post.a.height);
+        postPass(blurMat, post.a);
+        // bloom level 2 (quarter res, wider)
+        copyMat.uniforms.tDiffuse.value = post.a.texture;
+        postPass(copyMat, post.c);
+        blurMat.uniforms.tDiffuse.value = post.c.texture; blurMat.uniforms.uDir.value.set(2.2 / post.c.width, 0);
+        postPass(blurMat, post.d);
+        blurMat.uniforms.tDiffuse.value = post.d.texture; blurMat.uniforms.uDir.value.set(0, 2.2 / post.c.height);
+        postPass(blurMat, post.c);
+        compMat.uniforms.tScene.value = post.rt.texture;
+        compMat.uniforms.tBloom1.value = post.a.texture;
+        compMat.uniforms.tBloom2.value = post.c.texture;
+        compMat.uniforms.uTime.value = (t || 0) % 100;
+        postPass(compMat, null);
+        postGuard.frames++;
+        if ((postGuard.frames === 20 && postGuard.checks === 0) || (postGuard.frames === 240 && postGuard.checks === 1)) {
+            postGuard.checks++;
+            checkPost();
+        }
+    } catch (e) {
+        disablePost(e && e.message ? e.message : 'exception');
+        renderer.setRenderTarget(null);
+        renderer.render(scene, camera);
+    }
 }
+// context loss: keep the page alive and tell the player instead of freezing on a black canvas
+canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    const el = document.getElementById('gl-lost');
+    if (el) el.classList.remove('hidden');
+}, false);
+canvas.addEventListener('webglcontextrestored', () => { window.location.reload(); }, false);
 
 // ---- 05-characters.js ----
 
@@ -1475,24 +1569,50 @@ function makeNumberTexture(num, colorHex, outlineHex) {
     return t;
 }
 
+// ---- face materials register here so they follow the stadium theme light (see applyLook in 65-look.js) ----
+const FACE_MATS = [];
+const FACE_TINT = new THREE.Color(0xfff1e8).multiplyScalar(0.95);
+function registerFaceMats(list) { list.forEach((m) => { m.toneMapped = false; m.color.copy(FACE_TINT).multiplyScalar(m.userData.faceBase || 1); FACE_MATS.push(m); }); }
+
+// ---- soft contact shadow under every athlete (grounds them even where the shadow map is coarse) ----
+const BLOB_MAT = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.45, 'rgba(0,0,0,0.3)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, toneMapped: false });
+})();
+const BLOB_GEO = (() => { const g = new THREE.PlaneGeometry(1.15, 1.15); g.rotateX(-Math.PI / 2); return g; })();
+
 // ---- anime face kit: textures shared across every athlete ----
 const IRIS_COLORS = ['#3b82f6', '#12a37a', '#8b5a2b', '#c8202c', '#f5c400', '#6d3bd7', '#38bdf8', '#ff7a1a'];
 const FACE = (() => {
     const mk = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
-    const sclera = mk(128, 152, (x, W, H) => {
+    const sclera = mk(256, 304, (x, W, H) => {
         x.fillStyle = '#ffffff';
         x.beginPath(); x.ellipse(W / 2, H * 0.56, W * 0.4, H * 0.37, 0, 0, Math.PI * 2); x.fill();
-        const g = x.createLinearGradient(0, H * 0.2, 0, H * 0.6);
-        g.addColorStop(0, 'rgba(120,130,160,.45)'); g.addColorStop(1, 'rgba(120,130,160,0)');
-        x.fillStyle = g; x.fill();
+        x.save(); x.clip();
+        // upper-lid shadow and a cool corner falloff give the eye depth
+        const g = x.createLinearGradient(0, H * 0.18, 0, H * 0.62);
+        g.addColorStop(0, 'rgba(96,108,150,.62)'); g.addColorStop(0.55, 'rgba(120,130,170,.16)'); g.addColorStop(1, 'rgba(120,130,160,0)');
+        x.fillStyle = g; x.fillRect(0, 0, W, H);
+        const r = x.createRadialGradient(W / 2, H * 0.6, W * 0.12, W / 2, H * 0.56, W * 0.46);
+        r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(1, 'rgba(150,160,190,.35)');
+        x.fillStyle = r; x.fillRect(0, 0, W, H);
+        x.restore();
     });
-    const lash = mk(128, 152, (x, W, H) => {
-        x.strokeStyle = '#121220'; x.lineCap = 'round';
-        x.lineWidth = 15;
+    const lash = mk(256, 304, (x, W, H) => {
+        x.strokeStyle = '#11111d'; x.lineCap = 'round';
+        x.lineWidth = 30;
         x.beginPath(); x.ellipse(W / 2, H * 0.56, W * 0.42, H * 0.4, 0, Math.PI * 1.06, Math.PI * 1.94); x.stroke();
-        x.lineWidth = 10; x.beginPath(); x.moveTo(W * 0.86, H * 0.38); x.lineTo(W * 0.98, H * 0.27); x.stroke();
-        x.strokeStyle = 'rgba(18,18,32,.55)'; x.lineWidth = 5;
-        x.beginPath(); x.ellipse(W / 2, H * 0.56, W * 0.37, H * 0.35, 0, Math.PI * 0.22, Math.PI * 0.78); x.stroke();
+        // outer flick + two lash tips
+        x.lineWidth = 20; x.beginPath(); x.moveTo(W * 0.86, H * 0.38); x.lineTo(W * 0.98, H * 0.27); x.stroke();
+        x.lineWidth = 12; x.beginPath(); x.moveTo(W * 0.78, H * 0.27); x.lineTo(W * 0.86, H * 0.17); x.stroke();
+        x.lineWidth = 10; x.beginPath(); x.moveTo(W * 0.66, H * 0.2); x.lineTo(W * 0.7, H * 0.12); x.stroke();
+        // lower lid line
+        x.strokeStyle = 'rgba(17,17,29,.6)'; x.lineWidth = 9;
+        x.beginPath(); x.ellipse(W / 2, H * 0.56, W * 0.37, H * 0.35, 0, Math.PI * 0.24, Math.PI * 0.76); x.stroke();
     });
     const irisCache = {};
     const iris = (hex) => {
@@ -1500,18 +1620,37 @@ const FACE = (() => {
         const c0 = new THREE.Color(hex);
         const dark = '#' + c0.clone().multiplyScalar(0.3).getHexString();
         const light = '#' + c0.clone().lerp(new THREE.Color(0xffffff), 0.45).getHexString();
-        irisCache[hex] = mk(96, 116, (x, W, H) => {
-            const g = x.createRadialGradient(W / 2, H * 0.62, 3, W / 2, H / 2, W * 0.5);
-            g.addColorStop(0, light); g.addColorStop(0.5, hex); g.addColorStop(1, dark);
-            x.fillStyle = g; x.beginPath(); x.ellipse(W / 2, H / 2, W * 0.46, H * 0.46, 0, 0, Math.PI * 2); x.fill();
-            x.lineWidth = 5; x.strokeStyle = dark; x.stroke();
-            x.fillStyle = '#07070d'; x.beginPath(); x.ellipse(W / 2, H * 0.5, W * 0.19, H * 0.22, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(W * 0.35, H * 0.3, W * 0.13, H * 0.1, -0.5, 0, Math.PI * 2); x.fill();
-            x.beginPath(); x.arc(W * 0.65, H * 0.69, W * 0.055, 0, Math.PI * 2); x.fill();
+        irisCache[hex] = mk(192, 232, (x, W, H) => {
+            const cx = W / 2, cy = H / 2, rx = W * 0.46, ry = H * 0.46;
+            const g = x.createRadialGradient(cx, H * 0.66, 4, cx, cy, W * 0.5);
+            g.addColorStop(0, light); g.addColorStop(0.45, hex); g.addColorStop(1, dark);
+            x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); x.fill();
+            x.save(); x.clip();
+            // radial fibres
+            x.lineWidth = 2;
+            for (let i = 0; i < 46; i++) {
+                const a = (i / 46) * Math.PI * 2;
+                x.strokeStyle = i % 2 ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.16)';
+                x.beginPath(); x.moveTo(cx + Math.cos(a) * rx * 0.3, cy + Math.sin(a) * ry * 0.3); x.lineTo(cx + Math.cos(a) * rx * 0.92, cy + Math.sin(a) * ry * 0.92); x.stroke();
+            }
+            // top shadow cast by the lid, warm glow on the lower half
+            const ts = x.createLinearGradient(0, 0, 0, H * 0.55);
+            ts.addColorStop(0, 'rgba(0,0,0,.55)'); ts.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = ts; x.fillRect(0, 0, W, H);
+            const lg = x.createRadialGradient(cx, H * 0.8, 2, cx, H * 0.8, W * 0.42);
+            lg.addColorStop(0, 'rgba(255,255,255,.35)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+            x.fillStyle = lg; x.fillRect(0, 0, W, H);
+            x.restore();
+            x.lineWidth = 9; x.strokeStyle = dark; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); x.stroke();
+            x.fillStyle = '#06060c'; x.beginPath(); x.ellipse(cx, H * 0.5, W * 0.18, H * 0.21, 0, 0, Math.PI * 2); x.fill();
+            // catchlights: a big soft one and a small sharp one
+            x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(W * 0.35, H * 0.3, W * 0.14, H * 0.105, -0.5, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.arc(W * 0.66, H * 0.7, W * 0.055, 0, Math.PI * 2); x.fill();
+            x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(W * 0.58, H * 0.26, W * 0.035, 0, Math.PI * 2); x.fill();
         });
         return irisCache[hex];
     };
-    const mouthTex = (draw) => mk(128, 72, (x, W, H) => { x.lineCap = 'round'; x.lineJoin = 'round'; draw(x, W, H); });
+    const mouthTex = (draw) => mk(256, 144, (x, W, H) => { x.lineCap = 'round'; x.lineJoin = 'round'; x.scale(2, 2); draw(x, W / 2, H / 2); });
     const mouths = {
         neutral: mouthTex((x, W, H) => { x.strokeStyle = '#5a2a2a'; x.lineWidth = 7; x.beginPath(); x.moveTo(W * 0.36, H * 0.48); x.quadraticCurveTo(W * 0.5, H * 0.56, W * 0.64, H * 0.48); x.stroke(); }),
         smile: mouthTex((x, W, H) => {
@@ -1576,6 +1715,13 @@ class Rig {
     constructor(opts = {}) {
         this.root = new THREE.Group();
         this.root.userData.rig = this;
+        this.blob = null;
+        if (opts.blob !== false) {
+            this.blob = new THREE.Mesh(BLOB_GEO, BLOB_MAT);
+            this.blob.position.y = 0.014;
+            this.blob.renderOrder = -1;
+            this.root.add(this.blob);
+        }
         const skinHex = opts.skin != null ? opts.skin : SKIN_TONES[(Math.random() * SKIN_TONES.length) | 0];
         this.mJersey = charMat(opts.primary || '#e8402a', 0.52, 1);
         this.mShorts = charMat(opts.secondary || '#0f1b3d', 0.6, 1);
@@ -1665,6 +1811,10 @@ class Rig {
         this.mLash = fm(FACE.lash);
         this.mBrow = new THREE.MeshBasicMaterial({ color: new THREE.Color(opts.hairColor || '#1a1a22').multiplyScalar(0.7), side: THREE.DoubleSide });
         this.mMouth = fm(FACE.mouths.neutral);
+        this.mSclera.userData.faceBase = 0.97;
+        this.mBrow.userData.faceBase = 1;
+        this.mBrow.userData.browHex = this.mBrow.color.getHex();
+        registerFaceMats([this.mSclera, this.mIris, this.mLash, this.mMouth]);
         this.eyes = [1, -1].map((s) => {
             const g = new THREE.Group();
             g.position.set(s * 0.045, -0.006, 0.1158);
@@ -1757,6 +1907,13 @@ class Rig {
         }
         this.applyPose();
         if (this.ghostMat) this.ghostMat.uniforms.uTime.value = this.t;
+        if (this.blob) {
+            // hide while airborne, diving or ghosted; shrink a little when crouched
+            const r = this.root;
+            this.blob.visible = !this.ghost && r.position.y < 0.35 && Math.abs(r.rotation.z) < 0.35 && Math.abs(r.rotation.x) < 0.35;
+            const sc = 0.9 + Math.min(0.25, this.speed * 0.02);
+            this.blob.scale.set(sc, 1, sc);
+        }
         if (this.faceG) this.updateFace(dt);
     }
     updateFace(dt) {
@@ -2102,6 +2259,13 @@ float gN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   float blade = gN(vWPos.xz * 22.0) * 0.6 + gN(vWPos.xz * 57.0) * 0.4;
   diffuseColor.rgb *= 0.9 + big * 0.16;
   diffuseColor.rgb *= mix(1.0, 0.8 + blade * 0.38, fine);
+  // v0.3 broadcast mowing sheen: each 4 m stripe brightens or darkens with the viewing direction,
+  // plus a soft grazing-angle lift so the far half of the pitch reads like real turf
+  vec3 gV = normalize(cameraPosition - vWPos);
+  float gStripe = mod(floor((vWPos.z + 38.0) / 4.0), 2.0) * 2.0 - 1.0;
+  diffuseColor.rgb *= 1.0 + gStripe * gV.z * 0.085;
+  float gGraze = pow(1.0 - clamp(gV.y, 0.0, 1.0), 3.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, 1.12, 1.0) + vec3(0.006, 0.012, 0.004), gGraze * 0.45);
 }`);
 };
 const pitchMesh = new THREE.Mesh(new THREE.PlaneGeometry(PITCH_W, PITCH_L), pitchMat);
@@ -2516,7 +2680,7 @@ const tifos = [];
         g.position.set(-26.4, 0, z);
         stadiumGroup.add(g);
         for (let k = 0; k < 3; k++) {
-            const r = new Rig({ shadow: false, scale: 0.97, hair: (k + team * 2) % HAIR_STYLES.length, hairColor: HAIR_COLORS[(k * 3 + team) % HAIR_COLORS.length] });
+            const r = new Rig({ shadow: false, blob: false, scale: 0.97, hair: (k + team * 2) % HAIR_STYLES.length, hairColor: HAIR_COLORS[(k * 3 + team) % HAIR_COLORS.length] });
             r.root.position.set(-26.75, 0.12, z - 1.3 + k * 1.3);
             r.root.rotation.y = Math.PI / 2;
             r.setState('rest');
@@ -2821,37 +2985,7 @@ function triggerGoalCelebrationFX() {
 // Nathan's stadium themes (labels moved into Settings)
 function applyStadiumTheme(theme) {
     state.stadiumTheme = theme;
-    if (theme === 'sunset') {
-        skyMat.uniforms.topColor.value.setHex(0x162238);
-        skyMat.uniforms.midColor.value.setHex(0x7c3aed);
-        skyMat.uniforms.horizonColor.value.setHex(0xf97316);
-        scene.fog.color.setHex(0x1e1b2e);
-        sunLight.color.setHex(0xffedd5);
-        sunLight.intensity = 1.65;
-        hemiLight.intensity = 0.85;
-        floodlightCones.forEach((m) => { m.opacity = 0.045; });
-        shellMat.emissiveIntensity = 0.8;
-    } else if (theme === 'night') {
-        skyMat.uniforms.topColor.value.setHex(0x020617);
-        skyMat.uniforms.midColor.value.setHex(0x0f172a);
-        skyMat.uniforms.horizonColor.value.setHex(0x1e3a8a);
-        scene.fog.color.setHex(0x060b19);
-        sunLight.color.setHex(0xe0f2fe);
-        sunLight.intensity = 1.35;
-        hemiLight.intensity = 0.65;
-        floodlightCones.forEach((m) => { m.opacity = 0.095; });
-        shellMat.emissiveIntensity = 1.4;
-    } else {
-        skyMat.uniforms.topColor.value.setHex(0x0284c7);
-        skyMat.uniforms.midColor.value.setHex(0x38bdf8);
-        skyMat.uniforms.horizonColor.value.setHex(0xe0f2fe);
-        scene.fog.color.setHex(0xbae6fd);
-        sunLight.color.setHex(0xffffff);
-        sunLight.intensity = 2.05;
-        hemiLight.intensity = 1.1;
-        floodlightCones.forEach((m) => { m.opacity = 0.0; });
-        shellMat.emissiveIntensity = 0.35;
-    }
+    applyLook(theme); // v0.3: full per-theme light rig lives in 65-look.js
 }
 
 function updateStadiumAtmosphere(dt, elapsed) {
@@ -2868,6 +3002,7 @@ function updateStadiumAtmosphere(dt, elapsed) {
         p.rotation.y += dt * 5;
     });
     shellTex.offset.x = shellGlowTex.offset.x = (elapsed * 0.01) % 1;
+    updateLook(dt);
 }
 
 // ---- 20-engine.js ----
@@ -3824,7 +3959,7 @@ class Particles {
                 varying vec3 vColor; varying float vAlpha;
                 void main() {
                     float d = length(gl_PointCoord - vec2(0.5));
-                    float a = smoothstep(0.5, 0.0, d);
+                    float a = 1.0 - smoothstep(0.0, 0.5, d);
                     a = a * a * vAlpha;
                     if (a < 0.003) discard;
                     gl_FragColor = vec4(vColor * a, a);
@@ -3979,7 +4114,7 @@ function makeAuraMat(hex) {
                 float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
                 float scan = 0.5 + 0.5 * sin(vUv.y * 40.0 - uTime * 6.0);
                 float dImp = distance(vUv, uImpact);
-                float ripple = smoothstep(0.08, 0.0, abs(dImp - uImpactT * 0.9)) * clamp(1.4 - uImpactT, 0.0, 1.0);
+                float ripple = (1.0 - smoothstep(0.0, 0.08, abs(dImp - uImpactT * 0.9))) * clamp(1.4 - uImpactT, 0.0, 1.0);
                 float crack = 0.0;
                 if (uCrack > 0.001) {
                     float ve = voronoiEdge(vUv * vec2(9.0, 6.0) + 3.1);
@@ -4559,13 +4694,14 @@ function resolveFootStrike(p) {
     }
 }
 
-// ---------- powers (placeholders: charge + "coming soon") ----------
+// ---------- powers: 1 Tornado, 2 reserved for Nathan (locked placeholder), 3 Ghost ult ----------
 function chargePowers(slot, ult) {
     game.power[0] = Math.min(100, game.power[0] + slot);
-    game.power[1] = Math.min(100, game.power[1] + slot * 0.8);
+    game.power[1] = 0; // slot 2 is reserved for Nathan's power: it stays locked and never charges
     game.power[2] = Math.min(100, game.power[2] + ult);
 }
 function usePower(i) {
+    if (i === 1) { toast('Slot 2 is reserved', 'Nathan is designing this power', 'i-lock'); return; }
     const v = game.power[i];
     const names = ['Tornado Kick', 'Power slot 2', 'Ghost'];
     const icons = ['i-tornado', 'i-wave', 'i-ghost'];
@@ -4584,11 +4720,7 @@ function usePower(i) {
     const p = game.controlled;
     if (!p || p.stun > 0) return;
     if (i === 0) { if (tornadoKick(p)) game.power[0] = 0; return; }
-    if (i === 2) { if (POW.ghostT > 0) return; game.power[2] = 0; startGhost(p); return; }
-    game.power[i] = 0;
-    toast(names[i] + ': coming soon', 'Nathan is designing this power', icons[i]);
-    const pos = p.pos.clone(); pos.y = 1; sparks(pos, 60, 6, C_HOT, C_FIRE); shockwave(new THREE.Vector3(p.pos.x, 0.05, p.pos.z), null, 4, 0.5, 0xffb04a, true);
-    audio.playWhoosh(0.5, 0.1);
+    if (i === 2) { if (POW.ghostT > 0) return; game.power[2] = 0; startGhost(p); }
 }
 
 // ---------- restarts ----------
@@ -4604,6 +4736,7 @@ function doRestart() {
     if (r.type === 'kickoff') {
         placeFormation(r.team);
         game.freeze = 1.0;
+        if (game.kickoffCountdown) { game.kickoffCountdown = false; game.freeze = 3.0; runKickoffCountdown(); }
         setMatchPill('KICK OFF');
         game.pendingRestart = () => { giveBall(game.players[r.team * 5 + 3]); setMatchPill('LIVE'); audio.playWhistle(); };
         return;
@@ -5286,9 +5419,20 @@ function startMatch() {
     startIntroCutscene(() => {
         game.scene = 'play';
         showPlayHud();
+        game.kickoffCountdown = true;
         scheduleRestart('kickoff', 0, null, 'KICK OFF');
         game.restart.t = 0.01;
     });
+}
+// 3-2-1 over the opening kick-off (game-time timers, so it pauses with the game)
+function runKickoffCountdown() {
+    const el = document.getElementById('countdown');
+    const show = (txt) => { el.textContent = txt; el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop'); };
+    show('3'); audio.playClick();
+    setTimeoutGame(1, () => { show('2'); audio.playClick(); });
+    setTimeoutGame(2, () => { show('1'); audio.playClick(); });
+    setTimeoutGame(3, () => { show('GO'); });
+    setTimeoutGame(3.7, () => el.classList.add('hidden'));
 }
 function endMatch() {
     resetPowersState();
@@ -5309,6 +5453,11 @@ function endMatch() {
     document.getElementById('ft-tackles').textContent = game.stats.tackles;
     document.getElementById('ft-speed').textContent = (game.stats.topSpeed || 0) + ' km/h';
     hideAllHud();
+    save.best.played = (save.best.played || 0) + 1;
+    if (won) save.best.wins = (save.best.wins || 0) + 1;
+    const rec = document.getElementById('ft-record');
+    if (rec) rec.textContent = 'Career: ' + save.best.wins + ' win' + (save.best.wins === 1 ? '' : 's') + ' from ' + save.best.played + ' match' + (save.best.played === 1 ? '' : 'es');
+    setMatchPill('FULL TIME');
     document.getElementById('fulltime-modal').classList.remove('hidden');
     // match fatigue feeds the gym loop
     burnNutrients({ carbs: 18, hydration: 22, protein: 6, vitamins: 4, energy: 25 });
@@ -5384,7 +5533,7 @@ const C_GHOST = new THREE.Color(0.55, 0.95, 1.0), C_VORTEX = new THREE.Color(1.0
 // ---- afterimage pool (ghost + dash trails) ----
 const echoes = [];
 for (let i = 0; i < 9; i++) {
-    const r = new Rig({ shadow: false, noFace: true });
+    const r = new Rig({ shadow: false, noFace: true, blob: false });
     r.setGhost(true, GHOST_HEX);
     r.root.visible = false;
     scene.add(r.root);
@@ -5890,11 +6039,23 @@ function nextChallengeShot() {
     game.scene = 'challenge';
     showShotHud('challenge');
     if (state.mode === 'challenge') {
-        if (state.shotNumber >= state.maxShots) { showSummaryModal(); hideAllHud(); return; }
+        if (state.shotNumber >= state.maxShots) { showSummaryModal(); hideAllHud(); showChallengeRecord(); return; }
         state.shotNumber++;
         setupScenario(true);
     } else setupScenario(false);
     prepEngineVisuals(true);
+}
+// personal best line on the challenge report (saved immediately, not only when leaving the screen)
+function showChallengeRecord() {
+    const prev = save.best.challenge || 0;
+    const isNew = state.points > prev;
+    if (isNew) { save.best.challenge = state.points; persist(); }
+    const el = document.getElementById('sum-best');
+    if (el) {
+        el.textContent = isNew ? 'New personal best' : 'Personal best ' + prev.toLocaleString();
+        el.classList.toggle('new', isNew);
+    }
+    if (isNew && state.points > 0) { audio.playSting(); }
 }
 function prepEngineVisuals(withWall) {
     wallGroup.visible = withWall; wallFoamLine.visible = withWall;
@@ -6104,7 +6265,7 @@ const DEFAULT_SAVE = () => ({
     settings: { sound: true, autoSwitch: true, cine: true, shotCam: 'dynamic', theme: 'sunset', difficulty: 'normal', quality: 'high' },
     nutrients: { protein: 60, carbs: 60, hydration: 70, vitamins: 55 },
     energy: 80, fitness: 10,
-    best: { challenge: 0, wins: 0 }
+    best: { challenge: 0, wins: 0, played: 0 }
 });
 let save = DEFAULT_SAVE();
 function loadSave() {
@@ -6248,6 +6409,169 @@ function updateGym(dt, t) {
     }
 }
 
+// ---- 65-look.js ----
+
+// ==========================================
+// LOOK v0.3: one coherent lighting rig per stadium theme (sky, sun, fill, rim, fog, exposure,
+// image-based lighting, bloom and grade), a living sky dome (sun or moon disc, drifting clouds, stars),
+// and face tinting so the anime eyes sit in the scene light. Visual only: no gameplay or physics values.
+// ==========================================
+const LOOK_THEMES = {
+    sunset: {
+        sky: [0x131d38, 0x5b3aa8, 0xff8a3d], skySun: null, sunTint: 0xffc18a, disc: 0.9, discSize: 0.012,
+        clouds: 0.55, cloudColor: 0xe79a7c, stars: 0.12,
+        sunPos: [50, 24, -18], sunColor: 0xffd7ad, sunI: 1.9,
+        hemiSky: 0xffd9b8, hemiGround: 0x23402a, hemiI: 0.52,
+        rimColor: 0x9cc2ff, rimI: 0.9, fillColor: 0xffc796, fillI: 0.26,
+        fog: 0x2a2238, fogD: 0.0047, exposure: 1.0,
+        env: { top: [0.30, 0.34, 0.62], hor: [1.0, 0.66, 0.42], gnd: [0.12, 0.2, 0.12], lamp: 5.0, sun: [9, 6.6, 4.4] },
+        bloom: 0.8, thresh: 0.78, sat: 1.12, contrast: 1.06, warm: 0.028, vig: 0.42, aberr: 0.005,
+        cones: 0.045, glows: 0.6, shell: 0.8, face: 0xfff1e8, faceK: 0.95, rimUni: 0xffd2b0, rimStr: 0.5
+    },
+    night: {
+        sky: [0x02040b, 0x0a1430, 0x1b3470], skySun: [-0.45, 0.42, -0.79], sunTint: 0xcfe0ff, disc: 0.55, discSize: 0.008,
+        clouds: 0.22, cloudColor: 0x1c2848, stars: 1.0,
+        sunPos: [18, 58, 14], sunColor: 0xeaf2ff, sunI: 1.55,
+        hemiSky: 0xb9cfff, hemiGround: 0x132a1b, hemiI: 0.46,
+        rimColor: 0xb6d2ff, rimI: 1.15, fillColor: 0x9db6ff, fillI: 0.3,
+        fog: 0x070c1c, fogD: 0.0058, exposure: 1.06,
+        env: { top: [0.05, 0.07, 0.16], hor: [0.2, 0.26, 0.45], gnd: [0.06, 0.1, 0.07], lamp: 8.0, sun: [2.4, 2.6, 3.0] },
+        bloom: 1.0, thresh: 0.72, sat: 1.05, contrast: 1.08, warm: -0.01, vig: 0.48, aberr: 0.006,
+        cones: 0.095, glows: 0.95, shell: 1.4, face: 0xe2eaff, faceK: 0.9, rimUni: 0xcfe4ff, rimStr: 0.65
+    },
+    day: {
+        sky: [0x1d68c9, 0x5aaef0, 0xdcefff], skySun: null, sunTint: 0xfff4dc, disc: 1.0, discSize: 0.01,
+        clouds: 0.62, cloudColor: 0xffffff, stars: 0.0,
+        sunPos: [30, 56, 22], sunColor: 0xfff5e6, sunI: 2.2,
+        hemiSky: 0xdcefff, hemiGround: 0x3a5a2c, hemiI: 0.62,
+        rimColor: 0xffffff, rimI: 0.45, fillColor: 0xfff0e0, fillI: 0.3,
+        fog: 0xcfe5f6, fogD: 0.0034, exposure: 0.96,
+        env: { top: [0.36, 0.56, 0.95], hor: [0.9, 0.95, 1.0], gnd: [0.18, 0.28, 0.16], lamp: 2.0, sun: [12, 11, 9.5] },
+        bloom: 0.45, thresh: 0.88, sat: 1.08, contrast: 1.04, warm: 0.0, vig: 0.32, aberr: 0.004,
+        cones: 0.0, glows: 0.22, shell: 0.35, face: 0xffffff, faceK: 1.0, rimUni: 0xffffff, rimStr: 0.35
+    }
+};
+
+// ---- living sky dome (replaces the flat gradient; same three colour uniforms are kept) ----
+skyMat.uniforms.uSunDir = { value: new THREE.Vector3(0.6, 0.2, -0.77).normalize() };
+skyMat.uniforms.uSunTint = { value: new THREE.Color(0xffc18a) };
+skyMat.uniforms.uDisc = { value: 1.0 };
+skyMat.uniforms.uDiscSize = { value: 0.012 };
+skyMat.uniforms.uClouds = { value: 0.5 };
+skyMat.uniforms.uCloudColor = { value: new THREE.Color(0xffffff) };
+skyMat.uniforms.uStars = { value: 0.0 };
+skyMat.uniforms.uTime = { value: 0 };
+skyMat.fragmentShader = `
+    uniform vec3 topColor; uniform vec3 midColor; uniform vec3 horizonColor;
+    uniform vec3 uSunDir; uniform vec3 uSunTint; uniform float uDisc; uniform float uDiscSize;
+    uniform float uClouds; uniform vec3 uCloudColor; uniform float uStars; uniform float uTime;
+    varying vec3 vWorldPos;
+    float sH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float sN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(sH(i), sH(i + vec2(1.0, 0.0)), f.x), mix(sH(i + vec2(0.0, 1.0)), sH(i + vec2(1.0, 1.0)), f.x), f.y); }
+    float sF(vec2 p){ float a = 0.5, v = 0.0; for (int i = 0; i < 5; i++) { v += a * sN(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return v; }
+    void main() {
+        vec3 dir = normalize(vWorldPos);
+        float h = dir.y;
+        float hc = clamp(h, 0.0, 1.0);
+        vec3 col = mix(horizonColor, midColor, smoothstep(0.0, 0.28, hc));
+        col = mix(col, topColor, smoothstep(0.28, 0.85, hc));
+        col = mix(col, horizonColor * 0.32, smoothstep(0.0, 0.18, -h));
+        vec3 sd3 = normalize(uSunDir);
+        float sd = max(dot(dir, sd3), 0.0);
+        col += uSunTint * (pow(sd, 6.0) * 0.22 + pow(sd, 48.0) * 0.45) * uDisc;
+        float disc = smoothstep(1.0 - uDiscSize, 1.0 - uDiscSize * 0.55, sd);
+        float cl = 0.0;
+        if (h > 0.0) {
+            vec2 uv = dir.xz / (h + 0.14) * 1.35 + vec2(uTime * 0.006, uTime * 0.0025);
+            float n = sF(uv);
+            cl = smoothstep(0.62 - uClouds * 0.3, 0.98, n) * smoothstep(0.0, 0.22, h) * step(0.001, uClouds);
+            vec2 sp = dir.xz / (h + 0.35) * 70.0;
+            vec2 cell = floor(sp);
+            float r = sH(cell);
+            float tw = 0.65 + 0.35 * sin(uTime * (1.5 + r * 3.0) + r * 40.0);
+            float star = step(0.982, r) * (1.0 - smoothstep(0.0, 0.32, length(fract(sp) - 0.5))) * tw;
+            col += vec3(0.85, 0.9, 1.0) * star * uStars * smoothstep(0.08, 0.45, h);
+        }
+        col += uSunTint * disc * 2.2 * uDisc * (1.0 - cl * 0.85);
+        vec3 cc = mix(uCloudColor, uSunTint, pow(sd, 3.0) * 0.55);
+        cc *= 0.82 + 0.18 * smoothstep(0.0, 0.5, h);
+        col = mix(col, cc, cl * 0.82);
+        gl_FragColor = vec4(col, 1.0);
+    }`;
+skyMat.needsUpdate = true;
+
+// ---- per-theme image-based lighting (built once per theme, cached) ----
+const ENV_CACHE = {};
+function buildThemeEnv(name, th) {
+    if (ENV_CACHE[name] !== undefined) return ENV_CACHE[name];
+    let tex = null;
+    try {
+        const e = th.env;
+        const pm = new THREE.PMREMGenerator(renderer);
+        const es = new THREE.Scene();
+        const v3 = (a) => 'vec3(' + a.map((x) => x.toFixed(3)).join(',') + ')';
+        es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: `varying vec3 vP;
+                void main(){
+                    float h = normalize(vP).y;
+                    vec3 top = ${v3(e.top)}; vec3 hor = ${v3(e.hor)}; vec3 gnd = ${v3(e.gnd)};
+                    vec3 c = h > 0.0 ? mix(hor, top, smoothstep(0.0, 0.6, h)) : mix(hor * 0.6, gnd, smoothstep(0.0, 0.25, -h));
+                    gl_FragColor = vec4(c, 1.0);
+                }`
+        })));
+        const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(e.lamp, e.lamp, e.lamp * 0.92), side: THREE.DoubleSide });
+        [[-30, 22, -30], [30, 22, -30], [-30, 22, 30], [30, 22, 30]].forEach(([x, y, z]) => {
+            const p = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), lm);
+            p.position.set(x, y, z); p.lookAt(0, 0, 0); es.add(p);
+        });
+        const sun = new THREE.Mesh(new THREE.SphereGeometry(3, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(e.sun[0], e.sun[1], e.sun[2]) }));
+        const sp = new THREE.Vector3().fromArray(th.sunPos).normalize().multiplyScalar(40);
+        sun.position.copy(sp); es.add(sun);
+        tex = pm.fromScene(es, 0.03).texture;
+        pm.dispose();
+    } catch (err) { tex = null; }
+    ENV_CACHE[name] = tex;
+    return tex;
+}
+
+// face materials register in 05-characters.js (FACE_MATS / FACE_TINT) so they follow the theme light
+
+let LOOK_CUR = 'sunset';
+function applyLook(name) {
+    const th = LOOK_THEMES[name] || LOOK_THEMES.sunset;
+    LOOK_CUR = LOOK_THEMES[name] ? name : 'sunset';
+    const u = skyMat.uniforms;
+    u.topColor.value.setHex(th.sky[0]); u.midColor.value.setHex(th.sky[1]); u.horizonColor.value.setHex(th.sky[2]);
+    u.uSunDir.value.fromArray(th.skySun || th.sunPos).normalize(); // sun disc sits where the shadows come from
+    u.uSunTint.value.setHex(th.sunTint); u.uDisc.value = th.disc; u.uDiscSize.value = th.discSize;
+    u.uClouds.value = th.clouds; u.uCloudColor.value.setHex(th.cloudColor); u.uStars.value = th.stars;
+    scene.fog.color.setHex(th.fog); scene.fog.density = th.fogD;
+    sunLight.position.fromArray(th.sunPos);
+    sunLight.color.setHex(th.sunColor); sunLight.intensity = th.sunI;
+    hemiLight.color.setHex(th.hemiSky); hemiLight.groundColor.setHex(th.hemiGround);
+    const env = buildThemeEnv(LOOK_CUR, th);
+    if (env) { GFX.env = env; scene.environment = env; }
+    hemiLight.intensity = th.hemiI * (scene.environment ? 1 : 1.6);
+    rimLight.color.setHex(th.rimColor); rimLight.intensity = th.rimI;
+    fillLight.color.setHex(th.fillColor); fillLight.intensity = th.fillI;
+    renderer.toneMappingExposure = th.exposure;
+    const cu = compMat.uniforms;
+    cu.uBloom.value = th.bloom; cu.uSat.value = th.sat; cu.uContrast.value = th.contrast; cu.uWarm.value = th.warm; cu.uVig.value = th.vig; cu.uAberr.value = th.aberr;
+    brightMat.uniforms.uThresh.value = th.thresh;
+    RIM_UNI.uRimColor.value.setHex(th.rimUni); RIM_UNI.uRimStr.value = th.rimStr;
+    floodlightCones.forEach((m) => { m.opacity = th.cones; });
+    floodGlows.forEach((g) => { g.material.opacity = th.glows; });
+    shellMat.emissiveIntensity = th.shell;
+    FACE_TINT.setHex(th.face).multiplyScalar(th.faceK);
+    FACE_MATS.forEach((m) => { m.color.copy(FACE_TINT).multiplyScalar(m.userData.faceBase || 1); });
+    if (sunLight.shadow && sunLight.shadow.camera) sunLight.shadow.camera.updateProjectionMatrix();
+    renderer.shadowMap.needsUpdate = true;
+}
+function updateLook(dt) { skyMat.uniforms.uTime.value += dt; }
+
 // ---- 70-ui-main.js ----
 
 // ==========================================
@@ -6292,6 +6616,8 @@ function applyKitsToWorld() {
     $('menu-crest').style.color = new THREE.Color(k0.primary).getHSL({}).l > 0.7 ? '#0b1020' : '#fff';
     $('menu-club-name').textContent = t0.name;
     $('menu-club-vs').textContent = 'vs ' + t1.name;
+    const rec = $('menu-record');
+    if (rec) rec.innerHTML = `<span><b class="tab">${save.best.wins || 0}</b> wins</span><span><b class="tab">${save.best.played || 0}</b> played</span><span><b class="tab">${(save.best.challenge || 0).toLocaleString()}</b> best free kick</span>`;
     $('m-home-abbr').textContent = t0.abbr; $('m-away-abbr').textContent = t1.abbr;
     $('m-home-stripe').style.background = k0.primary; $('m-away-stripe').style.background = k1.primary;
 }
@@ -6461,14 +6787,12 @@ function applySettings() {
     audio.setEnabled(!!s.sound);
     if (!s.sound) audio.setAmbience(0); else if (audio.amb) audio.setAmbience(0.05);
     applyStadiumTheme(s.theme);
-    floodGlows.forEach((g) => { g.material.opacity = s.theme === 'day' ? 0.22 : s.theme === 'night' ? 0.95 : 0.6; });
-    hemiLight.intensity *= GFX.env ? 0.6 : 1;
     state.cameraStyle = s.shotCam === 'firstperson' ? 'firstperson' : 'dynamic';
     SETTINGS_Q.high = s.quality !== 'low';
     renderer.setPixelRatio(SETTINGS_Q.high ? Math.min(window.devicePixelRatio, 2) : 1);
     sunLight.castShadow = true;
     setShadowQuality(SETTINGS_Q.high);
-    post.enabled = SETTINGS_Q.high;
+    post.enabled = SETTINGS_Q.high && !postGuard.broken;
     document.body.classList.toggle('lowq', !SETTINGS_Q.high);
     renderer.shadowMap.type = SETTINGS_Q.high ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     handleResize();
@@ -6512,6 +6836,7 @@ function goToMenu() {
     hideAllHud();
     ['summary-modal', 'fulltime-modal', 'pause-modal'].forEach((m) => $(m).classList.add('hidden'));
     $('callout-container').classList.add('hidden');
+    $('countdown').classList.add('hidden');
     $('vignette').style.opacity = '0';
     closePanelsQuiet();
     game.scene = 'menu';
@@ -6556,6 +6881,7 @@ function engineInputActive() {
 function togglePause(force) {
     const can = ['play', 'shot', 'setpiece', 'challenge', 'cutscene', 'intro'].includes(game.scene);
     if (!can) return;
+    if (!$('summary-modal').classList.contains('hidden') || !$('fulltime-modal').classList.contains('hidden')) return;
     game.paused = force != null ? force : !game.paused;
     $('pause-modal').classList.toggle('hidden', !game.paused);
     if (game.paused) { input.keys = {}; audio.setAmbience(0.015); } else audio.setAmbience(0.05);
@@ -6607,12 +6933,15 @@ window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     if (code === 'Escape') {
         if (!$('panel-settings').classList.contains('hidden') || !$('panel-team').classList.contains('hidden') || !$('panel-powers').classList.contains('hidden') || !$('panel-gym').classList.contains('hidden')) { closePanels(); return; }
+        if (!$('summary-modal').classList.contains('hidden') || !$('fulltime-modal').classList.contains('hidden')) return;
         togglePause();
         return;
     }
     if (game.paused) return;
+    if (!$('summary-modal').classList.contains('hidden') || !$('fulltime-modal').classList.contains('hidden')) return;
     if ((intro.active || cut.active || cine.active) && (code === 'Space' || code === 'Enter')) { skipCinematic(); return; }
     if ((game.scene === 'shot' || game.scene === 'setpiece' || game.scene === 'challenge') && (code === 'Digit1' || code === 'KeyT')) { usePower(0); return; }
+    if ((game.scene === 'shot' || game.scene === 'setpiece' || game.scene === 'challenge') && (code === 'Digit3' || code === 'KeyG')) { usePower(2); return; }
     if (game.scene !== 'play') return;
     if (code === 'KeyX') { userAction('dash'); return; }
     if (code === 'KeyT') { usePower(0); return; }
@@ -6796,7 +7125,9 @@ function boot() {
     wallGroup.visible = false; wallFoamLine.visible = false;
     showAuras(false, false);
     gkMesh.position.set(0, 0, GOAL_Z + 0.35);
-    $('menu-build').textContent = 'v0.2';
+    const ver = (BUILD_ID.match(/v\d+(\.\d+)*/) || ['v0.3'])[0];
+    $('menu-build').textContent = ver;
+    const sub = $('menu-sub'); if (sub) sub.textContent = ver + ' \u00b7 Matchday edition';
     game.scene = 'menu';
     handleResize();
     requestAnimationFrame(frame);
