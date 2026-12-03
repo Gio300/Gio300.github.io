@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.3 #20261203T012814 -->
+<!-- FreeKickStadium v0.4 #20261203T231052 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -341,6 +341,17 @@ body.lowq #vig-static{display:block}
 #loading .l{animation:ldPulse 1.6s ease-in-out infinite}
 @keyframes ldPulse{0%,100%{opacity:.45}50%{opacity:.9}}
 .toast .ti{box-shadow:0 6px 14px rgba(255,106,26,.35)}
+@media (max-height:820px) and (min-width:761px){
+  #menu .side{padding:26px 36px 18px}
+  .logo .t1,.logo .t2{font-size:36px}
+  .logo .sub{margin-top:6px}
+  .club-chip{margin-top:12px;padding:8px 10px}
+  .menu-record{margin-top:8px}
+  .menu-list{margin-top:14px;gap:6px}
+  .mi{height:46px}.mi.play{height:60px}.mi .lbl{font-size:16px}.mi.play .lbl{font-size:20px}.mi .desc{font-size:10.5px}
+  .menu-foot{padding-top:10px}
+}
+@media (max-height:640px) and (min-width:761px){ .mi .desc{display:none} .mi{height:40px} .mi.play{height:52px} .menu-record{display:none} }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .card,.toast,.ctl-card,#minimap,.sb-team,.sb-score,.sb-tag .pill{background:rgba(255,255,255,.93)}
   .pw{background:rgba(11,16,32,.8)} .sb-clock{background:#0b1020} #touch .tb{background:rgba(255,255,255,.9)} .mi{background:rgba(20,26,44,.7)}
@@ -468,7 +479,7 @@ body.lowq #vig-static{display:block}
     <div class="row"><div><div class="k">Shot follow cam</div></div><div class="seg" data-set="shotCam"><button data-v="dynamic">Broadcast</button><button data-v="firstperson">First person</button></div></div>
     <div class="row"><div><div class="k">Stadium</div></div><div class="seg" data-set="theme"><button data-v="sunset">Sunset</button><button data-v="night">Night</button><button data-v="day">Day</button></div></div>
     <div class="row"><div><div class="k">Difficulty</div></div><div class="seg" data-set="difficulty"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
-    <div class="row"><div><div class="k">Graphics</div><div class="v">Low turns off shadows and thins the crowd</div></div><div class="seg" data-set="quality"><button data-v="high">High</button><button data-v="low">Low</button></div></div>
+    <div class="row"><div><div class="k">Graphics</div><div class="v">Auto picks Low on phones. Low skips bloom, softens shadows and thins the crowd</div></div><div class="seg" data-set="quality"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Low</button></div></div>
   </div>
   <div class="sec"><span class="eyebrow">Controls</span>
     <div class="note" style="margin-top:0">Move <b>WASD / Arrows</b> &middot; Sprint <b>Shift</b> &middot; Pass <b>E</b> &middot; Shoot <b>Space</b> &middot; Shift move <b>C</b> &middot; Dash <b>X</b> &middot; Foot combat <b>F</b> &middot; Switch <b>Q</b> &middot; Tornado <b>1 / T</b> &middot; Ghost <b>3 / G</b> &middot; Pause <b>Esc</b><br>Shot lock and free kicks: drag or arrows to aim, drag the ball or WASD for strike point, hold Space to charge, release in the green zone.</div>
@@ -633,7 +644,7 @@ body.lowq #vig-static{display:block}
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.3 #20261203T012814";
+const BUILD_ID = "FreeKickStadium v0.4 #20261203T231052";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -1152,38 +1163,7 @@ function charMat(color, rough, rim) {
 
 // ---- procedural environment map (stadium bowl lighting) ----
 const GFX = { env: null, envOn: true };
-(function buildEnvironment() {
-    try {
-        const pm = new THREE.PMREMGenerator(renderer);
-        const es = new THREE.Scene();
-        const sky = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({
-            side: THREE.BackSide,
-            vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-            fragmentShader: `varying vec3 vP;
-                void main(){
-                    float h = normalize(vP).y;
-                    vec3 top = vec3(0.32, 0.42, 0.68);
-                    vec3 hor = vec3(1.0, 0.72, 0.48);
-                    vec3 gnd = vec3(0.14, 0.24, 0.14);
-                    vec3 c = h > 0.0 ? mix(hor, top, smoothstep(0.0, 0.6, h)) : mix(hor * 0.6, gnd, smoothstep(0.0, 0.25, -h));
-                    gl_FragColor = vec4(c, 1.0);
-                }`
-        }));
-        es.add(sky);
-        // floodlight panels + a warm sun disc so metals and skin catch highlights
-        const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 6, 5.5), side: THREE.DoubleSide });
-        [[-30, 22, -30], [30, 22, -30], [-30, 22, 30], [30, 22, 30]].forEach(([x, y, z]) => {
-            const p = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), lm);
-            p.position.set(x, y, z); p.lookAt(0, 0, 0); es.add(p);
-        });
-        const sun = new THREE.Mesh(new THREE.SphereGeometry(3, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 7.5, 5.5) }));
-        sun.position.set(26, 34, 16); es.add(sun);
-        const rt = pm.fromScene(es, 0.03);
-        GFX.env = rt.texture;
-        scene.environment = GFX.env;
-        pm.dispose();
-    } catch (e) { GFX.env = null; }
-})();
+// (v0.4) the environment map is built per theme in 65-look.js
 
 // ---- extra lights: cool back/rim light + soft warm fill ----
 const rimLight = new THREE.DirectionalLight(0xa9cbff, 0.75);
@@ -1296,17 +1276,21 @@ const compMat = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false
 });
 const _pv = new THREE.Vector2();
-// v0.3 safety: the post chain is verified at runtime. If a render target, the MSAA path or a shader fails
-// (exception, or a black composite while the plain render is not black), effects switch off for good and the
-// game falls back to the direct tone-mapped render, which never black-screens.
-const postGuard = { frames: 0, checks: 0, broken: false, probe: null, buf: new Uint8Array(4 * 4 * 4), noMSAA: false };
+// v0.4 image-health guard. A tiny 8x8 probe of the frame is read back a few times after start and after each
+// theme change. It catches BOTH failure modes seen in the wild:
+//   - environment lighting (PMREM) decoding to infinity/NaN -> scene goes black (some GPUs) or white (iPhone Safari)
+//   - the post chain (MSAA target / bloom / grade) coming back black or blown out
+// Each failure switches the offending stage off for good and the game keeps running on the plain tone-mapped render.
+const PROBE_N = 8;
+const postGuard = { frames: 0, checks: 0, broken: false, probe: null, buf: new Uint8Array(PROBE_N * PROBE_N * 4), noMSAA: false, envBad: false, sceneFrames: 0, sceneChecks: 0 };
 function ensurePost() {
     renderer.getDrawingBufferSize(_pv);
     const w = Math.max(2, _pv.x | 0), h = Math.max(2, _pv.y | 0);
     if (post.rt && post.w === w && post.h === h) return;
     [post.rt, post.a, post.b, post.c, post.d].forEach((t) => { if (t) t.dispose(); });
     post.w = w; post.h = h;
-    const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
+    // plain 8-bit targets everywhere (no float / half-float: iOS Safari cannot always render to those)
+    const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType };
     const maxS = (renderer.capabilities && renderer.capabilities.maxSamples) || 0;
     if (!postGuard.noMSAA && renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget && maxS >= 2) {
         post.rt = new THREE.WebGLMultisampleRenderTarget(w, h, opt);
@@ -1325,12 +1309,59 @@ function postPass(mat, target) {
     renderer.setRenderTarget(target);
     renderer.render(postScene, postCam);
 }
-function _probeMax() {
-    renderer.readRenderTargetPixels(postGuard.probe, 0, 0, 4, 4, postGuard.buf);
-    let mx = 0;
+function _probe() {
+    if (!postGuard.probe) postGuard.probe = new THREE.WebGLRenderTarget(PROBE_N, PROBE_N, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType });
+    return postGuard.probe;
+}
+// stats of whatever is in the probe: average luma, share of near-white and near-black pixels
+function _probeStats() {
     const b = postGuard.buf;
-    for (let i = 0; i < b.length; i += 4) mx = Math.max(mx, b[i], b[i + 1], b[i + 2]);
-    return mx;
+    b.fill(0);
+    renderer.readRenderTargetPixels(postGuard.probe, 0, 0, PROBE_N, PROBE_N, b);
+    let sum = 0, white = 0, black = 0, n = 0, mx = 0;
+    for (let i = 0; i < b.length; i += 4) {
+        const l = 0.299 * b[i] + 0.587 * b[i + 1] + 0.114 * b[i + 2];
+        sum += l; n++; mx = Math.max(mx, b[i], b[i + 1], b[i + 2]);
+        if (l > 243) white++;
+        if (l < 5) black++;
+    }
+    return { avg: sum / n, white: white / n, black: black / n, max: mx };
+}
+function _probeScene() {
+    renderer.setRenderTarget(_probe());
+    renderer.clear();
+    renderer.render(scene, camera);
+    const st = _probeStats();
+    renderer.setRenderTarget(null);
+    return st;
+}
+const _bad = (st) => st.white > 0.8 || st.black > 0.85 || !(st.avg >= 0);
+function disableEnv(reason) {
+    if (postGuard.envBad) return;
+    postGuard.envBad = true;
+    GFX.envOn = false;
+    scene.environment = null;
+    hemiLight.intensity *= 1.6; // stand-in for the missing sky light
+    console.warn('[FreeKickStadium] environment lighting disabled:', reason);
+}
+function checkScene() {
+    // 1) environment lighting: compare the frame with and without it
+    if (scene.environment && !postGuard.envBad) {
+        const withEnv = _probeScene();
+        const env = scene.environment;
+        scene.environment = null;
+        const noEnv = _probeScene();
+        scene.environment = env;
+        if (_bad(withEnv) && !_bad(noEnv)) disableEnv('probe ' + JSON.stringify(withEnv) + ' vs ' + JSON.stringify(noEnv));
+        else if (Math.abs(withEnv.avg - noEnv.avg) > 110) disableEnv('env swing ' + withEnv.avg.toFixed(0) + ' vs ' + noEnv.avg.toFixed(0));
+    }
+    // 2) the plain frame itself blown out: pull exposure down once
+    const plain = _probeScene();
+    if (plain.white > 0.95 && plain.avg > 246 && renderer.toneMappingExposure > 0.6) {
+        renderer.toneMappingExposure *= 0.6;
+        console.warn('[FreeKickStadium] frame blown out, exposure lowered to', renderer.toneMappingExposure.toFixed(2));
+    }
+    return plain;
 }
 function disablePost(reason) {
     if (postGuard.broken) return;
@@ -1340,28 +1371,32 @@ function disablePost(reason) {
     post.rt = null;
     renderer.setRenderTarget(null);
     console.warn('[FreeKickStadium] post effects disabled:', reason);
-    if (typeof toast === 'function') setTimeout(() => toast('Effects simplified', 'Your graphics card skipped the bloom pass, the game runs without it', 'i-gear'), 50);
+    if (typeof toast === 'function') setTimeout(() => toast('Effects simplified', 'Your device skipped the bloom pass, the game runs without it', 'i-gear'), 50);
 }
-function checkPost() {
-    // compare the finished composite against a plain render of the same view (both tiny, both tone mapped)
-    if (!postGuard.probe) postGuard.probe = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat });
-    postPass(compMat, postGuard.probe);
-    const comp = _probeMax();
-    renderer.setRenderTarget(postGuard.probe);
-    renderer.render(scene, camera);
-    const direct = _probeMax();
+function checkPost(direct) {
+    // compare the finished composite against the plain render of the same view (both tone mapped)
+    postPass(compMat, _probe());
+    const comp = _probeStats();
     renderer.setRenderTarget(null);
-    if (comp <= 3 && direct > 14) {
+    const black = comp.max <= 3 && direct.max > 14;
+    const white = (comp.white > 0.8 && direct.white < 0.5) || comp.avg > direct.avg + 70;
+    if (black || white) {
         if (!postGuard.noMSAA && post.rt && post.rt.isWebGLMultisampleRenderTarget) {
-            // first try without MSAA before giving up on effects entirely
             postGuard.noMSAA = true; post.w = 0; postGuard.checks = 0; postGuard.frames = 0;
-            console.warn('[FreeKickStadium] MSAA target came back black, retrying without it');
+            console.warn('[FreeKickStadium] MSAA composite looked wrong, retrying without MSAA');
             return;
         }
-        disablePost('black composite (' + comp + ' vs ' + direct + ')');
+        disablePost((black ? 'black' : 'blown-out') + ' composite ' + JSON.stringify(comp) + ' vs ' + JSON.stringify(direct));
     }
 }
+function resetImageGuard() { postGuard.sceneFrames = 0; postGuard.sceneChecks = 0; postGuard.frames = 0; postGuard.checks = 0; }
 function renderFrame(t) {
+    postGuard.sceneFrames++;
+    let plain = null;
+    if ((postGuard.sceneFrames === 12 && postGuard.sceneChecks === 0) || (postGuard.sceneFrames === 150 && postGuard.sceneChecks === 1)) {
+        postGuard.sceneChecks++;
+        try { plain = checkScene(); } catch (e) { disableEnv('probe exception ' + (e && e.message)); }
+    }
     if (!post.enabled || postGuard.broken) {
         renderer.setRenderTarget(null);
         renderer.render(scene, camera);
@@ -1391,9 +1426,9 @@ function renderFrame(t) {
         compMat.uniforms.uTime.value = (t || 0) % 100;
         postPass(compMat, null);
         postGuard.frames++;
-        if ((postGuard.frames === 20 && postGuard.checks === 0) || (postGuard.frames === 240 && postGuard.checks === 1)) {
+        if ((postGuard.frames === 20 && postGuard.checks === 0) || (postGuard.frames === 200 && postGuard.checks === 1)) {
             postGuard.checks++;
-            checkPost();
+            checkPost(plain || _probeScene());
         }
     } catch (e) {
         disablePost(e && e.message ? e.message : 'exception');
@@ -2265,7 +2300,7 @@ float gN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   float gStripe = mod(floor((vWPos.z + 38.0) / 4.0), 2.0) * 2.0 - 1.0;
   diffuseColor.rgb *= 1.0 + gStripe * gV.z * 0.085;
   float gGraze = pow(1.0 - clamp(gV.y, 0.0, 1.0), 3.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, 1.12, 1.0) + vec3(0.006, 0.012, 0.004), gGraze * 0.45);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, 1.12, 1.0) + vec3(0.006, 0.012, 0.004), gGraze * 0.2);
 }`);
 };
 const pitchMesh = new THREE.Mesh(new THREE.PlaneGeometry(PITCH_W, PITCH_L), pitchMat);
@@ -2273,16 +2308,18 @@ pitchMesh.rotation.x = -Math.PI / 2;
 pitchMesh.receiveShadow = true;
 scene.add(pitchMesh);
 // running track / surround around the pitch
-const surround = new THREE.Mesh(new THREE.PlaneGeometry(PITCH_W + 26, PITCH_L + 26), new THREE.MeshStandardMaterial({ color: 0x24563a, roughness: 0.95 }));
-surround.rotation.x = -Math.PI / 2; surround.position.y = -0.012; surround.receiveShadow = true;
+const surround = new THREE.Mesh(new THREE.PlaneGeometry(PITCH_W + 26, PITCH_L + 26), new THREE.MeshStandardMaterial({ color: 0x24563a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }));
+// v0.4: under-layers sit well below the pitch and are pushed back in depth so they never z-fight through the turf
+// (that z-fighting was the milky grey-blue banding over the pitch in v0.3, worst on mobile depth buffers)
+surround.rotation.x = -Math.PI / 2; surround.position.y = -0.06; surround.receiveShadow = true;
 scene.add(surround);
 
 const groundMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(520, 520),
-    new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ color: 0x2c313c, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 })
 );
 groundMesh.rotation.x = -Math.PI / 2;
-groundMesh.position.y = -0.03;
+groundMesh.position.y = -0.14;
 groundMesh.receiveShadow = true;
 scene.add(groundMesh);
 
@@ -2546,9 +2583,10 @@ const homeGoal = new THREE.Group();
 // ---- Instanced crowd with emotions (v0.2: every seat filled, rounded bodies, zero per-frame allocations) ----
 const crowd = { home: 'idle', away: 'idle', homeT: 0, awayT: 0, list: [], count: 0, frame: 0 };
 const CROWD_MAX = 7200;
-const crowdBodyGeo = new THREE.CylinderGeometry(0.2, 0.25, 0.62, 10); crowdBodyGeo.translate(0, 0.31, 0);
-const crowdHeadGeo = new THREE.SphereGeometry(0.145, 10, 8);
-const crowdArmGeo = new THREE.CylinderGeometry(0.055, 0.05, 0.5, 6);
+// v0.4: lighter fan meshes (about 110 triangles per fan instead of about 250); they sit 15-60 m from the camera
+const crowdBodyGeo = new THREE.CylinderGeometry(0.2, 0.25, 0.62, 8, 1, false); crowdBodyGeo.translate(0, 0.31, 0);
+const crowdHeadGeo = new THREE.SphereGeometry(0.145, 8, 5);
+const crowdArmGeo = new THREE.CylinderGeometry(0.055, 0.05, 0.5, 4, 1, true);
 const crowdBody = new THREE.InstancedMesh(crowdBodyGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), CROWD_MAX);
 const crowdHead = new THREE.InstancedMesh(crowdHeadGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), CROWD_MAX);
 const crowdArmL = new THREE.InstancedMesh(crowdArmGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), CROWD_MAX);
@@ -2584,8 +2622,27 @@ function crowdBlocked(s, along, r) {
         }
     });
     crowd.count = i;
-    [crowdBody, crowdHead, crowdArmL, crowdArmR].forEach((m) => { m.count = i; });
+    crowd.total = i;
+    // reorder fans (and their colours) pseudo-randomly so a lower density thins every stand evenly
+    const order = crowd.list.map((f, k) => k);
+    let seed = 1234567;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let k = order.length - 1; k > 0; k--) { const j = (rnd() * (k + 1)) | 0; const t = order[k]; order[k] = order[j]; order[j] = t; }
+    const list = order.map((k) => crowd.list[k]);
+    [crowdBody, crowdHead, crowdArmL, crowdArmR].forEach((m) => {
+        const src = m.instanceColor.array.slice();
+        order.forEach((k, n) => { m.instanceColor.array[n * 3] = src[k * 3]; m.instanceColor.array[n * 3 + 1] = src[k * 3 + 1]; m.instanceColor.array[n * 3 + 2] = src[k * 3 + 2]; });
+        m.instanceColor.needsUpdate = true;
+        m.count = i;
+    });
+    crowd.list = list;
 })();
+// share of seats filled with animated fans (Low graphics / phones use fewer)
+function setCrowdDensity(frac) {
+    const n = Math.max(200, Math.round(crowd.total * Math.min(1, Math.max(0.1, frac))));
+    crowd.count = n;
+    [crowdBody, crowdHead, crowdArmL, crowdArmR].forEach((m) => { m.count = n; });
+}
 function applyCrowdColors(homeHex, awayHex) {
     const h = new THREE.Color(homeHex), a = new THREE.Color(awayHex), c = new THREE.Color(), wht = new THREE.Color(0xffffff);
     crowd.list.forEach((f, i) => {
@@ -2874,7 +2931,7 @@ shell.position.y = 0;
 scene.add(shell);
 const roofRing = roof;
 // plaza around the outside
-const plaza = new THREE.Mesh(bandGeo(LOOP_SHELL, -0.015, LOOP_PLAZA, -0.015, 1), new THREE.MeshStandardMaterial({ color: 0x8b93a5, roughness: 0.9, side: THREE.DoubleSide }));
+const plaza = new THREE.Mesh(bandGeo(LOOP_SHELL, -0.04, LOOP_PLAZA, -0.04, 1), new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }));
 plaza.receiveShadow = true;
 scene.add(plaza);
 // entrance gate (faces the gym side)
@@ -2899,7 +2956,7 @@ gymGroup.position.copy(GYM_POS);
 scene.add(gymGroup);
 const gymBench = new THREE.Group();
 (function buildGym() {
-    const conc = new THREE.MeshStandardMaterial({ color: 0xb8bfcc, roughness: 0.95 });
+    const conc = new THREE.MeshStandardMaterial({ color: 0x5d636e, roughness: 0.95 });
     const rubber = new THREE.MeshStandardMaterial({ color: 0x1f2433, roughness: 1 });
     const steel = new THREE.MeshStandardMaterial({ color: 0x8a93a6, roughness: 0.3, metalness: 0.7 });
     const black = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
@@ -4325,7 +4382,7 @@ function updateFx(simDt, realDt, t, ballPos, ballVel) {
         flashSphere.userData.t += realDt;
         const p = Math.min(1, flashSphere.userData.t / flashSphere.userData.dur);
         flashSphere.scale.setScalar(0.2 + p * flashSphere.userData.max);
-        flashSphere.material.opacity = (1 - p) * 0.9;
+        flashSphere.material.opacity = (1 - p) * (1 - p) * 0.6; // v0.4: softer, faster-falling strike flash
         if (p >= 1) flashSphere.visible = false;
     }
     shards.forEach((s) => {
@@ -5992,12 +6049,23 @@ function updateCine(realDt) {
     if (cine.t < 0.02 || cutNow) { cine.pos.copy(target); cine.look.copy(look); if (cutNow) screenFlash(0.07); }
     const k = 1 - Math.exp(-(stage >= 2 ? 6 : 14) * realDt);
     cine.pos.lerp(target, k);
+    // v0.4: never let the close-up camera pass through the wall or the keeper; rise over their heads instead
+    if (stage <= 1) {
+        const avoid = wallPlayers.concat([gkMesh]);
+        for (let i = 0; i < avoid.length; i++) {
+            const o = avoid[i]; if (!o || !o.visible || (o.parent && !o.parent.visible)) continue;
+            o.getWorldPosition(_cvC);
+            const d = Math.hypot(cine.pos.x - _cvC.x, cine.pos.z - _cvC.z);
+            const lift = Math.min(1, Math.max(0, (1.25 - d) / 0.55));
+            if (lift > 0 && cine.pos.y < 2.35) cine.pos.y += (2.35 - cine.pos.y) * lift;
+        }
+    }
     cine.look.lerp(look, 1 - Math.exp(-18 * realDt));
     camera.position.copy(cine.pos);
     if (fx.shake > 0) { camera.position.x += (Math.random() - 0.5) * fx.shake * 0.12; camera.position.y += (Math.random() - 0.5) * fx.shake * 0.12; }
     camera.lookAt(cine.look);
 }
-const _cvA = new THREE.Vector3(), _cvB = new THREE.Vector3();
+const _cvA = new THREE.Vector3(), _cvB = new THREE.Vector3(), _cvC = new THREE.Vector3();
 
 function onShotResolved(outcomeType, isGoal, subtitle, speedKmh) {
     auraOutcome(outcomeType, isGoal);
@@ -6245,9 +6313,16 @@ function updateJumbotron(realDt) {
 function renderJumbotron() {
     jumboScreen.visible = false;
     const vis = ctrlRing.visible; ctrlRing.visible = false; ctrlArrow.visible = false;
+    // Low graphics: the jumbotron skips the animated crowd (it is a small screen far away)
+    const lite = !SETTINGS_Q.high;
+    if (lite) { crowdBody.visible = crowdHead.visible = crowdArmL.visible = crowdArmR.visible = false; }
+    const sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+    const nu = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false;
     renderer.setRenderTarget(jumboRT);
     renderer.render(scene, jumboCam);
     renderer.setRenderTarget(null);
+    renderer.shadowMap.autoUpdate = sm; renderer.shadowMap.needsUpdate = nu;
+    if (lite) { crowdBody.visible = crowdHead.visible = crowdArmL.visible = crowdArmR.visible = true; }
     jumboScreen.visible = true;
     ctrlRing.visible = vis; ctrlArrow.visible = vis;
 }
@@ -6262,7 +6337,7 @@ const DEFAULT_SAVE = () => ({
     team: 'kestrels', opp: 'forge',
     kit: { primary: TEAMS[0].primary, secondary: TEAMS[0].secondary, number: TEAMS[0].number, num: 10 },
     hair: 0, hairColor: HAIR_COLORS[0],
-    settings: { sound: true, autoSwitch: true, cine: true, shotCam: 'dynamic', theme: 'sunset', difficulty: 'normal', quality: 'high' },
+    settings: { sound: true, autoSwitch: true, cine: true, shotCam: 'dynamic', theme: 'sunset', difficulty: 'normal', quality: 'auto' },
     nutrients: { protein: 60, carbs: 60, hydration: 70, vitamins: 55 },
     energy: 80, fitness: 10,
     best: { challenge: 0, wins: 0, played: 0 }
@@ -6279,7 +6354,11 @@ function loadSave() {
             save.settings = Object.assign(DEFAULT_SAVE().settings, d.settings || {});
             save.nutrients = Object.assign(DEFAULT_SAVE().nutrients, d.nutrients || {});
             save.best = Object.assign(DEFAULT_SAVE().best, d.best || {});
+            // v0.4: graphics gained an Auto mode (Low on phones). Older saves only knew High/Low, and High was the
+            // default, so move an untouched High to Auto once.
+            if (!d.ver) { if (save.settings.quality === 'high') save.settings.quality = 'auto'; }
         }
+        save.ver = 4;
     } catch (e) { save = DEFAULT_SAVE(); }
 }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* storage blocked */ } }
@@ -6423,21 +6502,21 @@ const LOOK_THEMES = {
         sunPos: [50, 24, -18], sunColor: 0xffd7ad, sunI: 1.9,
         hemiSky: 0xffd9b8, hemiGround: 0x23402a, hemiI: 0.52,
         rimColor: 0x9cc2ff, rimI: 0.9, fillColor: 0xffc796, fillI: 0.26,
-        fog: 0x2a2238, fogD: 0.0047, exposure: 1.0,
+        fog: 0x2a2238, fogD: 0.0047, exposure: 0.86,
         env: { top: [0.30, 0.34, 0.62], hor: [1.0, 0.66, 0.42], gnd: [0.12, 0.2, 0.12], lamp: 5.0, sun: [9, 6.6, 4.4] },
         bloom: 0.8, thresh: 0.78, sat: 1.12, contrast: 1.06, warm: 0.028, vig: 0.42, aberr: 0.005,
-        cones: 0.045, glows: 0.6, shell: 0.8, face: 0xfff1e8, faceK: 0.95, rimUni: 0xffd2b0, rimStr: 0.5
+        cones: 0.03, glows: 0.6, shell: 0.8, face: 0xfff1e8, faceK: 0.95, rimUni: 0xffd2b0, rimStr: 0.5
     },
     night: {
         sky: [0x02040b, 0x0a1430, 0x1b3470], skySun: [-0.45, 0.42, -0.79], sunTint: 0xcfe0ff, disc: 0.55, discSize: 0.008,
         clouds: 0.22, cloudColor: 0x1c2848, stars: 1.0,
-        sunPos: [18, 58, 14], sunColor: 0xeaf2ff, sunI: 1.55,
-        hemiSky: 0xb9cfff, hemiGround: 0x132a1b, hemiI: 0.46,
+        sunPos: [18, 58, 14], sunColor: 0xeaf2ff, sunI: 1.15,
+        hemiSky: 0xb9cfff, hemiGround: 0x132a1b, hemiI: 0.34,
         rimColor: 0xb6d2ff, rimI: 1.15, fillColor: 0x9db6ff, fillI: 0.3,
-        fog: 0x070c1c, fogD: 0.0058, exposure: 1.06,
+        fog: 0x070c1c, fogD: 0.0058, exposure: 0.84,
         env: { top: [0.05, 0.07, 0.16], hor: [0.2, 0.26, 0.45], gnd: [0.06, 0.1, 0.07], lamp: 8.0, sun: [2.4, 2.6, 3.0] },
         bloom: 1.0, thresh: 0.72, sat: 1.05, contrast: 1.08, warm: -0.01, vig: 0.48, aberr: 0.006,
-        cones: 0.095, glows: 0.95, shell: 1.4, face: 0xe2eaff, faceK: 0.9, rimUni: 0xcfe4ff, rimStr: 0.65
+        cones: 0.06, glows: 0.95, shell: 1.4, face: 0xe2eaff, faceK: 0.9, rimUni: 0xcfe4ff, rimStr: 0.65
     },
     day: {
         sky: [0x1d68c9, 0x5aaef0, 0xdcefff], skySun: null, sunTint: 0xfff4dc, disc: 1.0, discSize: 0.01,
@@ -6445,7 +6524,7 @@ const LOOK_THEMES = {
         sunPos: [30, 56, 22], sunColor: 0xfff5e6, sunI: 2.2,
         hemiSky: 0xdcefff, hemiGround: 0x3a5a2c, hemiI: 0.62,
         rimColor: 0xffffff, rimI: 0.45, fillColor: 0xfff0e0, fillI: 0.3,
-        fog: 0xcfe5f6, fogD: 0.0034, exposure: 0.96,
+        fog: 0xcfe5f6, fogD: 0.0034, exposure: 0.82,
         env: { top: [0.36, 0.56, 0.95], hor: [0.9, 0.95, 1.0], gnd: [0.18, 0.28, 0.16], lamp: 2.0, sun: [12, 11, 9.5] },
         bloom: 0.45, thresh: 0.88, sat: 1.08, contrast: 1.04, warm: 0.0, vig: 0.32, aberr: 0.004,
         cones: 0.0, glows: 0.22, shell: 0.35, face: 0xffffff, faceK: 1.0, rimUni: 0xffffff, rimStr: 0.35
@@ -6510,18 +6589,21 @@ function buildThemeEnv(name, th) {
         const e = th.env;
         const pm = new THREE.PMREMGenerator(renderer);
         const es = new THREE.Scene();
-        const v3 = (a) => 'vec3(' + a.map((x) => x.toFixed(3)).join(',') + ')';
-        es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({
-            side: THREE.BackSide,
-            vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-            fragmentShader: `varying vec3 vP;
-                void main(){
-                    float h = normalize(vP).y;
-                    vec3 top = ${v3(e.top)}; vec3 hor = ${v3(e.hor)}; vec3 gnd = ${v3(e.gnd)};
-                    vec3 c = h > 0.0 ? mix(hor, top, smoothstep(0.0, 0.6, h)) : mix(hor * 0.6, gnd, smoothstep(0.0, 0.25, -h));
-                    gl_FragColor = vec4(c, 1.0);
-                }`
-        })));
+        // v0.4: the gradient sphere uses vertex colours on a MeshBasicMaterial so three.js encodes it correctly
+        // for the RGBE PMREM target. (v0.2/v0.3 used a raw ShaderMaterial whose alpha=1 decoded as 2^127:
+        // black on some GPUs, a total white-out on iPhone Safari.)
+        const sg = new THREE.SphereGeometry(50, 32, 16);
+        const pos = sg.attributes.position, cols = new Float32Array(pos.count * 3);
+        const top = new THREE.Color().fromArray(e.top), hor = new THREE.Color().fromArray(e.hor), gnd = new THREE.Color().fromArray(e.gnd);
+        const tmp = new THREE.Color(), hor6 = hor.clone().multiplyScalar(0.6);
+        const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+        for (let i = 0; i < pos.count; i++) {
+            const h = pos.getY(i) / 50;
+            if (h > 0) tmp.copy(hor).lerp(top, ss(0, 0.6, h)); else tmp.copy(hor6).lerp(gnd, ss(0, 0.25, -h));
+            cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b;
+        }
+        sg.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+        es.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
         const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(e.lamp, e.lamp, e.lamp * 0.92), side: THREE.DoubleSide });
         [[-30, 22, -30], [30, 22, -30], [-30, 22, 30], [30, 22, 30]].forEach(([x, y, z]) => {
             const p = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), lm);
@@ -6553,7 +6635,7 @@ function applyLook(name) {
     sunLight.color.setHex(th.sunColor); sunLight.intensity = th.sunI;
     hemiLight.color.setHex(th.hemiSky); hemiLight.groundColor.setHex(th.hemiGround);
     const env = buildThemeEnv(LOOK_CUR, th);
-    if (env) { GFX.env = env; scene.environment = env; }
+    if (env && GFX.envOn) { GFX.env = env; scene.environment = env; } else scene.environment = null;
     hemiLight.intensity = th.hemiI * (scene.environment ? 1 : 1.6);
     rimLight.color.setHex(th.rimColor); rimLight.intensity = th.rimI;
     fillLight.color.setHex(th.fillColor); fillLight.intensity = th.fillI;
@@ -6569,6 +6651,7 @@ function applyLook(name) {
     FACE_MATS.forEach((m) => { m.color.copy(FACE_TINT).multiplyScalar(m.userData.faceBase || 1); });
     if (sunLight.shadow && sunLight.shadow.camera) sunLight.shadow.camera.updateProjectionMatrix();
     renderer.shadowMap.needsUpdate = true;
+    if (typeof resetImageGuard === 'function') resetImageGuard();
 }
 function updateLook(dt) { skyMat.uniforms.uTime.value += dt; }
 
@@ -6782,13 +6865,21 @@ document.querySelectorAll('#panel-settings .seg[data-set]').forEach((seg) => {
         audio.playClick();
     }));
 });
+function isPhoneLike() {
+    const ua = navigator.userAgent || '';
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const small = Math.min(window.screen.width || 9999, window.screen.height || 9999) < 820;
+    return ios || /Android|Mobile/.test(ua) || (input.touch && small);
+}
 function applySettings() {
     const s = save.settings;
     audio.setEnabled(!!s.sound);
     if (!s.sound) audio.setAmbience(0); else if (audio.amb) audio.setAmbience(0.05);
     applyStadiumTheme(s.theme);
     state.cameraStyle = s.shotCam === 'firstperson' ? 'firstperson' : 'dynamic';
-    SETTINGS_Q.high = s.quality !== 'low';
+    SETTINGS_Q.mobile = isPhoneLike();
+    SETTINGS_Q.high = s.quality === 'high' || (s.quality !== 'low' && !SETTINGS_Q.mobile);
+    setCrowdDensity(SETTINGS_Q.high ? 1 : (SETTINGS_Q.mobile ? 0.4 : 0.6));
     renderer.setPixelRatio(SETTINGS_Q.high ? Math.min(window.devicePixelRatio, 2) : 1);
     sunLight.castShadow = true;
     setShadowQuality(SETTINGS_Q.high);
@@ -7052,6 +7143,7 @@ function updateFulltime(dt, t) {
 
 // ---------- main loop ----------
 let lastTime = performance.now();
+let shadowTick = 0;
 const _zero = new THREE.Vector3();
 function frame(now) {
     requestAnimationFrame(frame);
@@ -7108,7 +7200,8 @@ function frame(now) {
         updateStadiumAtmosphere(realDt, t);
         updateFx(simDt, realDt, t, bPos, bVel);
     }
-    renderer.shadowMap.needsUpdate = true;
+    shadowTick++;
+    renderer.shadowMap.needsUpdate = SETTINGS_Q.high || (shadowTick & 1) === 0; // Low: shadows refresh every other frame
     renderFrame(t);
     if (updateJumbotron(realDt)) renderJumbotron();
 }
