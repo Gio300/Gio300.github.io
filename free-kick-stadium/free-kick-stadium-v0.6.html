@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261204T103923 -->
+<!-- FreeKickStadium v0.6 #20261204T111215 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -244,13 +244,21 @@ input{font-family:inherit}
 #vignette{position:fixed;inset:0;z-index:19;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(10,4,0,.55) 100%)}
 .bars{position:fixed;left:0;right:0;height:0;background:#000;z-index:34;transition:height .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .bars.top{top:0}.bars.bot{bottom:0}
-body.cine .bars{height:9vh}
+body.cine .bars{height:0}
 #cine-caption{position:fixed;left:50%;bottom:12vh;transform:translateX(-50%);z-index:36;color:#fff;text-align:center;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.6)}
 #cine-caption .c1{font-size:11px;letter-spacing:.3em;font-weight:800;text-transform:uppercase;opacity:.8}
 #cine-caption .c2{font-size:34px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.01em}
 #btn-skip{position:fixed;right:18px;bottom:calc(9vh + 14px);z-index:37;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:11px;background:rgba(255,255,255,.92);font-weight:900;font-size:11px;letter-spacing:.12em;text-transform:uppercase;box-shadow:var(--shadow)}
 #countdown{position:fixed;inset:0;display:grid;place-items:center;z-index:31;pointer-events:none;font-size:120px;color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.5)}
-#loading{position:fixed;inset:0;z-index:90;background:#0b1020;display:grid;place-items:center;color:#fff;transition:opacity .6s}
+#loading{position:fixed;inset:0;z-index:90;background:#eef1f6;display:grid;place-items:center;color:#0b1020;transition:opacity .45s ease;padding:24px}
+#loading.out{opacity:0;pointer-events:none}
+#loading .boot-inner{width:min(520px,100%);text-align:center}
+#loading h1.display{font-size:clamp(28px,6vw,42px);margin:0 0 8px;letter-spacing:-.03em}
+#loading .boot-lead{margin:0 0 8px;font:600 13px/1.4 "Segoe UI",system-ui,Roboto,Arial,sans-serif;color:var(--mute)}
+#loading .boot-grid{margin-top:18px}
+#loading .dev-card[disabled]{opacity:.55;pointer-events:none;transform:none;box-shadow:0 8px 22px rgba(11,16,32,.08)}
+#loading .boot-prog{margin-top:16px;font:800 11px/1.3 "Segoe UI",system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);min-height:16px}
+body.boot-ready #loading .boot-prog{opacity:.35}
 #loading .l{font-size:11px;letter-spacing:.3em;font-weight:800;text-transform:uppercase;opacity:.7;margin-top:14px;text-align:center}
 #nojs{position:fixed;inset:0;display:grid;place-items:center;color:#fff;z-index:99}
 
@@ -724,6 +732,54 @@ body.tut-on #tut{display:block;left:12px;top:calc(env(safe-area-inset-top) + 14p
 body.fk-on.tut-on #tut{left:8px;right:8px;top:8px;bottom:auto}
 body.tut-on #hype,body.tut-on #hud .scorebug,body.tut-on #minimap,body.tut-on .sb-tag{display:none}
 body.tut-on #stam-hud{top:auto;bottom:calc(env(safe-area-inset-bottom) + 12px)}
+
+/* ---- v0.6 replay/result: full-screen pitch, compact result card, no HUD clutter ---- */
+body.fk-on.cine .bars,body.fk-challenge.cine .bars,body.shot-replay.cine .bars{height:0 !important}
+body.shot-replay #shot-types,
+body.shot-replay #shot-calc,
+body.shot-replay #shot-hud .shot-bottom,
+body.shot-replay #shot-hud .shot-top,
+body.shot-replay #challenge-bar,
+body.shot-replay #slowmo-meter{display:none !important;opacity:0 !important;pointer-events:none !important}
+body.shot-replay #btn-skip,body.fk-challenge.cine #btn-skip,body.fk-on.cine #btn-skip{
+  right:8px;top:8px;bottom:auto;left:auto;height:30px;padding:0 10px;font-size:10px;letter-spacing:.1em;z-index:40;border-radius:10px
+}
+body.shot-replay #callout-container,body.fk-challenge #callout-container{
+  align-items:flex-start;justify-content:center;padding-top:10%;padding-bottom:0
+}
+body.shot-replay #callout-box,body.fk-challenge #callout-box{
+  padding:10px 18px 9px;border-radius:16px;border-bottom-width:3px;max-width:min(92%,340px)
+}
+body.shot-replay #callout-title,body.fk-challenge #callout-title{font-size:28px;margin:2px 0;line-height:1.05}
+body.shot-replay #callout-sub,body.fk-challenge #callout-sub{font-size:10px;letter-spacing:.16em}
+body.shot-replay #callout-speed,body.fk-challenge #callout-speed{font-size:10px}
+@media (orientation:landscape) and (max-height:500px){
+  body.shot-replay #callout-container,body.fk-challenge #callout-container{padding-top:6%}
+  body.shot-replay #callout-title,body.fk-challenge #callout-title{font-size:22px}
+  body.shot-replay #btn-skip,body.fk-challenge.cine #btn-skip{top:6px;right:6px;height:28px}
+}
+
+/* pad buttons hidden until taught, or when a zone does not use them */
+#fk-pad .pad-hidden,#fk-pws.pad-hidden{visibility:hidden !important;pointer-events:none !important;opacity:0 !important}
+/* free kick overlays stay readable but let the pitch show through */
+body.fk-challenge #challenge-bar .card,
+body.fk-challenge #shot-calc,
+body.fk-challenge #shot-type-blurb,
+body.fk-challenge #shot-hud .power-card,
+body.fk-challenge #shot-hud .spin-card,
+body.fk-challenge #shot-types button{
+  background:rgba(255,255,255,.42);
+  -webkit-backdrop-filter:blur(10px) saturate(1.2);
+  backdrop-filter:blur(10px) saturate(1.2);
+  box-shadow:0 8px 20px rgba(11,16,32,.12);
+}
+body.fk-challenge #shot-types button.on{background:rgba(11,16,32,.78);color:#fff}
+body.fk-on #touch{display:none !important}
+
+/* fade/wipe the handheld frame in on match start, out on menu exit */
+body.fk-on #fk-device{opacity:0;transition:opacity .48s ease}
+body.fk-on.fk-fade-in #fk-device{opacity:1}
+body.fk-on.fk-fade-out #fk-device,body.fk-fade-out #fk-device{opacity:0}
 </style>
 </head>
 <body>
@@ -785,7 +841,18 @@ body.tut-on #stam-hud{top:auto;bottom:calc(env(safe-area-inset-bottom) + 12px)}
 </svg>
 
 <!-- Loading -->
-<div id="loading"><div style="text-align:center"><div class="logo" style="align-items:center"><div class="badge" style="width:64px;height:64px;border-radius:18px"><svg class="ico" style="width:38px;height:38px"><use href="#i-target"/></svg></div></div><div class="l">Building the stadium</div></div></div>
+<div id="loading" class="boot-gate">
+  <div class="boot-inner">
+    <div class="badge" style="width:56px;height:56px;border-radius:16px;margin:0 auto 16px;display:grid;place-items:center;background:linear-gradient(135deg,#ffb547,#ff6a1a);color:#fff"><svg class="ico" style="width:30px;height:30px"><use href="#i-target"/></svg></div>
+    <h1 class="display">Computer or Mobile</h1>
+    <p class="boot-lead">Pick how you are playing. You can change this later in Settings.</p>
+    <div class="dev-grid boot-grid">
+      <button class="dev-card" data-dev="computer" disabled><svg class="ico"><use href="#i-monitor"/></svg><b>Computer</b><small>Keyboard and mouse. Steady 30 fps cap. Best for Chromebooks.</small></button>
+      <button class="dev-card" data-dev="mobile" disabled><svg class="ico"><use href="#i-phone"/></svg><b>Mobile</b><small>Touch controls and the handheld frame.</small></button>
+    </div>
+    <div class="boot-prog" id="boot-prog">Getting ready</div>
+  </div>
+</div>
 
 <!-- FRONT PAGE -->
 <div id="menu" class="hidden">
@@ -1096,7 +1163,7 @@ body.tut-on #stam-hud{top:auto;bottom:calc(env(safe-area-inset-bottom) + 12px)}
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261204T103923";
+const BUILD_ID = "FreeKickStadium v0.6 #20261204T111215";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -6140,6 +6207,9 @@ function switchPlayer() {
 
 // ---------- match flow ----------
 function startMatch() {
+    const menu = document.getElementById('menu');
+    if (menu) menu.classList.add('hidden');
+    if (typeof closePanelsQuiet === 'function') closePanelsQuiet();
     resetPowersState();
     game.mode = 'match';
     game.score = [0, 0];
@@ -10007,16 +10077,35 @@ function rebuildHeroRigs(id) {
 }
 
 // ---------- device choice ----------
+function dismissBootGate() {
+    const l = document.getElementById('loading');
+    if (l) {
+        l.classList.add('out');
+        setTimeout(() => { if (l.parentNode) l.remove(); }, 450);
+    }
+    const m = document.getElementById('device-modal');
+    if (m) m.classList.add('hidden');
+    const menu = document.getElementById('menu');
+    if (menu) menu.classList.remove('hidden');
+}
+function chooseDevice(dev) {
+    if (!dev) return;
+    save.settings.device = dev;
+    persist();
+    applySettings();
+    if (typeof renderSettings === 'function') renderSettings();
+    dismissBootGate();
+    if (audio && audio.playClick) audio.playClick();
+}
 function showDeviceChoice(force) {
-    if (save.settings.device && !force) return false;
-    document.getElementById('device-modal').classList.remove('hidden');
+    // Front page already is the picker. Settings can still force the modal.
+    if (!force) return false;
+    const m = document.getElementById('device-modal');
+    if (m) m.classList.remove('hidden');
     return true;
 }
-document.querySelectorAll('#device-modal .dev-card').forEach((b) => b.addEventListener('click', () => {
-    save.settings.device = b.dataset.dev;
-    persist(); applySettings(); renderSettings();
-    document.getElementById('device-modal').classList.add('hidden');
-    audio.playClick();
+document.querySelectorAll('#loading .dev-card, #device-modal .dev-card').forEach((b) => b.addEventListener('click', () => {
+    chooseDevice(b.dataset.dev);
 }));
 
 // ---------- character select: a 3D arcade wheel of the real hero models (v0.6) ----------
@@ -10697,7 +10786,8 @@ function goToMenu() {
     game.players.forEach((p) => { if (p.rig.root !== gkMesh) p.rig.root.visible = false; });
     gkMesh.position.set(0, 0, GOAL_Z + 0.35); gkMesh.rotation.set(0, 0, 0); gkMesh.userData.rig.setState('gkReady');
     hideAllHud();
-    ['summary-modal', 'fulltime-modal', 'pause-modal'].forEach((m) => $(m).classList.add('hidden'));
+    ['summary-modal', 'fulltime-modal', 'pause-modal', 'cafe-modal', 'juggle-hud', 'select-modal'].forEach((m) => { const el = $(m); if (el) el.classList.add('hidden'); });
+    document.body.classList.remove('shot-replay', 'fk-challenge', 'training', 'tut-on');
     $('callout-container').classList.add('hidden');
     $('countdown').classList.add('hidden');
     $('vignette').style.opacity = '0';
@@ -10712,6 +10802,9 @@ function goToMenu() {
     applyKitsToWorld();
 }
 function startChallenge() {
+    const menu = document.getElementById('menu');
+    if (menu) menu.classList.add('hidden');
+    if (typeof closePanelsQuiet === 'function') closePanelsQuiet();
     game.mode = 'challenge';
     game.timers = []; game.ended = false;
     applyKitsToWorld();
@@ -11015,12 +11108,12 @@ function boot() {
     game.scene = 'menu';
     handleResize();
     requestAnimationFrame(frame);
-    setTimeout(() => {
-        $('menu').classList.remove('hidden');
-        const l = $('loading'); l.style.opacity = '0';
-        setTimeout(() => l.remove(), 650);
-        showDeviceChoice(false);
-    }, 350);
+    // Device-picker is already the first screen. Arm its buttons; do not show
+    // a second loading cover or the menu until the player picks a device.
+    const prog = document.getElementById('boot-prog');
+    if (prog) prog.textContent = 'Ready';
+    document.querySelectorAll('#loading .dev-card').forEach((b) => { b.disabled = false; });
+    document.body.classList.add('boot-ready');
     console.log('%c' + BUILD_ID, 'color:#ff7a1a;font-weight:900');
 }
 if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
@@ -11085,41 +11178,96 @@ function buildFrame() {
         fkKey('ArrowLeft', shot && x < -0.4); fkKey('ArrowRight', shot && x > 0.4);
         fkKey('ArrowUp', shot && y < -0.4); fkKey('ArrowDown', shot && y > 0.4);
     };
+    const clearDpad = () => {
+        fkf.dpadId = null;
+        input.stick.set(0, 0);
+        hub.style.transform = '';
+        pad.dataset.dir = '';
+        setArrows(0, 0);
+    };
     const move = (e) => {
         const r = pad.getBoundingClientRect();
-        let x = (e.clientX - (r.left + r.width / 2)) / (r.width / 2), y = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-        let L = Math.hypot(x, y);
-        if (L < 0.18) { x = 0; y = 0; L = 0; }
-        if (L > 0) { const m = L > 0.5 ? 1 : L / 0.5 * 0.7; x = x / L * m; y = y / L * m; } // past half way = full speed (auto-sprint)
+        let x = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+        let y = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+        const dead = 0.28;
+        // digital 4-way: each arm moves straight on that axis, dead zone in the middle
+        if (Math.abs(x) < dead && Math.abs(y) < dead) { x = 0; y = 0; }
+        else if (Math.abs(x) >= Math.abs(y)) { x = x > 0 ? 1 : -1; y = 0; }
+        else { y = y > 0 ? 1 : -1; x = 0; }
         input.stick.set(x, y);
-        hub.style.transform = `translate(${x * 18}px, ${y * 18}px)`;
-        const nd = Math.abs(x) > Math.abs(y) ? (x > 0.3 ? 'r' : x < -0.3 ? 'l' : '') : (y > 0.3 ? 'd' : y < -0.3 ? 'u' : '');
+        hub.style.transform = `translate(${x * 16}px, ${y * 16}px)`;
+        const nd = x > 0.5 ? 'r' : x < -0.5 ? 'l' : y > 0.5 ? 'd' : y < -0.5 ? 'u' : '';
         if (nd && nd !== pad.dataset.dir) fwPush(nd.toUpperCase());
         pad.dataset.dir = nd;
         setArrows(x, y);
     };
-    pad.addEventListener('pointerdown', (e) => { e.preventDefault(); fkf.dpadId = e.pointerId; try { pad.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } firstGesture(); move(e); });
+    pad.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (fkf.dpadId != null && e.pointerId !== fkf.dpadId) return; // keep first finger
+        fkf.dpadId = e.pointerId;
+        try { pad.setPointerCapture(e.pointerId); } catch (er) { /* ok */ }
+        firstGesture();
+        move(e);
+    });
     pad.addEventListener('pointermove', (e) => { if (e.pointerId === fkf.dpadId) move(e); });
-    const end = (e) => { if (e.pointerId !== fkf.dpadId) return; fkf.dpadId = null; input.stick.set(0, 0); hub.style.transform = ''; pad.dataset.dir = ''; setArrows(0, 0); };
-    pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+    const end = (e) => {
+        if (e && e.pointerId != null && fkf.dpadId != null && e.pointerId !== fkf.dpadId) return;
+        clearDpad();
+    };
+    pad.addEventListener('pointerup', end);
+    pad.addEventListener('pointercancel', end);
+    pad.addEventListener('lostpointercapture', end);
+    window.addEventListener('pointerup', (e) => { if (fkf.dpadId != null && e.pointerId === fkf.dpadId) clearDpad(); }, true);
+    window.addEventListener('pointercancel', (e) => { if (fkf.dpadId != null && e.pointerId === fkf.dpadId) clearDpad(); }, true);
+    pad.addEventListener('pointerleave', (e) => {
+        // if we failed to capture, leaving the pad must still release
+        if (fkf.dpadId === e.pointerId) {
+            try { if (pad.hasPointerCapture && pad.hasPointerCapture(e.pointerId)) return; } catch (er) { /* ok */ }
+            clearDpad();
+        }
+    });
 }
 const fkPwHome = {};
-function setFrame(on) {
-    if (on === fkf.on) return;
+function applyFrame(on) {
     buildFrame();
     fkf.on = on;
     document.body.classList.toggle('fk-on', on);
-    // the ability buttons (with their charge rings and READY badges) move onto the console and back
+    if (!on) document.body.classList.remove('fk-fade-in', 'fk-fade-out');
     ['pw1', 'pw2', 'pw3'].forEach((id) => {
         const el = document.getElementById(id);
+        if (!el) return;
         if (!fkPwHome[id]) fkPwHome[id] = el.parentNode;
-        (on ? document.getElementById('fk-pws') : fkPwHome[id]).appendChild(el);
+        const host = on ? document.getElementById('fk-pws') : fkPwHome[id];
+        if (host) host.appendChild(el);
     });
     if (!on) { input.stick.set(0, 0); Object.keys(fkf.keysDown).forEach((k) => fkKey(k, false)); }
+    const touch = document.getElementById('touch');
+    if (touch) touch.classList.toggle('hidden', on || !input.touch);
     handleResize();
+}
+function setFrame(on) {
+    if (on === fkf.on || fkf.fading) return;
+    if (on) {
+        applyFrame(true);
+        document.body.classList.remove('fk-fade-out');
+        document.body.classList.remove('fk-fade-in');
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => document.body.classList.add('fk-fade-in'));
+        });
+        return;
+    }
+    // fade out of the handheld frame before tearing it down
+    fkf.fading = true;
+    document.body.classList.remove('fk-fade-in');
+    document.body.classList.add('fk-fade-out');
+    setTimeout(() => {
+        fkf.fading = false;
+        applyFrame(false);
+    }, 480);
 }
 function updateFrame() {
     const want = save.settings.device === 'mobile' && !!FK_FRAME_SCENES[game.scene] && !document.body.classList.contains('menu-open-full');
+    if (fkf.fading) return;
     if (want !== fkf.on) setFrame(want);
     if (fkf.on) {
         const c = game.controlled, fb = document.getElementById('fk-tk-lab');
@@ -11194,6 +11342,405 @@ syncMusicChips();
         setShotType = function (id, fromPad) {
             _set(id, fromPad);
             if (document.body.classList.contains('fk-challenge')) armShotHints();
+        };
+    }
+})();
+
+// ---- 74-replay.js ----
+
+// ==========================================
+// v0.6 replay/result pass: hide aim HUD and the slow-mo power meter while a
+// free-kick is in flight or the result card is up; drop letterbox bars on the
+// handheld frame; park Skip in a free corner. Engine physics stay untouched.
+// ==========================================
+(function () {
+    function setShotReplay(on) {
+        document.body.classList.toggle('shot-replay', !!on);
+        if (on) {
+            const sm = document.getElementById('slowmo-meter');
+            if (sm) sm.classList.remove('on');
+            if (typeof smT !== 'undefined') smT = 0;
+        }
+    }
+
+    const _fly = shotHudFlying;
+    shotHudFlying = function (on) {
+        _fly(on);
+        const engine = game.scene === 'challenge' || game.scene === 'shot' || game.scene === 'setpiece';
+        if (engine || document.body.classList.contains('fk-challenge')) setShotReplay(!!on);
+        else if (!on) setShotReplay(false);
+    };
+
+    const _sm = showSlowmoMeter;
+    showSlowmoMeter = function (power) {
+        if (game.scene === 'challenge' || document.body.classList.contains('fk-challenge') || document.body.classList.contains('shot-replay')) return;
+        _sm(power);
+    };
+
+    const _startCine = startCine;
+    startCine = function () {
+        const engine = game.scene === 'challenge' || game.scene === 'shot' || game.scene === 'setpiece';
+        if (engine) setShotReplay(true);
+        _startCine();
+    };
+
+    const _endCine = endCine;
+    endCine = function () {
+        _endCine();
+        const call = document.getElementById('callout-container');
+        const callUp = call && !call.classList.contains('hidden');
+        const hud = document.getElementById('shot-hud');
+        const flying = hud && hud.classList.contains('flying');
+        if (!callUp && !flying) setShotReplay(false);
+    };
+
+    const _showShot = showShotHud;
+    showShotHud = function (kind) {
+        _showShot(kind);
+        setShotReplay(false);
+    };
+
+    const _hide = hideAllHud;
+    hideAllHud = function () {
+        _hide();
+        // goal cutscene still wants a clean frame; leave shot-replay if cut is running
+        if (!(typeof cut !== 'undefined' && cut.active)) setShotReplay(false);
+    };
+})();
+
+// ---- 75-zone.js ----
+// ==========================================
+// v0.6 zone layer: enclosed training grounds (hide the outdoor stadium),
+// pad rules per zone, casual arena kickabout, talk-to-1v1, progressive
+// tutorial buttons. Does not touch 20-engine.js.
+// ==========================================
+(function () {
+    const OUTDOOR = () => [stadiumGroup, pitchMesh, surround, groundMesh, jumboGroup, homeGoal, typeof skyDome !== 'undefined' ? skyDome : null].filter(Boolean);
+
+    function frostHall() {
+        if (game._hallFrosted) return;
+        game._hallFrosted = true;
+        stationGroup.traverse((o) => {
+            const m = o.material;
+            if (!m || !m.transparent) return;
+            if (m.opacity != null && m.opacity < 0.8 && m.color) {
+                m.transparent = false;
+                m.opacity = 1;
+                m.color.setHex(0xd5e0ec);
+                m.needsUpdate = true;
+            }
+        });
+        // close the entrance opening so the stadium cannot be seen from inside
+        if (typeof HALL !== 'undefined' && !game._doorFill) {
+            const wallM = new THREE.MeshStandardMaterial({ color: 0xe9edf4, roughness: 0.8 });
+            const slab = new THREE.Mesh(new THREE.BoxGeometry(HALL.door * 2 + 0.4, HALL.h, 0.5), wallM);
+            slab.position.set(0, HALL.h / 2, HALL.z1 + 0.2);
+            stationGroup.add(slab);
+            game._doorFill = slab;
+        }
+    }
+
+    function setIndoorWorld(on) {
+        frostHall();
+        OUTDOOR().forEach((m) => { m.visible = !on; });
+        [crowdBody, crowdHead, crowdArmL, crowdArmR].forEach((m) => { if (m) m.visible = !on; });
+        if (typeof sidelineFans !== 'undefined') sidelineFans.forEach((f) => { const r = f.root || f; if (r && r.visible !== undefined) r.visible = !on; });
+        if (typeof cornerFlags !== 'undefined') cornerFlags.forEach((c) => { if (c && c.visible !== undefined) c.visible = !on; });
+        if (on) {
+            scene.background = new THREE.Color(0xb8c4d4);
+            if (typeof sunLight !== 'undefined' && sunLight) {
+                if (sunLight._i0 == null) sunLight._i0 = sunLight.intensity;
+                sunLight.intensity = 0.4;
+            }
+            if (typeof hemiLight !== 'undefined' && hemiLight) {
+                if (hemiLight._i0 == null) hemiLight._i0 = hemiLight.intensity;
+                hemiLight.intensity = 0.55;
+            }
+        } else {
+            scene.background = null;
+            if (typeof sunLight !== 'undefined' && sunLight && sunLight._i0 != null) sunLight.intensity = sunLight._i0;
+            if (typeof hemiLight !== 'undefined' && hemiLight && hemiLight._i0 != null) hemiLight.intensity = hemiLight._i0;
+        }
+    }
+
+    // ---- casual 3-player kickabout in the arena mid-field ----
+    const kickabout = { on: false, t: 0, ball: null, ids: [0, 1, 2], spots: [] };
+    function ensureKickBall() {
+        if (kickabout.ball) return kickabout.ball;
+        const b = new THREE.Mesh(new THREE.SphereGeometry(BALL_RADIUS, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.45 }));
+        b.castShadow = true;
+        stationGroup.add(b);
+        kickabout.ball = b;
+        return b;
+    }
+    function startKickabout() {
+        kickabout.on = true;
+        kickabout.t = 0;
+        kickabout.spots = [
+            new THREE.Vector3(-2.6, 0, -5.5),
+            new THREE.Vector3(2.6, 0, -5.5),
+            new THREE.Vector3(0, 0, -9.2)
+        ];
+        const c = game.controlled;
+        const pool = game.players.filter((q) => q !== c && q.role !== 'gk');
+        kickabout.ids = pool.slice(0, 3);
+        kickabout.ids.forEach((p, i) => {
+            const s = kickabout.spots[i];
+            p._tutSeat = false;
+            p.y = 0;
+            p.pos.copy(s);
+            p.vel.set(0, 0, 0);
+            p.heading = Math.atan2(0 - s.x, -7.2 - s.z);
+            if (p.rig) { p.rig.root.visible = true; p.rig.setState('idle'); }
+            p._kickabout = true;
+        });
+        const b = ensureKickBall();
+        b.visible = true;
+        b.position.set(0, BALL_RADIUS, -7.2);
+    }
+    function stopKickabout() {
+        kickabout.on = false;
+        if (kickabout.ball) kickabout.ball.visible = false;
+        (game.players || []).forEach((p) => { p._kickabout = false; });
+    }
+    function updateKickabout(dt) {
+        if (!kickabout.on || !game.training) return;
+        kickabout.t += dt;
+        const b = ensureKickBall();
+        const n = kickabout.ids.length;
+        if (!n) return;
+        const i = Math.floor(kickabout.t / 1.6) % n;
+        const j = (i + 1) % n;
+        const a = kickabout.ids[i], c = kickabout.ids[j];
+        if (!a || !c) return;
+        const u = (kickabout.t / 1.6) % 1;
+        b.position.lerpVectors(
+            new THREE.Vector3(a.pos.x, BALL_RADIUS, a.pos.z),
+            new THREE.Vector3(c.pos.x, BALL_RADIUS, c.pos.z),
+            u
+        );
+        b.position.y = BALL_RADIUS + Math.sin(u * Math.PI) * 0.55;
+        kickabout.ids.forEach((p, idx) => {
+            if (!p) return;
+            // stay near their arena spots; don't chase the match ball
+            const s = kickabout.spots[idx];
+            if (s) {
+                p.pos.x += (s.x - p.pos.x) * Math.min(1, dt * 2);
+                p.pos.z += (s.z - p.pos.z) * Math.min(1, dt * 2);
+                p.vel.set(0, 0, 0);
+                p.heading = Math.atan2((idx === i || idx === j ? kickabout.ids[(idx === i ? j : i)].pos.x : 0) - p.pos.x, -7.2 - p.pos.z);
+            }
+            if (p.rig) {
+                if (idx === i && u < 0.15 && p.rig.play) p.rig.play('kick');
+                else if (p.rig.state !== 'idle' && p.rig.state !== 'ready') p.rig.setState('idle');
+            }
+        });
+    }
+
+    // ---- talk-to-1v1 at arena spots (remaining roster heroes) ----
+    function placeArenaChallengers() {
+        const c = game.controlled;
+        const spots = [
+            new THREE.Vector3(-8.5, 0, -6),
+            new THREE.Vector3(8.5, 0, -6),
+            new THREE.Vector3(0, 0, -16)
+        ];
+        const ids = (typeof PLAYABLE !== 'undefined' ? PLAYABLE : []).filter((id) => c && id !== c.char);
+        const used = {};
+        ids.forEach((id, i) => {
+            const p = game.players.find((q) => q.char === id && q !== c && !q._kickabout) || game.players.find((q) => q.team === 1 && q.role !== 'gk' && !used[q.idx] && !q._kickabout);
+            if (!p) return;
+            used[p.idx] = true;
+            const s = spots[i % spots.length];
+            p._arenaTalk = true;
+            p._tutSeat = false;
+            p.y = 0;
+            p.pos.set(s.x, 0, s.z);
+            p.vel.set(0, 0, 0);
+            p.heading = Math.atan2(-s.x, 8 - s.z);
+            if (p.rig) p.rig.root.visible = true;
+        });
+    }
+    function nearestTalk() {
+        const c = game.controlled;
+        if (!c || !game.training || game.oneVone) return null;
+        let best = null, bd = 2.6;
+        game.players.forEach((q) => {
+            if (!q._arenaTalk || q === c) return;
+            const d = dist2D(c.pos, q.pos);
+            if (d < bd) { bd = d; best = q; }
+        });
+        return best;
+    }
+
+    const _startSt = startStation;
+    startStation = function (p) {
+        const talk = nearestTalk();
+        if (talk && (!stationNear(p) || dist2D(p.pos, talk.pos) < 2.6)) {
+            startTalkChallenge(talk);
+            return;
+        }
+        _startSt(p);
+    };
+
+    function startTalkChallenge(npc) {
+        const name = (npc && (ROSTER[npc.char] || {}).name) || npc.name || 'Rival';
+        setCaption('Giovanni', 'A 1v1 against ' + name + '. First to 3. Good luck.');
+        toast(name, 'Friendly 1v1. First to 3.', 'i-ball');
+        game._v1bot = npc;
+        setTimeout(() => {
+            if (!game.training) return;
+            setCaption(null);
+            startIndoor1v1();
+            if (npc) game._v1bot = npc;
+        }, 900);
+    }
+
+    // ---- pad visibility: tutorial unlocks, hide SHOOT in training unless you have the ball ----
+    function padKnown(id) {
+        if (!(game.tutorial && !game.training)) return true;
+        const d = (typeof tut !== 'undefined' && tut.done) || {};
+        const phase = (typeof fieldTut !== 'undefined' && fieldTut.phase) || '';
+        const cur = phase.indexOf('do-') === 0 ? phase.slice(3) : (phase.indexOf('demo-') === 0 ? phase.slice(5) : '');
+        const order = ['move', 'pass', 'shoot', 'dash', 'jump', 'shift', 'steal', 'switch', 'special', 'ult'];
+        const unlocked = {};
+        order.forEach((k, i) => {
+            if (d[k] || k === cur) unlocked[k] = true;
+            if (d[k] && order[i + 1]) unlocked[order[i + 1]] = true; // reveal the next as Gio moves on
+        });
+        if (phase === 'intro' || phase === 'off' || !phase) unlocked.move = true;
+        return !!unlocked[id];
+    }
+    function updateZonePad() {
+        if (!(fkf && fkf.on)) return;
+        const hide = (sel, on) => {
+            document.querySelectorAll(sel).forEach((el) => {
+                el.classList.toggle('pad-hidden', !!on);
+                el.setAttribute('aria-hidden', on ? 'true' : 'false');
+            });
+        };
+        const tutMode = game.tutorial && !game.training;
+        const train = !!game.training;
+        const c = game.controlled;
+        const hasBall = !!(c && typeof pb !== 'undefined' && pb.owner === c);
+        if (tutMode) {
+            hide('.fk-b2.ps', !padKnown('pass'));
+            hide('.fk-b2.swt', !padKnown('switch'));
+            hide('.fk-b2.sh', !padKnown('shoot'));
+            hide('.fk-b2.tk', !padKnown('steal'));
+            hide('.fk-b2.sm[data-code="KeyX"]', !padKnown('dash'));
+            hide('.fk-b2.sm[data-code="KeyJ"]', !padKnown('jump'));
+            hide('.fk-b2.sm[data-code="KeyC"]', !padKnown('shift'));
+            hide('#fk-pws', !(padKnown('special') || padKnown('ult')));
+        } else {
+            hide('.fk-b2.ps', false);
+            hide('.fk-b2.swt', train); // switch is a match tool
+            hide('.fk-b2.sh', train && !hasBall);
+            hide('.fk-b2.tk', false);
+            hide('.fk-b2.sm[data-code="KeyX"]', false);
+            hide('.fk-b2.sm[data-code="KeyJ"]', false);
+            hide('.fk-b2.sm[data-code="KeyC"]', false);
+            hide('#fk-pws', false);
+        }
+        // cafe sit-and-eat: hide action cluster except leave (exit is in the modal)
+        const cafeOpen = document.getElementById('cafe-modal') && !document.getElementById('cafe-modal').classList.contains('hidden');
+        if (cafeOpen) {
+            hide('.fk-b2.sh', true);
+            hide('.fk-b2.tk', true);
+            hide('#fk-pws', true);
+        }
+    }
+
+    const _showPlay = showPlayHud;
+    showPlayHud = function () {
+        _showPlay();
+        if (fkf && fkf.on) {
+            const t = document.getElementById('touch');
+            if (t) t.classList.add('hidden');
+        }
+        updateZonePad();
+    };
+
+    const _startTr = startTraining;
+    startTraining = function (tut) {
+        _startTr(tut);
+        setIndoorWorld(true);
+        startKickabout();
+    };
+
+    const _place = placeDummies;
+    placeDummies = function () {
+        _place();
+        if (game.training) {
+            setIndoorWorld(true);
+            startKickabout();
+            placeArenaChallengers();
+        }
+    };
+
+    const _stop = stopTraining;
+    stopTraining = function () {
+        stopKickabout();
+        (game.players || []).forEach((p) => { p._arenaTalk = false; p._kickabout = false; });
+        setIndoorWorld(false);
+        _stop();
+    };
+
+    if (typeof startIndoor1v1 === 'function') {
+        const _s1 = startIndoor1v1;
+        startIndoor1v1 = function () {
+            stopKickabout();
+            (game.players || []).forEach((p) => { if (p._kickabout) p._kickabout = false; });
+            _s1();
+        };
+    }
+    if (typeof endIndoor1v1 === 'function') {
+        const _e1 = endIndoor1v1;
+        endIndoor1v1 = function () {
+            _e1();
+            if (game.training) startKickabout();
+        };
+    }
+
+    const _upd = updateTraining;
+    updateTraining = function (dt) {
+        _upd(dt);
+        if (game.training) {
+            updateKickabout(dt);
+            const talk = nearestTalk();
+            const sp = document.getElementById('station-prompt');
+            if (talk && sp && !juggle.on && !game.oneVone && !(typeof tread !== 'undefined' && tread.active)) {
+                const name = (ROSTER[talk.char] || {}).name || talk.name || 'Rival';
+                sp.innerHTML = name + '<small>Tap START to challenge them to a friendly 1v1</small>';
+                sp.classList.remove('hidden');
+            }
+        }
+        updateZonePad();
+    };
+
+    const _updFrame = updateFrame;
+    updateFrame = function () {
+        _updFrame();
+        updateZonePad();
+        if (fkf && fkf.on) {
+            const t = document.getElementById('touch');
+            if (t) t.classList.add('hidden');
+        }
+    };
+
+    // sit at the cafe: park the hero at the counter when the menu opens
+    const _openCafe = typeof openCafe === 'function' ? openCafe : null;
+    if (_openCafe) {
+        openCafe = function () {
+            _openCafe();
+            const p = game.controlled;
+            if (p && typeof ST === 'function' && ST('cafe')) {
+                const s = ST('cafe').pos;
+                p.pos.set(s.x, 0, s.z + 1.1);
+                p.heading = Math.PI;
+                p.vel.set(0, 0, 0);
+                if (p.rig) p.rig.setState('idle');
+            }
         };
     }
 })();
