@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261204T111215 -->
+<!-- FreeKickStadium v0.6 #20261204T121803 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -745,7 +745,7 @@ body.shot-replay #btn-skip,body.fk-challenge.cine #btn-skip,body.fk-on.cine #btn
   right:8px;top:8px;bottom:auto;left:auto;height:30px;padding:0 10px;font-size:10px;letter-spacing:.1em;z-index:40;border-radius:10px
 }
 body.shot-replay #callout-container,body.fk-challenge #callout-container{
-  align-items:flex-start;justify-content:center;padding-top:10%;padding-bottom:0
+  align-items:flex-start;justify-content:center;padding-top:19%;padding-bottom:0
 }
 body.shot-replay #callout-box,body.fk-challenge #callout-box{
   padding:10px 18px 9px;border-radius:16px;border-bottom-width:3px;max-width:min(92%,340px)
@@ -843,7 +843,6 @@ body.fk-on.fk-fade-out #fk-device,body.fk-fade-out #fk-device{opacity:0}
 <!-- Loading -->
 <div id="loading" class="boot-gate">
   <div class="boot-inner">
-    <div class="badge" style="width:56px;height:56px;border-radius:16px;margin:0 auto 16px;display:grid;place-items:center;background:linear-gradient(135deg,#ffb547,#ff6a1a);color:#fff"><svg class="ico" style="width:30px;height:30px"><use href="#i-target"/></svg></div>
     <h1 class="display">Computer or Mobile</h1>
     <p class="boot-lead">Pick how you are playing. You can change this later in Settings.</p>
     <div class="dev-grid boot-grid">
@@ -1163,7 +1162,7 @@ body.fk-on.fk-fade-out #fk-device,body.fk-fade-out #fk-device{opacity:0}
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261204T111215";
+const BUILD_ID = "FreeKickStadium v0.6 #20261204T121803";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -9485,11 +9484,26 @@ function update1v1Bot(dt) {
     if (pb.owner === o && o.pos.z > 10 && Math.random() < 0.02) {
         // boot toward the north goal
         pb.owner = null;
-        pb.vel.set((Math.random() - 0.5) * 4, 4, 12);
+        pb.vel.set((Math.random() - 0.5) * 4, 3.2, 17);
+        o._bootT = 0.9;
         pb.pos.set(o.pos.x, BALL_RADIUS + 0.2, o.pos.z);
         if (o.rig && o.rig.play) o.rig.play('kick');
     }
-    if (pb.owner !== o && dist2D(o.pos, pb.pos) < 1.1 && !pb.owner) giveBall(o);
+    // the bot can win the ball off a stationary or slow carrier too
+    o._tkT = (o._tkT || 0) - dt;
+    o._bootT = (o._bootT || 0) - dt;
+    const car = pb.owner;
+    if (car && car !== o && car.stun <= 0 && !(car.protectT > 0) && o._tkT <= 0 && dist2D(o.pos, car.pos) < 1.5) {
+        if (Math.random() < 0.5) {
+            o._tkT = 1.8; car.stun = 0.5;
+            if (typeof hitPop === 'function') hitPop(car.pos, 'STOLEN', '#ff8a3d');
+            giveBall(o);
+        } else o._tkT = 0.7;
+    }
+    // a hard-struck ball cannot be trapped; the bot also keeps out of the goal mouths
+    if (pb.owner !== o && dist2D(o.pos, pb.pos) < 1.1 && !pb.owner && o._bootT <= 0 && pb.vel.length() < 12 && pb.pos.y < 1.3 && !(o.stun > 0)) giveBall(o);
+    o.pos.z = THREE.MathUtils.clamp(o.pos.z, HALL.z0 + 3.2, HALL.z1 - 3.2);
+    o.pos.x = THREE.MathUtils.clamp(o.pos.x, -HALL.x + 1.2, HALL.x - 1.2);
     // indoor goals
     if (!pb.owner && Math.abs(pb.pos.x) < 2.15 && pb.pos.y < 2.15) {
         if (pb.pos.z < HALL.z0 + 0.85) { v1score(0); }
@@ -11482,7 +11496,7 @@ syncMusicChips();
             new THREE.Vector3(0, 0, -9.2)
         ];
         const c = game.controlled;
-        const pool = game.players.filter((q) => q !== c && q.role !== 'gk');
+        const pool = game.players.filter((q) => q !== c && q.role !== 'gk' && q.team === 1);
         kickabout.ids = pool.slice(0, 3);
         kickabout.ids.forEach((p, i) => {
             const s = kickabout.spots[i];
@@ -11537,65 +11551,6 @@ syncMusicChips();
         });
     }
 
-    // ---- talk-to-1v1 at arena spots (remaining roster heroes) ----
-    function placeArenaChallengers() {
-        const c = game.controlled;
-        const spots = [
-            new THREE.Vector3(-8.5, 0, -6),
-            new THREE.Vector3(8.5, 0, -6),
-            new THREE.Vector3(0, 0, -16)
-        ];
-        const ids = (typeof PLAYABLE !== 'undefined' ? PLAYABLE : []).filter((id) => c && id !== c.char);
-        const used = {};
-        ids.forEach((id, i) => {
-            const p = game.players.find((q) => q.char === id && q !== c && !q._kickabout) || game.players.find((q) => q.team === 1 && q.role !== 'gk' && !used[q.idx] && !q._kickabout);
-            if (!p) return;
-            used[p.idx] = true;
-            const s = spots[i % spots.length];
-            p._arenaTalk = true;
-            p._tutSeat = false;
-            p.y = 0;
-            p.pos.set(s.x, 0, s.z);
-            p.vel.set(0, 0, 0);
-            p.heading = Math.atan2(-s.x, 8 - s.z);
-            if (p.rig) p.rig.root.visible = true;
-        });
-    }
-    function nearestTalk() {
-        const c = game.controlled;
-        if (!c || !game.training || game.oneVone) return null;
-        let best = null, bd = 2.6;
-        game.players.forEach((q) => {
-            if (!q._arenaTalk || q === c) return;
-            const d = dist2D(c.pos, q.pos);
-            if (d < bd) { bd = d; best = q; }
-        });
-        return best;
-    }
-
-    const _startSt = startStation;
-    startStation = function (p) {
-        const talk = nearestTalk();
-        if (talk && (!stationNear(p) || dist2D(p.pos, talk.pos) < 2.6)) {
-            startTalkChallenge(talk);
-            return;
-        }
-        _startSt(p);
-    };
-
-    function startTalkChallenge(npc) {
-        const name = (npc && (ROSTER[npc.char] || {}).name) || npc.name || 'Rival';
-        setCaption('Giovanni', 'A 1v1 against ' + name + '. First to 3. Good luck.');
-        toast(name, 'Friendly 1v1. First to 3.', 'i-ball');
-        game._v1bot = npc;
-        setTimeout(() => {
-            if (!game.training) return;
-            setCaption(null);
-            startIndoor1v1();
-            if (npc) game._v1bot = npc;
-        }, 900);
-    }
-
     // ---- pad visibility: tutorial unlocks, hide SHOOT in training unless you have the ball ----
     function padKnown(id) {
         if (!(game.tutorial && !game.training)) return true;
@@ -11611,6 +11566,18 @@ syncMusicChips();
         if (phase === 'intro' || phase === 'off' || !phase) unlocked.move = true;
         return !!unlocked[id];
     }
+    // outside the tutorial: show the buttons the hero was taught (saved per hero).
+    // A hero who has not started the tutorial yet sees everything, so nobody is locked out.
+    function laterKnown(id) {
+        if (id === 'move' || id === 'pass' || id === 'shoot' || id === 'steal') return true;
+        const m = (typeof heroMoves === 'function' && save.char) ? heroMoves(save.char) : {};
+        const any = Object.keys(m).some((k) => m[k]);
+        if (!any) return true;
+        return !!m[id];
+    }
+    window.__padKnown = function (id) {
+        return (game.tutorial && !game.training) ? padKnown(id) : laterKnown(id);
+    };
     function updateZonePad() {
         if (!(fkf && fkf.on)) return;
         const hide = (sel, on) => {
@@ -11634,13 +11601,13 @@ syncMusicChips();
             hide('#fk-pws', !(padKnown('special') || padKnown('ult')));
         } else {
             hide('.fk-b2.ps', false);
-            hide('.fk-b2.swt', train); // switch is a match tool
+            hide('.fk-b2.swt', train || !laterKnown('switch')); // switch is a match tool
             hide('.fk-b2.sh', train && !hasBall);
             hide('.fk-b2.tk', false);
-            hide('.fk-b2.sm[data-code="KeyX"]', false);
-            hide('.fk-b2.sm[data-code="KeyJ"]', false);
-            hide('.fk-b2.sm[data-code="KeyC"]', false);
-            hide('#fk-pws', false);
+            hide('.fk-b2.sm[data-code="KeyX"]', !laterKnown('dash'));
+            hide('.fk-b2.sm[data-code="KeyJ"]', !laterKnown('jump'));
+            hide('.fk-b2.sm[data-code="KeyC"]', !laterKnown('shift'));
+            hide('#fk-pws', !(laterKnown('special') || laterKnown('ult')));
         }
         // cafe sit-and-eat: hide action cluster except leave (exit is in the modal)
         const cafeOpen = document.getElementById('cafe-modal') && !document.getElementById('cafe-modal').classList.contains('hidden');
@@ -11650,6 +11617,8 @@ syncMusicChips();
             hide('#fk-pws', true);
         }
     }
+
+    window.__kick = { start: startKickabout, stop: stopKickabout };
 
     const _showPlay = showPlayHud;
     showPlayHud = function () {
@@ -11674,7 +11643,6 @@ syncMusicChips();
         if (game.training) {
             setIndoorWorld(true);
             startKickabout();
-            placeArenaChallengers();
         }
     };
 
@@ -11707,13 +11675,6 @@ syncMusicChips();
         _upd(dt);
         if (game.training) {
             updateKickabout(dt);
-            const talk = nearestTalk();
-            const sp = document.getElementById('station-prompt');
-            if (talk && sp && !juggle.on && !game.oneVone && !(typeof tread !== 'undefined' && tread.active)) {
-                const name = (ROSTER[talk.char] || {}).name || talk.name || 'Rival';
-                sp.innerHTML = name + '<small>Tap START to challenge them to a friendly 1v1</small>';
-                sp.classList.remove('hidden');
-            }
         }
         updateZonePad();
     };
@@ -11743,6 +11704,542 @@ syncMusicChips();
             }
         };
     }
+})();
+
+// ---- 76-finish.js ----
+// ==========================================
+// v0.6 finish layer (does not touch 20-engine.js):
+//  - walk-up challenge: talk to any roster hero in the hall, quick cutscene,
+//    1v1 duel, win/lose card, back to walking
+//  - training rules: shoot only with the ball (Mobile and Computer), kicks stay
+//    inside the hall, kick-range goals pay out
+//  - credits earned in drills / juggling / duels, spent at the cafe
+//  - Computer key hints follow what the hero has been taught
+// ==========================================
+(function () {
+    const $id = (i) => document.getElementById(i);
+    const isComputer = () => save.settings.device === 'computer';
+    const CAFE_PRICE = { bowl: 14, fruit: 10, burger: 8, cake: 6 };
+    const QUIPS = {
+        nason: 'Show me what you have got.',
+        ikear: 'Blink and you will miss me.',
+        alfredo: 'Hope you brought some strength.',
+        jerry: 'Hehe. I drew this one myself.'
+    };
+    const SPOTS = [new THREE.Vector3(-6, 0, -1), new THREE.Vector3(6, 0, -9), new THREE.Vector3(6, 0, 4.5)];
+
+    // ---------- injected UI ----------
+    const css = document.createElement('style');
+    css.textContent = [
+        '#vs-card{position:fixed;left:0;right:0;top:22%;z-index:41;display:grid;place-items:center;pointer-events:auto;opacity:0;transition:opacity .35s ease}',
+        '#vs-card.on{opacity:1}',
+        '#vs-card .vs-in{display:flex;align-items:center;gap:14px;padding:12px 22px;border-radius:22px;background:rgba(255,255,255,.9);box-shadow:0 18px 50px rgba(5,10,25,.3);font:italic 900 24px/1 "Segoe UI",system-ui,Roboto,Arial,sans-serif;color:#0b1020;text-transform:uppercase}',
+        '#vs-card .vs-in i{font-size:15px;color:#ff6a1a;font-style:italic}',
+        '#vs-card small{display:block;margin-top:8px;padding:5px 12px;border-radius:999px;background:rgba(11,16,32,.7);color:#fff;font:700 11px/1.2 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}',
+        '#v1-result{z-index:82}',
+        '#v1-result .card{width:min(420px,92vw);text-align:center;padding:20px 18px 16px}',
+        '#v1-result h2.display{font-size:34px;margin:6px 0 0}',
+        '#v1-result .v1-score{font:900 44px/1 "Segoe UI",system-ui,sans-serif;font-style:italic;margin:8px 0}',
+        '#v1-result .v1-sub{font:600 13px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--mute)}',
+        '#th-chips{display:flex;gap:5px;margin-top:3px;flex-wrap:nowrap;white-space:nowrap}',
+        '#th-chips span{font:800 9.5px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:999px;background:#eef2f8;color:#0b1020}',
+        '#th-chips span.fit{background:#dff7ea;color:#0a7a4a}',
+        '#th-chips span.heavy{background:#ffe6dc;color:#b4400f}',
+        '#cafe-grid button .cf-price{display:block;margin-top:8px;font:800 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#ff6a1a;font-style:normal}',
+        '#cafe-grid button[disabled]{opacity:.45;cursor:not-allowed}'
+    ].join('\n');
+    document.head.appendChild(css);
+
+    const vs = document.createElement('div');
+    vs.id = 'vs-card';
+    vs.className = 'hidden';
+    document.body.appendChild(vs);
+    vs.addEventListener('click', () => { if (game._talkCut) { game._talkCut.t0 = performance.now() - game._talkCut.dur * 1000; game._talkCut.t = game._talkCut.dur; } });
+
+    const res = document.createElement('div');
+    res.id = 'v1-result';
+    res.className = 'modal hidden';
+    res.innerHTML = '<div class="card"><span class="pill" id="v1-pill">1v1</span><h2 class="display" id="v1-title"></h2><div class="v1-score" id="v1-score"></div><div class="v1-sub" id="v1-sub"></div><div class="btns" style="margin-top:14px"><button class="btn hot" id="v1-again">Rematch</button><button class="btn" id="v1-walk">Back to walking</button></div></div>';
+    document.body.appendChild(res);
+
+    const hud = $id('train-hud');
+    const chips = document.createElement('div');
+    chips.id = 'th-chips';
+    chips.innerHTML = '<span id="th-cr"></span><span id="th-fit"></span>';
+    if (hud) { const l = hud.querySelector('.th-l'); if (l) l.appendChild(chips); }
+
+    // ---------- credits ----------
+    function credits() { if (typeof save.credits !== 'number') save.credits = 30; return save.credits; }
+    function addCredits(n) {
+        save.credits = Math.max(0, credits() + n);
+        persist();
+        renderChips();
+    }
+    function fitInfo() {
+        const f = (save.food || {});
+        const hv = f.heavy || 0;
+        if (hv > 0.05) return { cls: 'heavy', txt: 'Heavy -' + Math.round(hv * 30) + '% speed' };
+        if (f.kind === 'healthy' && f.left > 0) return { cls: 'fit', txt: 'Fit +8% speed' };
+        return { cls: '', txt: 'Normal' };
+    }
+    function renderChips() {
+        const a = $id('th-cr'), b = $id('th-fit');
+        if (a) a.textContent = 'Credits ' + credits();
+        if (b) { const fi = fitInfo(); b.textContent = fi.txt; b.className = fi.cls; }
+    }
+    setInterval(() => { if (game.training) renderChips(); }, 300);
+
+    const _addXP = addXP;
+    addXP = function (id, k, xp) {
+        _addXP(id, k, xp);
+        if (game.training && !game.oneVone && !game._noCredit && id === save.char && xp > 0) {
+            game._crAcc = (game._crAcc || 0) + xp * 0.18;
+            const w = Math.floor(game._crAcc);
+            if (w >= 1) {
+                game._crAcc -= w;
+                addCredits(w);
+                const p = game.controlled;
+                if (p && typeof hitPop === 'function') hitPop(p.pos, '+' + w + ' cr', '#ffd36b');
+            }
+        }
+    };
+
+    // no hype-meter callouts while training or duelling
+    if (typeof addHype === 'function') {
+        const _ah = addHype;
+        addHype = function (n) { if (game.training) return; return _ah(n); };
+    }
+
+    // ---------- training rules ----------
+    function training() { return !!game.training; }
+    let nudgeAt = 0;
+    const _ua = userAction;
+    userAction = function (name) {
+        if (game._talkCut || game._resultOpen) return;
+        if (training() && (name === 'shoot' || name === 'kick') && game.controlled && pb.owner !== game.controlled) {
+            if (performance.now() - nudgeAt > 2500) { nudgeAt = performance.now(); toast('Get the ball first', 'Shoot only works with the ball at your feet', 'i-ball'); }
+            return;
+        }
+        _ua(name);
+    };
+    const _rmi = readMoveInput;
+    readMoveInput = function () {
+        if (game._talkCut || game._resultOpen) return new THREE.Vector2();
+        return _rmi();
+    };
+    const _sn = stationNear;
+    stationNear = function (p) {
+        if (game.oneVone || game._talkCut || game._resultOpen) return null;
+        return _sn(p);
+    };
+
+    // a strike in the hall stays in the hall (the engine shot lock needs the stadium)
+    function hallKick() {
+        const p = game.controlled;
+        const power = rc.autoFire >= 0 ? rc.autoFire : 0.55;
+        rc.autoFire = -1;
+        if (!p || pb.owner !== p) return;
+        const f = forwardOf(p);
+        const v = f.multiplyScalar(13 + power * 15);
+        v.y = 1.1 + power * 3.0;
+        p.rig.play('kick'); p.action = 'pass'; p.actT = 0;
+        looseBall(v, p.team);
+        audio.playKick(0.45 + power * 0.45);
+        fx.ballHeat = 0.5 + power * 0.5;
+    }
+    const _ees = enterEngineShot;
+    enterEngineShot = function (kind) {
+        if (game.training && kind === 'shotlock') { hallKick(); return; }
+        return _ees.apply(this, arguments);
+    };
+
+    function holdBallInHall() {
+        if (pb.owner || game.scene !== 'play') return;
+        const hx = HALL.x - 0.45, z0 = HALL.z0 + 0.35, z1 = HALL.z1 - 0.35, hy = HALL.h - 0.5;
+        if (pb.pos.x > hx) { pb.pos.x = hx; pb.vel.x = -Math.abs(pb.vel.x) * 0.6; }
+        if (pb.pos.x < -hx) { pb.pos.x = -hx; pb.vel.x = Math.abs(pb.vel.x) * 0.6; }
+        if (pb.pos.z < z0) { pb.pos.z = z0; pb.vel.z = Math.abs(pb.vel.z) * 0.6; }
+        if (pb.pos.z > z1) { pb.pos.z = z1; pb.vel.z = -Math.abs(pb.vel.z) * 0.6; }
+        if (pb.pos.y > hy) { pb.pos.y = hy; pb.vel.y = -Math.abs(pb.vel.y) * 0.5; }
+    }
+    let kgAt = 0;
+    function kickRangeGoal() {
+        if (game.oneVone || pb.owner) return;
+        if (pb.pos.z < HALL.z0 + 0.85 && Math.abs(pb.pos.x) < 2.1 && pb.pos.y < 2.15 && performance.now() - kgAt > 1500) {
+            kgAt = performance.now();
+            addXP(save.char, 'power', 35);
+            addCredits(6);
+            toast('Kick drill goal', '+35 power XP, +6 credits', 'i-target');
+            const p = game.controlled;
+            if (p) {
+                hitPop(p.pos, 'GOAL', '#ffd36b');
+                pb.vel.set(0, 0, 0);
+                pb.pos.set(THREE.MathUtils.clamp(p.pos.x, -9, 9), BALL_RADIUS, THREE.MathUtils.clamp(p.pos.z, -17, 17));
+                giveBall(p);
+            }
+        }
+    }
+
+    // ---------- challenger NPCs (the roster heroes you are not playing) ----------
+    function makeLabel(p) {
+        const nm = ((ROSTER[p.char] || {}).name || 'Rival').toUpperCase();
+        const beaten = !!(save.beaten && save.beaten[p.char]);
+        const tex = canvasTex(512, 128, (ctx) => {
+            ctx.fillStyle = 'rgba(255,255,255,0.94)';
+            if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(8, 8, 496, 112, 40); ctx.fill(); } else ctx.fillRect(8, 8, 496, 112);
+            ctx.fillStyle = '#0b1020'; ctx.font = 'italic 900 50px "Segoe UI", system-ui, Roboto, Arial, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(nm, 256, 62);
+            ctx.fillStyle = beaten ? '#0a7a4a' : '#ff6a1a'; ctx.font = '800 26px "Segoe UI", system-ui, Roboto, Arial, sans-serif';
+            ctx.fillText(beaten ? 'BEATEN' : '1V1 CHALLENGE', 256, 100);
+        });
+        if (p._lbl) { p.rig.root.remove(p._lbl); if (p._lbl.material.map) p._lbl.material.map.dispose(); p._lbl.material.dispose(); }
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+        sp.scale.set(1.9, 0.475, 1);
+        sp.position.set(0, 2.55, 0);
+        p.rig.root.add(sp);
+        p._lbl = sp;
+    }
+    function talkNpcs() { return game.players.filter((q) => q._arenaTalk); }
+    function placeChallengers() {
+        const c = game.controlled;
+        const mates = game.players.filter((q) => q.team === 0 && q !== c && q.role !== 'gk' && q.char && PLAYABLE.includes(q.char) && q.char !== save.char);
+        mates.slice(0, 3).forEach((q, i) => {
+            q._arenaTalk = true;
+            q._tutSeat = false;
+            q._home = SPOTS[i].clone();
+            q.y = 0;
+            q.pos.copy(q._home);
+            q.vel.set(0, 0, 0);
+            q.heading = Math.atan2(-q._home.x, 8 - q._home.z);
+            if (q.rig) q.rig.root.visible = true;
+            makeLabel(q);
+        });
+    }
+    function nearestTalk() {
+        const c = game.controlled;
+        if (!c || !game.training || game.oneVone || game._talkCut || game._resultOpen) return null;
+        if (juggle.on || (typeof tread !== 'undefined' && tread.active) || fwDrill.on) return null;
+        const cafe = $id('cafe-modal');
+        if (cafe && !cafe.classList.contains('hidden')) return null;
+        let best = null, bd = 2.7;
+        talkNpcs().forEach((q) => {
+            const d = dist2D(c.pos, q.pos);
+            if (d < bd) { bd = d; best = q; }
+        });
+        return best;
+    }
+    function holdChallengers(dt) {
+        const c = game.controlled;
+        talkNpcs().forEach((q) => {
+            if (q === game._v1npc && game.oneVone) return;
+            if (!q._home) return;
+            q.pos.copy(q._home);
+            q.vel.set(0, 0, 0);
+            q.y = 0;
+            if (c && dist2D(c.pos, q.pos) < 9) {
+                const want = Math.atan2(c.pos.x - q.pos.x, c.pos.z - q.pos.z);
+                let d = want - q.heading;
+                while (d > Math.PI) d -= Math.PI * 2;
+                while (d < -Math.PI) d += Math.PI * 2;
+                q.heading += d * Math.min(1, dt * 4);
+            }
+            if (q.rig && q.stun <= 0 && q.rig.state !== 'idle' && q.rig.state !== 'ready' && !q.action) q.rig.setState('idle');
+            if (q._lbl) q._lbl.visible = !game.oneVone && !game._talkCut;
+        });
+    }
+
+    // ---------- the walk-up flow ----------
+    function showCard(on, hero, name, tag) {
+        if (on) {
+            vs.innerHTML = '<div><div class="vs-in"><b>' + hero + '</b><i>VS</i><b>' + name + '</b></div><div style="text-align:center"><small>' + tag + '</small></div></div>';
+            vs.classList.remove('hidden');
+            requestAnimationFrame(() => requestAnimationFrame(() => vs.classList.add('on')));
+        } else {
+            vs.classList.remove('on');
+            setTimeout(() => { if (!game._talkCut) vs.classList.add('hidden'); }, 380);
+        }
+    }
+    function startTalkChallenge(npc) {
+        if (!npc || game._talkCut || game.oneVone || game._resultOpen) return;
+        const c = game.controlled;
+        const name = (ROSTER[npc.char] || {}).name || 'Rival';
+        const hero = (ROSTER[save.char] || {}).name || 'You';
+        game._talkCut = { t: 0, dur: 2.7, npc, t0: performance.now() };
+        c.vel.set(0, 0, 0);
+        c.heading = Math.atan2(npc.pos.x - c.pos.x, npc.pos.z - c.pos.z);
+        if (c.rig) c.rig.setState('ready');
+        if (npc.rig) npc.rig.setState('ready');
+        setCaption(name, QUIPS[npc.char] || 'Let us play.');
+        showCard(true, hero.toUpperCase(), name.toUpperCase(), 'First to 3  -  win credits and XP');
+        screenFlash(0.25);
+        if (audio && audio.playWhoosh) audio.playWhoosh(0.9, 0.12);
+        const sp = $id('station-prompt'); if (sp) sp.classList.add('hidden');
+    }
+    function endTalkCut() {
+        const cutS = game._talkCut;
+        if (!cutS) return;
+        game._talkCut = null;
+        showCard(false);
+        setCaption(null);
+        beginDuel(cutS.npc);
+    }
+    function beginDuel(npc) {
+        startIndoor1v1(npc);
+        const el = $id('countdown');
+        if (el) {
+            el.textContent = 'GO'; el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop');
+            setTimeout(() => el.classList.add('hidden'), 800);
+        }
+    }
+    const _tc = trainingCamera;
+    trainingCamera = function (dt) {
+        const k = game._talkCut;
+        const c = game.controlled;
+        if (k && c && k.npc) {
+            const mx = (c.pos.x + k.npc.pos.x) / 2, mz = (c.pos.z + k.npc.pos.z) / 2;
+            let dx = k.npc.pos.x - c.pos.x, dz = k.npc.pos.z - c.pos.z;
+            const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+            const side = (mx > 0) ? -1 : 1;
+            const u = Math.min(1, k.t / k.dur);
+            const dist = 6.2 - 1.8 * u;
+            let cx = mx + (-dz) * side * dist - dx * 0.8, cz = mz + dx * side * dist - dz * 0.8;
+            const pad = 1.4;
+            cx = THREE.MathUtils.clamp(cx, -HALL.x + pad, HALL.x - pad);
+            cz = THREE.MathUtils.clamp(cz, HALL.z0 + pad, HALL.z1 - pad);
+            _tmp.set(cx, 1.7, cz);
+            camera.position.lerp(_tmp, 1 - Math.exp(-5 * dt));
+            camera.lookAt(mx, 1.25, mz);
+            return true;
+        }
+        return _tc(dt);
+    };
+
+    // ---------- the duel ----------
+    let saved = null;
+    startIndoor1v1 = function (npc) {
+        if (window.__kick) window.__kick.stop();
+        const c = game.controlled;
+        let o = npc || talkNpcs()[0] || game.players.find((q) => q.team === 1 && q.role !== 'gk');
+        saved = game.players.map((q) => ({ q, pos: q.pos.clone(), vis: q.rig.root.visible, team: q.team, h: q.heading }));
+        game.oneVone = true;
+        game._v1score = [0, 0];
+        game._v1bot = o;
+        game._v1npc = o;
+        if (o) o.team = 1;
+        game.players.forEach((q) => {
+            if (q !== c && q !== o) { q.rig.root.visible = false; q.pos.set(40, 0, 40); q._tutSeat = true; q.vel.set(0, 0, 0); }
+        });
+        if (c) { c.pos.set(0, 0, 8); c.heading = Math.PI; c.vel.set(0, 0, 0); c.stamina = 1; c.stun = 0; c.y = 0; }
+        if (o) {
+            o.rig.root.visible = true; o._tutSeat = false; o.y = 0;
+            o.pos.set(0, 0, -8); o.heading = 0; o.vel.set(0, 0, 0); o.stamina = 1; o.stun = 0;
+        }
+        pb.owner = null; pb.pos.set(0, BALL_RADIUS, 0); pb.vel.set(0, 0, 0);
+        game._trainCamSnap = true;
+        const nm = o ? ((ROSTER[o.char] || {}).name || 'Rival') : 'Bot';
+        toast('1v1 vs ' + nm, 'First to 3. Small goals at each end of the hall.', 'i-ball');
+        setMatchPill && setMatchPill('1v1  0-0');
+    };
+    function restoreWorld() {
+        if (saved) {
+            saved.forEach((s) => {
+                s.q.team = s.team;
+                s.q.rig.root.visible = s.vis;
+                s.q._tutSeat = false;
+                if (!(s.q._arenaTalk)) { s.q.pos.copy(s.pos); s.q.heading = s.h; }
+                s.q.vel.set(0, 0, 0);
+            });
+            saved = null;
+        }
+        game.players.forEach((q) => { q._tutSeat = false; if (q.team === 1 && q._arenaTalk) q.team = 0; });
+    }
+    endIndoor1v1 = function () {
+        const was = game.oneVone;
+        const a = (game._v1score || [0, 0])[0], b = (game._v1score || [0, 0])[1];
+        const npc = game._v1npc;
+        const finished = was && (a >= 3 || b >= 3);
+        game.oneVone = false;
+        game._v1bot = null;
+        game._v1npc = null;
+        restoreWorld();
+        if (!was) return;
+        setMatchPill && setMatchPill('');
+        const c = game.controlled;
+        if (c) { c.vel.set(0, 0, 0); c.stun = 0; }
+        pb.owner = null; pb.vel.set(0, 0, 0);
+        if (game.training && window.__kick) window.__kick.start();
+        if (finished && game.training && npc) showResult(npc, a, b);
+        else leaveToWalking(npc);
+        game._v1score = [0, 0];
+    };
+    function leaveToWalking(npc) {
+        const c = game.controlled;
+        if (c && npc && npc._home) {
+            const toC = new THREE.Vector3(-npc._home.x, 0, 6 - npc._home.z).normalize();
+            c.pos.set(npc._home.x + toC.x * 2.3, 0, npc._home.z + toC.z * 2.3);
+            c.heading = Math.atan2(npc._home.x - c.pos.x, npc._home.z - c.pos.z);
+            pb.pos.set(c.pos.x + 1.4, BALL_RADIUS, c.pos.z + 0.8);
+        }
+        game._trainCamSnap = true;
+    }
+    function showResult(npc, a, b) {
+        const win = a > b;
+        const name = (ROSTER[npc.char] || {}).name || 'Rival';
+        const first = win && !(save.beaten && save.beaten[npc.char]);
+        let cr = win ? 20 : 4;
+        if (first) { save.beaten = save.beaten || {}; save.beaten[npc.char] = true; cr += 20; makeLabel(npc); }
+        addCredits(cr);
+        persist();
+        game._resultOpen = true;
+        game._resultNpc = npc;
+        $id('v1-pill').textContent = '1v1 vs ' + name;
+        $id('v1-title').textContent = win ? 'You win' : name + ' wins';
+        $id('v1-score').textContent = a + ' - ' + b;
+        $id('v1-sub').textContent = (win ? 'Tackle XP earned.' : 'Good fight. Train and come back.') + '  +' + cr + ' credits' + (first ? ' (first win bonus)' : '') + '.';
+        res.classList.remove('hidden');
+        if (win && typeof bigCallout === 'function') bigCallout('YOU TAKE IT', 'vs ' + name);
+    }
+    function closeResult() {
+        res.classList.add('hidden');
+        game._resultOpen = false;
+        leaveToWalking(game._resultNpc);
+        game._resultNpc = null;
+    }
+    $id('v1-walk').addEventListener('click', () => { closeResult(); });
+    $id('v1-again').addEventListener('click', () => {
+        const npc = game._resultNpc;
+        res.classList.add('hidden');
+        game._resultOpen = false;
+        game._resultNpc = null;
+        if (npc && game.training) beginDuel(npc);
+    });
+
+    // ---------- wrap the training loop ----------
+    const _ut = updateTraining;
+    updateTraining = function (dt) {
+        _ut(dt);
+        if (!game.training) return;
+        if (!game._arenaPlaced && game._dPlaced) { game._arenaPlaced = true; placeChallengers(); }
+        holdChallengers(dt);
+        if (game._talkCut) {
+            game._talkCut.t = (performance.now() - game._talkCut.t0) / 1000;
+            if (game._talkCut.t >= game._talkCut.dur) endTalkCut();
+        }
+        // keepers are not part of the hall drills: park them out of the goal mouths
+        game.players.forEach((q) => {
+            if (q.role !== 'gk') return;
+            const sd = q.team === 1 ? -1 : 1;
+            if (game.oneVone) q.pos.set(40, 0, sd * 40); else q.pos.set(sd * -13, 0, sd * 19);
+            q.vel.set(0, 0, 0);
+        });
+        holdBallInHall();
+        kickRangeGoal();
+        const sp = $id('station-prompt');
+        const talk = nearestTalk();
+        if (talk && sp) {
+            const nm = (ROSTER[talk.char] || {}).name || 'Rival';
+            const beaten = save.beaten && save.beaten[talk.char];
+            sp.innerHTML = nm + '<small>' + (isComputer() ? 'Press F' : 'Tap START') + ' to challenge to a 1v1' + (beaten ? ' (you beat them)' : '') + '</small>';
+            sp.classList.remove('hidden');
+        } else if (sp && isComputer() && sp.innerHTML.indexOf('Tap ') >= 0) {
+            sp.innerHTML = sp.innerHTML.replace(/Tap TACKLE \/ START \(F\)|Tap START/g, 'Press F');
+        }
+        if (game._talkCut || game._resultOpen) { if (sp) sp.classList.add('hidden'); }
+    };
+    const _da = doAction;
+    doAction = function (p, mv) {
+        if (game.training && !game.oneVone) {
+            const t = nearestTalk();
+            if (t) { startTalkChallenge(t); return; }
+        }
+        _da(p, mv);
+    };
+    const _al = actionLabel;
+    actionLabel = function (p) {
+        if (game.training && !game.oneVone && nearestTalk()) return 'START';
+        return _al(p);
+    };
+    const _st0 = stopTraining;
+    stopTraining = function () {
+        game._talkCut = null; game._resultOpen = false; game._arenaPlaced = false; game._v1npc = null;
+        vs.classList.remove('on'); vs.classList.add('hidden');
+        res.classList.add('hidden');
+        talkNpcs().forEach((q) => { q._arenaTalk = false; });
+        _st0();
+    };
+
+    // ---------- cafe: pay, eat, see the result ----------
+    const _oc = openCafe;
+    openCafe = function () {
+        _oc();
+        const st = $id('cafe-status');
+        if (st) st.textContent = 'Credits ' + credits() + '.  ' + fitInfo().txt + '.  Clean meals lift your stats; heavy food slows you until you train it off.';
+        document.querySelectorAll('#cafe-grid [data-cafe]').forEach((b) => {
+            const id = b.dataset.cafe, price = CAFE_PRICE[id] || 8;
+            let pe = b.querySelector('.cf-price');
+            if (!pe) { pe = document.createElement('em'); pe.className = 'cf-price'; b.appendChild(pe); }
+            pe.textContent = price + ' credits';
+            b.disabled = credits() < price;
+        });
+        const cl = $id('cafe-close'); if (cl) cl.textContent = 'Leave the cafe';
+    };
+    const _eat = eatCafeMeal;
+    eatCafeMeal = function (id) {
+        const price = CAFE_PRICE[id];
+        const item = CAFE_MENU.find((x) => x.id === id);
+        if (!item || price == null) return;
+        if (credits() < price) { toast('Not enough credits', 'Earn them with drills, juggling and 1v1', 'i-bolt'); return; }
+        addCredits(-price);
+        game._noCredit = true;
+        _eat(id);
+        game._noCredit = false;
+        const f = save.food || {};
+        const hv = f.heavy || 0;
+        const p = game.controlled;
+        setTimeout(() => {
+            if (item.kind === 'healthy') {
+                toast(item.name + ' (-' + price + ' cr)', 'Speed +8%, jump +6% for 3 minutes. Stat XP added.', 'i-leaf');
+                if (p) hitPop(p.pos, 'FIT', '#34d399');
+            } else {
+                toast(item.name + ' (-' + price + ' cr)', 'Heavier: speed -' + Math.round(hv * 30) + '%, jump -' + Math.round(hv * 16) + '%. Train it off.', 'i-grain');
+                if (p) hitPop(p.pos, 'HEAVY', '#ff8a3d');
+            }
+            renderChips();
+        }, 60);
+        renderChips();
+    };
+
+    // ---------- juggling pays out ----------
+    const _ej = endJuggle;
+    endJuggle = function (ok) {
+        if (!juggle.on) return;
+        const sc = juggle.score;
+        _ej(ok);
+        const cr = Math.round(sc * 1.2);
+        if (cr > 0) addCredits(cr);
+        const xp = ok ? 8 + sc * 4 : 0;
+        setTimeout(() => toast(ok ? 'Juggling done' : 'Juggle over', sc + ' in a row' + (xp ? ', +' + xp + ' jump XP' : '') + (cr ? ', +' + cr + ' credits' : ''), 'i-ball'), 80);
+    };
+
+    // ---------- Computer: key hints follow what is allowed ----------
+    const KEYMAP = { WASD: 'move', E: 'pass', Q: 'switch', F: 'steal', Space: 'shoot', C: 'shift', X: 'dash', J: 'jump', '1 2': 'special', '3': 'ult' };
+    function syncKeyHints() {
+        document.querySelectorAll('.hud-bottom .keys span').forEach((sp) => {
+            const b = sp.querySelector('b');
+            const id = b ? KEYMAP[b.textContent.trim()] : null;
+            if (!id) return;
+            let hide = false;
+            if (game.training) {
+                if (id === 'shoot') hide = !(game.controlled && pb.owner === game.controlled);
+                if (id === 'switch') hide = true;
+            }
+            if (!hide && window.__padKnown && !window.__padKnown(id)) hide = true;
+            sp.style.display = hide ? 'none' : '';
+        });
+    }
+    setInterval(syncKeyHints, 200);
+
+    window.__fin = { credits, addCredits, nearestTalk, talkNpcs, startTalkChallenge, SPOTS, CAFE_PRICE };
 })();
 
 </script>
