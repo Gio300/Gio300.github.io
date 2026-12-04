@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261204T121803 -->
+<!-- FreeKickStadium v0.6 #20261204T123924 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -780,6 +780,155 @@ body.fk-on #touch{display:none !important}
 body.fk-on #fk-device{opacity:0;transition:opacity .48s ease}
 body.fk-on.fk-fade-in #fk-device{opacity:1}
 body.fk-on.fk-fade-out #fk-device,body.fk-fade-out #fk-device{opacity:0}
+
+/* ===== v0.6e: in-game popups are transparent words, not boxes ===== */
+#callout-box,
+body.shot-replay #callout-box,
+body.fk-challenge #callout-box{
+  background:none !important;
+  background-color:transparent !important;
+  box-shadow:none !important;
+  border:0 !important;
+  border-bottom:0 !important;
+  border-radius:0 !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  padding:0 !important;
+  max-width:min(94vw,720px);
+}
+#callout-title{
+  color:#fff !important;
+  -webkit-text-stroke:2.2px #0b1020;
+  paint-order:stroke fill;
+  text-shadow:0 3px 0 #0b1020,0 6px 0 rgba(11,16,32,.9),0 8px 22px rgba(0,0,0,.65),0 0 22px rgba(255,138,40,.5);
+}
+#callout-box.goal #callout-title{
+  background:linear-gradient(90deg,#ffd36b,#ff7a1a,#e8402a);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent !important;
+  -webkit-text-stroke:0;
+  text-shadow:none;
+  filter:drop-shadow(2px 0 0 #0b1020) drop-shadow(-2px 0 0 #0b1020) drop-shadow(0 2px 0 #0b1020) drop-shadow(0 -1px 0 #0b1020) drop-shadow(0 4px 0 #0b1020) drop-shadow(0 6px 14px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(255,122,26,.6));
+}
+#callout-sub,#callout-speed{
+  color:#fff !important;
+  -webkit-text-stroke:.7px #0b1020;
+  paint-order:stroke fill;
+  text-shadow:-1px -1px 0 #0b1020,1px -1px 0 #0b1020,-1px 1px 0 #0b1020,1px 1px 0 #0b1020,0 2px 0 #0b1020,0 3px 10px rgba(0,0,0,.6),0 0 12px rgba(255,138,40,.4);
+}
+.toast{
+  background:none !important;
+  background-color:transparent !important;
+  box-shadow:none !important;
+  border:0 !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  border-radius:0 !important;
+  padding:4px 0 !important;
+  color:#fff !important;
+  font-weight:900;
+  text-shadow:-1px -1px 0 #0b1020,1px -1px 0 #0b1020,-1px 1px 0 #0b1020,1px 1px 0 #0b1020,0 2px 0 #0b1020,0 4px 12px rgba(0,0,0,.6),0 0 12px rgba(255,138,40,.4);
+}
+.toast .ti{
+  background:none !important;
+  box-shadow:none !important;
+  border-radius:0 !important;
+  color:#ff9a3a !important;
+  filter:drop-shadow(0 1px 0 #0b1020) drop-shadow(0 0 6px rgba(255,138,40,.55));
+}
+.toast small{
+  color:#ffe7c2 !important;
+  text-shadow:-1px -1px 0 #0b1020,1px -1px 0 #0b1020,-1px 1px 0 #0b1020,1px 1px 0 #0b1020,0 2px 8px rgba(0,0,0,.55);
+}
+#steal-prompt,#station-prompt{
+  background:none !important;
+  background-color:transparent !important;
+  box-shadow:none !important;
+  border:0 !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  border-radius:0 !important;
+  padding:0 !important;
+  color:#fff !important;
+  -webkit-text-stroke:.7px #0b1020;
+  paint-order:stroke fill;
+  text-shadow:-1px -1px 0 #0b1020,1px -1px 0 #0b1020,-1px 1px 0 #0b1020,1px 1px 0 #0b1020,0 2px 0 #0b1020,0 4px 12px rgba(0,0,0,.6),0 0 12px rgba(255,138,40,.4);
+}
+#steal-prompt .ico{
+  color:#ff9a3a !important;
+  filter:drop-shadow(0 1px 0 #0b1020) drop-shadow(0 0 6px rgba(255,138,40,.5));
+}
+#station-prompt small{
+  color:#ffe7c2 !important;
+  text-shadow:-1px -1px 0 #0b1020,1px -1px 0 #0b1020,-1px 1px 0 #0b1020,1px 1px 0 #0b1020,0 2px 8px rgba(0,0,0,.55);
+}
+#countdown{
+  color:#fff !important;
+  -webkit-text-stroke:3px #0b1020;
+  paint-order:stroke fill;
+  text-shadow:0 6px 0 #0b1020,0 10px 28px rgba(0,0,0,.55),0 0 40px rgba(255,138,40,.55);
+}
+#cine-caption .c1{
+  color:#fff;
+  text-shadow:-1px -1px 0 #0b1020,1px -1px 0 #0b1020,-1px 1px 0 #0b1020,1px 1px 0 #0b1020,0 2px 8px rgba(0,0,0,.6),0 0 10px rgba(255,138,40,.35);
+}
+#cine-caption .c2{
+  filter:drop-shadow(2px 0 0 #0b1020) drop-shadow(-2px 0 0 #0b1020) drop-shadow(0 2px 0 #0b1020) drop-shadow(0 -1px 0 #0b1020) drop-shadow(0 4px 10px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(255,138,40,.45));
+}
+#vs-card .vs-in{
+  background:none !important;
+  box-shadow:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  padding:0 !important;
+  color:#fff !important;
+  -webkit-text-stroke:1.6px #0b1020;
+  paint-order:stroke fill;
+  text-shadow:0 3px 0 #0b1020,0 6px 16px rgba(0,0,0,.6),0 0 16px rgba(255,138,40,.45);
+}
+#vs-card .vs-in i{color:#ff9a3a !important;text-shadow:0 2px 0 #0b1020,0 0 12px rgba(255,138,40,.6)}
+#vs-card small{
+  background:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  padding:6px 0 0 !important;
+  color:#ffe7c2 !important;
+  text-shadow:-1px -1px 0 #0b1020,1px -1px 0 #0b1020,-1px 1px 0 #0b1020,1px 1px 0 #0b1020,0 2px 8px rgba(0,0,0,.55),0 0 10px rgba(255,138,40,.35);
+}
+#v1-result.modal{
+  background:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+#v1-result .card{
+  background:none !important;
+  background-color:transparent !important;
+  box-shadow:none !important;
+  border:0 !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+#v1-result .pill{
+  background:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  color:#ffe7c2 !important;
+  text-shadow:-1px -1px 0 #0b1020,1px -1px 0 #0b1020,-1px 1px 0 #0b1020,1px 1px 0 #0b1020,0 2px 8px rgba(0,0,0,.55);
+}
+#v1-result h2.display,#v1-result .v1-score{
+  color:#fff !important;
+  -webkit-text-stroke:2px #0b1020;
+  paint-order:stroke fill;
+  text-shadow:0 3px 0 #0b1020,0 6px 0 rgba(11,16,32,.9),0 8px 20px rgba(0,0,0,.6),0 0 18px rgba(255,138,40,.5);
+}
+#v1-result .v1-sub{
+  color:#ffe7c2 !important;
+  text-shadow:-1px -1px 0 #0b1020,1px -1px 0 #0b1020,-1px 1px 0 #0b1020,1px 1px 0 #0b1020,0 2px 8px rgba(0,0,0,.55);
+}
+
 </style>
 </head>
 <body>
@@ -1162,7 +1311,7 @@ body.fk-on.fk-fade-out #fk-device,body.fk-fade-out #fk-device{opacity:0}
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261204T121803";
+const BUILD_ID = "FreeKickStadium v0.6 #20261204T123924";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -11733,11 +11882,11 @@ syncMusicChips();
     css.textContent = [
         '#vs-card{position:fixed;left:0;right:0;top:22%;z-index:41;display:grid;place-items:center;pointer-events:auto;opacity:0;transition:opacity .35s ease}',
         '#vs-card.on{opacity:1}',
-        '#vs-card .vs-in{display:flex;align-items:center;gap:14px;padding:12px 22px;border-radius:22px;background:rgba(255,255,255,.9);box-shadow:0 18px 50px rgba(5,10,25,.3);font:italic 900 24px/1 "Segoe UI",system-ui,Roboto,Arial,sans-serif;color:#0b1020;text-transform:uppercase}',
+        '#vs-card .vs-in{display:flex;align-items:center;gap:14px;padding:0;font:italic 900 24px/1 "Segoe UI",system-ui,Roboto,Arial,sans-serif;color:#fff;text-transform:uppercase}',
         '#vs-card .vs-in i{font-size:15px;color:#ff6a1a;font-style:italic}',
-        '#vs-card small{display:block;margin-top:8px;padding:5px 12px;border-radius:999px;background:rgba(11,16,32,.7);color:#fff;font:700 11px/1.2 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}',
+        '#vs-card small{display:block;margin-top:8px;padding:0;font:700 11px/1.2 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffe7c2}',
         '#v1-result{z-index:82}',
-        '#v1-result .card{width:min(420px,92vw);text-align:center;padding:20px 18px 16px}',
+        '#v1-result .card{width:min(420px,92vw);text-align:center;padding:20px 18px 16px;background:none;box-shadow:none;border:0}',
         '#v1-result h2.display{font-size:34px;margin:6px 0 0}',
         '#v1-result .v1-score{font:900 44px/1 "Segoe UI",system-ui,sans-serif;font-style:italic;margin:8px 0}',
         '#v1-result .v1-sub{font:600 13px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--mute)}',
