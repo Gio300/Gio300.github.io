@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261204T123924 -->
+<!-- FreeKickStadium v0.6 #20261204T125709 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -1311,7 +1311,7 @@ body.fk-challenge #callout-box{
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261204T123924";
+const BUILD_ID = "FreeKickStadium v0.6 #20261204T125709";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -12389,6 +12389,1002 @@ syncMusicChips();
     setInterval(syncKeyHints, 200);
 
     window.__fin = { credits, addCredits, nearestTalk, talkNpcs, startTalkChallenge, SPOTS, CAFE_PRICE };
+})();
+
+// ---- 77-side2d.js ----
+// ==========================================
+// v0.6 2D side-view training arena
+// Replaces 3D walkable training. Tutorial, match, free kick and the
+// 1v1 hall stay 3D. Canvas 2D, no extra assets.
+// ==========================================
+(function () {
+    const $id = (i) => document.getElementById(i);
+    const S2 = {
+        active: false, in3d: false, fade: 0, fadeTo: 0,
+        canvas: null, ctx: null, w: 1, h: 1, dpr: 1,
+        cam: 8, t: 0, shake: 0,
+        intro: null, drill: null, near: null,
+        player: null, npcs: [], ball: null, parts: [],
+        gioSaid: 0
+    };
+    const W0 = 0, W1 = 76;
+    const GIO_LINE = 'This is the training arena. It is where all the athletes train and practice their skills.';
+    const GIO_NUDGE = [
+        'Stay light on your feet.',
+        'Work the stations. The board keeps your levels.',
+        'Challenge a teammate when you feel ready.',
+        'Eat well, then train it off.'
+    ];
+
+    function hex(n) {
+        if (n == null) return '#e8c8a8';
+        if (typeof n === 'string') return n;
+        return '#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
+    }
+    function kit() {
+        const k = (typeof game !== 'undefined' && game.kits && game.kits[0]) || {};
+        return { shirt: k.primary || '#e8402a', shorts: k.secondary || '#0f1b3d', number: k.number || '#ffffff' };
+    }
+    function heroId() { return (typeof save !== 'undefined' && save.char) || 'nason'; }
+    function looks(id) {
+        const r = (typeof ROSTER !== 'undefined' && ROSTER[id]) || {};
+        const k = kit();
+        return {
+            id: id, name: r.name || id, skin: hex(r.skin), hair: r.hair || '', hairColor: r.hairColor || '#1a1a22',
+            hair2: r.hair2 || '', glasses: !!r.glasses, stick: !!r.stick, suit: !!r.suit, mic: !!r.mic,
+            scale: r.scale || 1, shirt: r.suit ? '#1a1c24' : k.shirt, shorts: r.suit ? '#1a1c24' : k.shorts,
+            shirt2: r.suit ? '#f4f1ea' : k.number
+        };
+    }
+
+    function makeCanvas() {
+        if (S2.canvas) return;
+        const c = document.createElement('canvas');
+        c.id = 'side2d';
+        c.setAttribute('aria-hidden', 'true');
+        const gc = $id('game-canvas');
+        (gc && gc.parentNode ? gc.parentNode : document.body).insertBefore(c, gc ? gc.nextSibling : null);
+        const st = document.createElement('style');
+        st.textContent = [
+            '#side2d{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;display:none}',
+            'body.side2d #side2d{display:block}'
+        ].join('\n');
+        document.head.appendChild(st);
+        c.addEventListener('pointerdown', () => { if (S2.intro) skipIntro(); });
+        S2.canvas = c; S2.ctx = c.getContext('2d');
+        window.addEventListener('resize', fit);
+    }
+    function fit() {
+        if (!S2.canvas) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        let w = S2.canvas.clientWidth || 0, h = S2.canvas.clientHeight || 0;
+        const host = $id('fk-screen');
+        if (document.body.classList.contains('fk-on') && host && getComputedStyle(host).display !== 'contents') {
+            const r = host.getBoundingClientRect();
+            if (r.width > 40 && r.height > 40) { w = r.width; h = r.height; }
+        }
+        if (w < 64) w = window.innerWidth;
+        if (h < 64) h = window.innerHeight;
+        // If we still measured the full phone while the frame is on, use a conservative screen hole.
+        if (document.body.classList.contains('fk-on') && h > window.innerHeight * 0.78) {
+            h = Math.round(window.innerHeight * 0.5);
+            w = Math.round(window.innerWidth * 0.9);
+        }
+        w = Math.max(64, Math.round(w));
+        h = Math.max(64, Math.round(h));
+        if (S2.w === w && S2.h === h && S2.dpr === dpr && S2.canvas.width === Math.round(w * dpr)) return;
+        S2.w = w; S2.h = h; S2.dpr = dpr;
+        S2.canvas.width = Math.round(w * dpr);
+        S2.canvas.height = Math.round(h * dpr);
+    }
+
+    function groundY() { return S2.h * 0.80; }
+    function pxPerM() { return Math.min(S2.w / 9.2, (S2.h * 0.46) / 1.8); }
+    function sx(x) { return (x - S2.cam) * pxPerM() + S2.w * 0.42; }
+    function sy(y) { return groundY() - y * pxPerM(); }
+
+    function mkActor(id, x, kind) {
+        return {
+            id: id, kind: kind || 'npc', x: x, y: 0, vx: 0, vy: 0, face: 1,
+            anim: 'idle', animT: Math.random() * 4, idleT: 0, dashT: 0,
+            look: looks(id), home: x, walkTo: x, wait: 0
+        };
+    }
+
+    function setupWorld() {
+        const hid = heroId();
+        S2.player = mkActor(hid, 1.2, 'player');
+        S2.player.face = 1;
+        S2.npcs = [];
+        const chals = ['ikear', 'alfredo', 'jerry'].filter((c) => c !== hid);
+        const spots = { ikear: 23, alfredo: 41, jerry: 58 };
+        chals.forEach((c) => S2.npcs.push(mkActor(c, spots[c] || 30, 'chal')));
+        const gio = mkActor('gio', 11, 'gio');
+        gio.walkTo = 14;
+        S2.npcs.push(gio);
+        S2.npcs.push(Object.assign(mkActor(chals[0] || 'nason', 29.2, 'tread'), { look: looks(chals[0] || hid), anim: 'run' }));
+        S2.npcs.push(Object.assign(mkActor(chals[1] || 'alfredo', 46.5, 'jig'), { look: looks(chals[1] || hid), anim: 'juggle' }));
+        S2.ball = { x: 53.4, y: 0.22, vx: 0, vy: 0, on: false };
+        S2.parts = [];
+        S2.cam = 4;
+        S2.t = 0;
+        S2.gioSaid = 0;
+        S2.drill = null;
+        S2.near = null;
+        S2.intro = { phase: 'walk', t: 0 };
+        S2.shake = 0;
+    }
+
+    const STATIONS = [
+        { id: 'cafe', x: 12.2, w: 3.2, label: 'CAFE', sub: 'Sit down. Spend credits on a meal.' },
+        { id: 'board', x: 18.6, w: 2.6, label: 'STATS BOARD', sub: 'Your levels and credits.' },
+        { id: 'tread', x: 28.4, w: 2.8, label: 'TREADMILL', sub: 'Hold right or dash to run.' },
+        { id: 'foot', x: 35.6, w: 3.0, label: 'FOOTWORK LADDER', sub: 'Step the pattern: left, right, left, right.' },
+        { id: 'juggle', x: 45.8, w: 3.0, label: 'JUGGLE COURT', sub: 'Tap SHOOT as the ball drops.' },
+        { id: 'kick', x: 54.8, w: 4.2, label: 'KICK RANGE', sub: 'Hold SHOOT to charge, release at the goal.' }
+    ];
+
+    function startSide2D() {
+        makeCanvas();
+        setupWorld();
+        S2.active = true; S2.in3d = false; S2.fade = 0; S2.fadeTo = 0;
+        document.body.classList.add('side2d');
+        document.body.classList.remove('side2d-3d');
+        S2.canvas.style.opacity = '1';
+        S2.canvas.style.pointerEvents = 'auto';
+        fit();
+        setTimeout(fit, 0); setTimeout(fit, 180); setTimeout(fit, 600);
+        drawSide2D();
+        if (typeof setCaption === 'function') setCaption('', '');
+    }
+    function stopSide2D() {
+        S2.active = false; S2.in3d = false; S2.intro = null; S2.drill = null;
+        document.body.classList.remove('side2d', 'side2d-3d');
+        if (S2.canvas) { S2.canvas.style.display = ''; S2.canvas.style.opacity = '0'; S2.canvas.style.pointerEvents = 'none'; }
+        const sp = $id('station-prompt'); if (sp) sp.classList.add('hidden');
+        if (typeof setCaption === 'function') setCaption(null);
+        S2.canvas && (S2.canvas.style.pointerEvents = 'none');
+    }
+    function go3D() {
+        S2.in3d = true; S2.fadeTo = 1;
+        document.body.classList.add('side2d-3d');
+        if (S2.canvas) S2.canvas.style.pointerEvents = 'none';
+        const sp = $id('station-prompt'); if (sp) sp.classList.add('hidden');
+        if (typeof setCaption === 'function') setCaption(null);
+    }
+    function back2D() {
+        S2.in3d = false; S2.fadeTo = 0; S2.drill = null;
+        document.body.classList.remove('side2d-3d');
+        document.body.classList.add('side2d');
+        if (S2.canvas) { S2.canvas.style.pointerEvents = 'none'; }
+        if (S2.player && S2.player.anim === 'talk') { S2.player.anim = 'idle'; }
+    }
+
+    function skipIntro() {
+        const I = S2.intro; if (!I) return;
+        if (I.phase === 'walk') { I.phase = 'talk'; I.t = 0; S2.player.x = 9.2; S2.player.vx = 0; S2.player.anim = 'idle'; sayGio(GIO_LINE); return; }
+        endIntro2();
+    }
+    function sayGio(line) {
+        if (typeof setCaption === 'function') setCaption('GIO', line);
+        const cap = $id('cine-caption'); if (cap) cap.classList.remove('hidden');
+        S2.capUntil = (S2.t || 0) + 4.8;
+    }
+    function endIntro2() {
+        S2.intro = null;
+        if (typeof setCaption === 'function') setCaption(null);
+        const cap = $id('cine-caption'); if (cap) cap.classList.add('hidden');
+        if (S2.canvas) S2.canvas.style.pointerEvents = 'none';
+        if (typeof toast === 'function') toast('Training Center', 'Walk the hall. Stations and 1v1 spots are along the floor.', 'i-dumbbell');
+    }
+
+    function axisX() {
+        if (S2.intro || S2.drill && S2.drill.lockMove) return 0;
+        const k = (typeof input !== 'undefined' && input.keys) || {};
+        let x = 0;
+        if (k.KeyA || k.ArrowLeft) x -= 1;
+        if (k.KeyD || k.ArrowRight) x += 1;
+        if (typeof input !== 'undefined' && input.stick) x += input.stick.x || 0;
+        if (x > 1) x = 1; if (x < -1) x = -1;
+        return x;
+    }
+    function isComputer() { return typeof save !== 'undefined' && save.settings && save.settings.device === 'computer'; }
+
+    function jump2d() {
+        const p = S2.player; if (!p || S2.intro) return;
+        if (S2.drill && S2.drill.id === 'foot') { footStep('U'); return; }
+        if (p.y < 0.05) { p.vy = 5.6; p.anim = 'jump'; p.animT = 0; puff(p.x, 0, 4); }
+    }
+    function dash2d() {
+        const p = S2.player; if (!p || S2.intro) return;
+        if (p.dashT > 0) return;
+        p.dashT = 0.28;
+        p.vx = (p.face || 1) * 11;
+        p.anim = 'dash'; p.animT = 0;
+        puff(p.x, 0.2, 8);
+    }
+    function puff(x, y, n) {
+        for (let i = 0; i < n; i++) {
+            S2.parts.push({ x: x, y: y, vx: (Math.random() - 0.5) * 2, vy: Math.random() * 1.4, t: 0, life: 0.35 + Math.random() * 0.25, r: 0.04 + Math.random() * 0.05 });
+        }
+    }
+
+    function interact2d() {
+        if (S2.intro) { skipIntro(); return; }
+        if (S2.drill) { endDrill(false); return; }
+        const near = S2.near; if (!near) return;
+        if (near.kind === 'chal') startChallenge2d(near); 
+        else if (near.id === 'cafe') { if (typeof openCafe === 'function') openCafe(); S2.player.anim = 'idle'; }
+        else if (near.id === 'board') showBoard();
+        else startDrill(near.id);
+    }
+    function showBoard() {
+        const id = heroId();
+        const h = (save.heroes && save.heroes[id]) || {};
+        const cr = (window.__fin && window.__fin.credits) ? window.__fin.credits() : (save.credits || 0);
+        const line = 'Speed ' + (h.speed || 0) + '  Jump ' + (h.jump || 0) + '  Dash ' + (h.dash || 0) + '  Power ' + (h.power || 0) + '  Tackle ' + (h.tackle || 0);
+        if (typeof toast === 'function') toast((looks(id).name || id) + '  ' + cr + ' credits', line, 'i-bolt');
+    }
+
+    function startChallenge2d(npc) {
+        const list = (window.__fin && window.__fin.talkNpcs) ? window.__fin.talkNpcs() : [];
+        const live = list.find((q) => q.char === npc.id);
+        if (!live || typeof window.__fin.startTalkChallenge !== 'function') {
+            if (typeof toast === 'function') toast('1v1', 'Challenge is not ready yet', 'i-ball');
+            return;
+        }
+        S2.pendingTalk = live;
+        go3D();
+    }
+    function startDrill(id) {
+        const p = S2.player;
+        const d = { id: id, t: 0, score: 0, done: false, lockMove: id === 'tread' || id === 'foot' || id === 'juggle' };
+        if (id === 'tread') { d.need = 3.6; d.fill = 0; p.x = 28.6; p.face = 1; }
+        if (id === 'foot') { d.seq = ['L', 'R', 'L', 'R', 'L', 'R']; d.i = 0; d.flash = 0; p.x = 35.6; }
+        if (id === 'juggle') { d.need = 8; S2.ball.on = true; S2.ball.x = p.x + 0.25; S2.ball.y = 0.9; S2.ball.vx = 0; S2.ball.vy = 3.2; p.x = 45.8; }
+        if (id === 'kick') { d.power = 0; d.held = false; d.lockMove = false; S2.ball.on = true; S2.ball.x = p.x + 0.45 * p.face; S2.ball.y = 0.22; S2.ball.vx = 0; S2.ball.vy = 0; S2.ball.owned = true; if (game.controlled) pb.owner = game.controlled; }
+        S2.drill = d;
+        p.anim = id === 'tread' ? 'run' : 'idle';
+        if (typeof audio !== 'undefined' && audio.playClick) audio.playClick();
+    }
+    function endDrill(ok) {
+        const d = S2.drill; if (!d) return;
+        const id = heroId();
+        if (d.id === 'juggle' || d.id === 'kick') { S2.ball.on = false; S2.ball.owned = false; if (pb) pb.owner = null; }
+        if (ok) {
+            if (d.id === 'tread') { addXP(id, 'speed', 28); addXP(id, 'dash', 14); pay(3); toast('Treadmill done', 'Speed and dash XP earned', 'i-run'); S2.player.anim = 'celebrate'; S2.player.animT = 0; }
+            if (d.id === 'foot') { addXP(id, 'dash', 16); addXP(id, 'power', 12); addXP(id, 'tackle', 12); pay(3); toast('Footwork complete', 'Dash, power and tackle XP earned', 'i-bolt'); S2.player.anim = 'celebrate'; S2.player.animT = 0; }
+            if (d.id === 'juggle') {
+                const xp = Math.min(40, d.score * 4); addXP(id, 'jump', xp);
+                const cr = Math.round(d.score * 1.2); pay(cr);
+                toast(d.score >= 8 ? 'Nice keep-up' : 'Juggle over', d.score + ' in a row' + (xp ? ', +' + xp + ' jump XP' : ''), 'i-ball');
+            }
+            if (d.id === 'kick') { addXP(id, 'power', 35); pay(6); toast('Kick drill goal', '+35 power XP, +6 credits', 'i-target'); S2.player.anim = 'celebrate'; S2.player.animT = 0; S2.shake = 0.28; }
+        }
+        S2.drill = null;
+        if (S2.player.anim !== 'celebrate') S2.player.anim = 'idle';
+    }
+    function pay(n) { if (n && window.__fin && window.__fin.addCredits) window.__fin.addCredits(n); }
+
+    function footStep(dir) {
+        const d = S2.drill; if (!d || d.id !== 'foot' || d.done) return;
+        if (d.seq[d.i] === dir) {
+            d.i++; d.flash = 0.15; puff(S2.player.x, 0, 3);
+            if (d.i >= d.seq.length) { d.done = true; endDrill(true); }
+        } else { d.flash = 0.2; }
+    }
+    function shoot2d() {
+        if (S2.intro) { skipIntro(); return; }
+        const d = S2.drill, p = S2.player;
+        if (d && d.id === 'juggle') { juggleTap(); return; }
+        if (d && d.id === 'kick') { kickRelease(); return; }
+        if (d && d.id === 'foot') { footStep('U'); return; }
+        // loose kick if standing at the range without starting
+        if (S2.near && S2.near.id === 'kick') { startDrill('kick'); kickRelease(); }
+    }
+    function shootHold(on) {
+        const d = S2.drill; if (!d || d.id !== 'kick') return;
+        d.held = on;
+        if (!on && d.power > 0.05) kickRelease();
+    }
+    function juggleTap() {
+        const d = S2.drill, b = S2.ball; if (!d || !b) return;
+        if (b.y < 1.15 && b.vy <= 2.2) {
+            b.vy = 4.2 + Math.random() * 0.6; b.vx = (Math.random() - 0.5) * 0.8;
+            d.score++; S2.player.anim = 'juggle'; S2.player.animT = 0;
+            if (d.score >= d.need) { d.done = true; endDrill(true); }
+        }
+    }
+    function kickRelease() {
+        const d = S2.drill, b = S2.ball, p = S2.player;
+        if (!d || !b || !b.owned) return;
+        const pow = Math.max(0.35, d.power || 0.7);
+        b.owned = false; b.on = true;
+        b.x = p.x + 0.5 * p.face; b.y = 0.45;
+        b.vx = p.face * (8 + 10 * pow); b.vy = 2.2 + 3.4 * pow;
+        p.anim = 'kick'; p.animT = 0; d.power = 0; d.held = false; S2.shake = 0.12;
+        puff(b.x, 0.2, 6);
+    }
+
+    function updateSide2D(dt) {
+        if (dt > 0.05) dt = 0.05;
+        fit();
+        S2.t += dt;
+        if (S2.shake > 0) S2.shake = Math.max(0, S2.shake - dt);
+        const p = S2.player;
+        if (S2.intro) updateIntro(dt);
+        else updatePlayer(dt);
+        S2.npcs.forEach((n) => updateNpc(n, dt));
+        updateBall(dt);
+        updateParts(dt);
+        updateNear();
+        updatePrompt();
+        if (!S2.intro && S2.capUntil && S2.t > S2.capUntil) {
+            S2.capUntil = 0;
+            if (typeof setCaption === 'function') setCaption(null);
+            const cap = $id('cine-caption'); if (cap) cap.classList.add('hidden');
+        }
+        if (!S2.intro && !S2.drill && S2.t - S2.gioSaid > 22) {
+            S2.gioSaid = S2.t;
+            const g = S2.npcs.find((n) => n.kind === 'gio');
+            if (g && Math.abs(g.x - p.x) < 8) { sayGio(GIO_NUDGE[(Math.random() * GIO_NUDGE.length) | 0]); S2.capUntil = S2.t + 3.6; }
+        }
+        const targetCam = S2.intro && S2.intro.phase === 'talk' ? 10 : p.x;
+        S2.cam += (targetCam - S2.cam) * (1 - Math.exp(-3.2 * dt));
+        const span = (S2.w / pxPerM()) * 0.7;
+        S2.cam = Math.max(W0 + 2, Math.min(W1 - span * 0.4, S2.cam));
+        if (S2.drill && S2.drill.id === 'kick' && game.controlled) pb.owner = game.controlled;
+    }
+    function updateIntro(dt) {
+        const I = S2.intro, p = S2.player;
+        I.t += dt;
+        if (I.phase === 'walk') {
+            p.vx = 2.6; p.x += p.vx * dt; p.face = 1; p.anim = 'walk'; p.animT += dt;
+            if (p.x >= 9.2 || I.t > 4.2) { I.phase = 'talk'; I.t = 0; p.x = 9.2; p.vx = 0; p.anim = 'idle'; sayGio(GIO_LINE); }
+        } else if (I.phase === 'talk') {
+            p.vx = 0; p.anim = 'idle';
+            const g = S2.npcs.find((n) => n.kind === 'gio');
+            if (g) g.face = p.x < g.x ? -1 : 1;
+            if (I.t > 4.6) endIntro2();
+        }
+    }
+    function updatePlayer(dt) {
+        const p = S2.player, d = S2.drill;
+        const ax = (d && d.lockMove && d.id !== 'tread') ? 0 : axisX();
+        if (d && d.id === 'foot' && Math.abs(ax) > 0.5) {
+            const dir = ax < 0 ? 'L' : 'R';
+            if (!d._held) { footStep(dir); d._held = true; }
+        } else if (d && d.id === 'foot' && Math.abs(ax) < 0.2) d._held = false;
+        if (d && d.id === 'tread') {
+            const run = ax > 0.2 || p.dashT > 0;
+            if (run) { d.fill += dt; p.anim = 'run'; p.animT += dt * 1.4; p.face = 1; }
+            else { p.anim = 'idle'; }
+            if (d.fill >= d.need) { d.done = true; endDrill(true); return; }
+        }
+        if (!(d && d.lockMove)) {
+            const spd = p.dashT > 0 ? 0 : (Math.abs(ax) > 0.7 ? 5.6 : 3.6);
+            if (p.dashT <= 0) p.vx = ax * spd;
+            if (ax > 0.15) p.face = 1; else if (ax < -0.15) p.face = -1;
+        }
+        if (p.dashT > 0) { p.dashT -= dt; if (p.dashT <= 0 && p.anim === 'dash') p.anim = 'idle'; }
+        p.vy -= 16 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.y < 0) { if (p.vy < -2) puff(p.x, 0, 3); p.y = 0; p.vy = 0; if (p.anim === 'jump') p.anim = 'idle'; }
+        p.x = Math.max(W0 + 0.6, Math.min(W1 - 0.6, p.x));
+        if (p.anim === 'kick' || p.anim === 'celebrate' || p.anim === 'eat' || p.anim === 'juggle') {
+            p.animT += dt;
+            if (p.anim === 'kick' && p.animT > 0.4) p.anim = 'idle';
+            if (p.anim === 'celebrate' && p.animT > 1.4) p.anim = 'idle';
+            if (p.anim === 'eat' && p.animT > 2.2) p.anim = 'idle';
+            if (p.anim === 'juggle' && p.animT > 0.28) p.anim = 'idle';
+        } else if (!(d && d.id === 'tread')) {
+            if (p.y > 0.08) p.anim = 'jump';
+            else if (p.dashT > 0) p.anim = 'dash';
+            else if (Math.abs(p.vx) > 4.2) p.anim = 'run';
+            else if (Math.abs(p.vx) > 0.25) p.anim = 'walk';
+            else p.anim = 'idle';
+            p.animT += dt * (p.anim === 'run' || p.anim === 'dash' ? 1.6 : 1);
+        }
+        if (d && d.id === 'kick' && d.held) d.power = Math.min(1, (d.power || 0) + dt * 0.85);
+    }
+    function updateNpc(n, dt) {
+        n.animT += dt;
+        if (n.kind === 'gio' && !S2.intro) {
+            if (n.wait > 0) n.wait -= dt;
+            else {
+                if (Math.abs(n.x - n.walkTo) < 0.15) {
+                    n.wait = 1.6 + Math.random() * 2.2;
+                    n.walkTo = 10 + Math.random() * 48;
+                    n.anim = 'idle'; n.vx = 0;
+                } else {
+                    n.face = n.walkTo > n.x ? 1 : -1;
+                    n.vx = n.face * 1.7; n.x += n.vx * dt; n.anim = 'walk';
+                }
+            }
+        } else if (n.kind === 'tread') { n.anim = 'run'; n.face = 1; }
+        else if (n.kind === 'jig') { n.anim = 'juggle'; }
+        else if (n.kind === 'chal') {
+            n.face = (S2.player.x < n.x) ? -1 : 1;
+            if (n.anim !== 'idle' && n.anim !== 'celebrate') n.anim = 'idle';
+        }
+    }
+    function updateBall(dt) {
+        const b = S2.ball; if (!b || !b.on || b.owned) return;
+        b.vy -= 13 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+        if (b.y < 0.18) {
+            b.y = 0.18; b.vy *= -0.42; b.vx *= 0.82;
+            if (Math.abs(b.vy) < 0.8) { b.vy = 0; }
+            if (S2.drill && S2.drill.id === 'juggle' && !S2.drill.done) { endDrill(S2.drill.score > 0); }
+        }
+        const d = S2.drill;
+        if (d && d.id === 'kick' && !b.owned) {
+            // goal mouth at x ~ 62, height 2.2
+            if (b.x > 61.2 && b.x < 64.2 && b.y > 0.15 && b.y < 2.25 && b.vx > 0) {
+                d.done = true; endDrill(true);
+                b.vx *= 0.2; b.vy = Math.abs(b.vy) * 0.3;
+            } else if (b.x > 66 || b.x < W0 || (Math.abs(b.vx) < 0.2 && b.y <= 0.2 && d.t > 0.8)) {
+                // miss: reset ball to player
+                b.owned = true; b.x = S2.player.x + 0.45 * S2.player.face; b.y = 0.22; b.vx = 0; b.vy = 0;
+            }
+        }
+        d && (d.t += dt);
+    }
+    function updateParts(dt) {
+        S2.parts = S2.parts.filter((q) => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy -= 2 * dt; return q.t < q.life; });
+    }
+    function updateNear() {
+        if (S2.intro || S2.drill) { S2.near = S2.drill ? { id: S2.drill.id, kind: 'drill' } : null; return; }
+        const x = S2.player.x;
+        let best = null, bd = 2.4;
+        S2.npcs.forEach((n) => {
+            if (n.kind !== 'chal') return;
+            const d = Math.abs(n.x - x);
+            if (d < bd) { bd = d; best = n; }
+        });
+        STATIONS.forEach((s) => {
+            const d = Math.abs(s.x - x);
+            if (d < Math.min(bd, s.w * 0.7 + 0.8)) { bd = d; best = s; }
+        });
+        S2.near = best;
+    }
+    function updatePrompt() {
+        const sp = $id('station-prompt'); if (!sp) return;
+        if (S2.intro || S2.in3d) { sp.classList.add('hidden'); return; }
+        const n = S2.near; const act = isComputer() ? 'Press F' : 'Tap START';
+        if (S2.drill) {
+            const d = S2.drill;
+            let t = '';
+            if (d.id === 'tread') t = 'TREADMILL<br><small>Hold right to fill the bar. ' + act + ' to leave.</small>';
+            if (d.id === 'foot') t = 'FOOTWORK  ' + (d.i + 1) + '/' + d.seq.length + '<br><small>Step ' + d.seq[d.i] + '. ' + act + ' to leave.</small>';
+            if (d.id === 'juggle') t = 'JUGGLE  ' + d.score + '<br><small>Tap SHOOT as it drops.</small>';
+            if (d.id === 'kick') t = 'KICK RANGE<br><small>Hold SHOOT, release at the goal.</small>';
+            sp.innerHTML = t; sp.classList.remove('hidden'); return;
+        }
+        if (!n) { sp.classList.add('hidden'); return; }
+        if (n.kind === 'chal') {
+            const beaten = save.beaten && save.beaten[n.id];
+            sp.innerHTML = n.look.name + '<br><small>' + act + ' to challenge to a 1v1' + (beaten ? '  (beaten)' : '') + '</small>';
+        } else {
+            sp.innerHTML = n.label + '<br><small>' + (isComputer() ? n.sub.replace('Tap START', 'Press F') : n.sub) + '</small>';
+        }
+        sp.classList.remove('hidden');
+    }
+
+    // ---------- draw ----------
+    function drawSide2D() {
+        fit();
+        const ctx = S2.ctx, w = S2.w, h = S2.h, dpr = S2.dpr; if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        const sh = S2.shake ? (Math.random() - 0.5) * 8 * S2.shake : 0;
+        ctx.save();
+        ctx.translate(sh, sh * 0.4);
+        drawRoom(ctx, w, h);
+        const actors = S2.npcs.concat([S2.player]).sort((a, b) => a.x - b.x);
+        actors.forEach((a) => { if (a.y <= 0.02) drawShadow(ctx, a); });
+        if (S2.ball && S2.ball.on) drawBallShadow(ctx, S2.ball);
+        actors.forEach((a) => drawActor(ctx, a));
+        if (S2.ball && S2.ball.on) drawBall(ctx, S2.ball);
+        drawParts(ctx);
+        drawStationLabels(ctx);
+        if (S2.drill && S2.drill.id === 'tread') drawTreadMeter(ctx);
+        if (S2.drill && S2.drill.id === 'kick' && S2.drill.held) drawPower(ctx);
+        ctx.restore();
+        if (S2.fade > 0.01) { ctx.fillStyle = 'rgba(8,12,22,' + S2.fade + ')'; ctx.fillRect(0, 0, w, h); }
+        // faint grain
+        ctx.globalAlpha = 0.035; ctx.fillStyle = '#0b1020';
+        for (let i = 0; i < 40; i++) ctx.fillRect((i * 97 + S2.t * 20) % w, (i * 53) % h, 2, 2);
+        ctx.globalAlpha = 1;
+    }
+    function drawRoom(ctx, w, h) {
+        const gy = groundY();
+        // wall
+        const sky = ctx.createLinearGradient(0, 0, 0, gy);
+        sky.addColorStop(0, '#d8efe4'); sky.addColorStop(0.45, '#f3f1ea'); sky.addColorStop(1, '#e7efe8');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+        // green roof band
+        ctx.fillStyle = '#2f6b55'; ctx.fillRect(0, 0, w, h * 0.09);
+        ctx.fillStyle = '#3e8a6c'; ctx.fillRect(0, h * 0.09, w, 6);
+        // orange hall stripe
+        const sy0 = gy - pxPerM() * 2.55;
+        ctx.fillStyle = '#ff7a1a'; ctx.fillRect(0, sy0, w, 10);
+        ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(0, sy0, w, 2);
+        // floor
+        const fl = ctx.createLinearGradient(0, gy, 0, h);
+        fl.addColorStop(0, '#8fcfaf'); fl.addColorStop(1, '#6eaa8d');
+        ctx.fillStyle = fl; ctx.fillRect(0, gy, w, h - gy);
+        // pitch lines on floor
+        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(0, gy + 2); ctx.lineTo(w, gy + 2); ctx.stroke();
+        const c0 = sx(38), cR = pxPerM() * 3.2;
+        ctx.beginPath(); ctx.arc(c0, gy + 8, cR, Math.PI, 0); ctx.stroke();
+        // mid line
+        const mx = sx(38);
+        ctx.beginPath(); ctx.moveTo(mx, gy); ctx.lineTo(mx, h); ctx.stroke();
+        // windows
+        for (let i = 0; i < 6; i++) {
+            const x = sx(8 + i * 12);
+            if (x < -40 || x > w + 40) continue;
+            ctx.fillStyle = 'rgba(180, 220, 230, .55)';
+            ctx.fillRect(x, gy - pxPerM() * 4.4, pxPerM() * 2.4, pxPerM() * 1.6);
+            ctx.strokeStyle = 'rgba(30,40,50,.25)'; ctx.lineWidth = 2;
+            ctx.strokeRect(x, gy - pxPerM() * 4.4, pxPerM() * 2.4, pxPerM() * 1.6);
+            // light shaft
+            ctx.fillStyle = 'rgba(255,255,230,.07)';
+            ctx.beginPath(); ctx.moveTo(x, gy - pxPerM() * 2.8); ctx.lineTo(x + pxPerM() * 2.4, gy - pxPerM() * 2.8); ctx.lineTo(x + pxPerM() * 4, gy); ctx.lineTo(x - pxPerM(), gy); ctx.fill();
+        }
+        drawDoors(ctx, gy);
+        drawCafe(ctx, gy);
+        drawBoard(ctx, gy);
+        drawTreads(ctx, gy);
+        drawLadder(ctx, gy);
+        drawJuggleCourt(ctx, gy);
+        drawGoals(ctx, gy);
+        drawBanners(ctx, gy);
+        // floor front edge
+        ctx.fillStyle = 'rgba(20,40,30,.12)'; ctx.fillRect(0, h - 8, w, 8);
+    }
+    function drawDoors(ctx, gy) {
+        const s = pxPerM();
+        const open = S2.intro ? Math.min(1, (S2.player.x - 2) / 5) : 1;
+        const x = sx(2.2);
+        const h = s * 3.4, w = s * 1.15;
+        ctx.fillStyle = '#3d4a58'; ctx.fillRect(x - 8, gy - h - 10, w * 2 + 16, 10);
+        // left / right leaves
+        ctx.save();
+        ctx.fillStyle = '#5c3a24'; ctx.strokeStyle = '#1a120c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.rect(x, gy - h, w * (1 - open * 0.85), h); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.rect(x + w + open * w * 0.85, gy - h, w * (1 - open * 0.85), h); ctx.fill(); ctx.stroke();
+        ctx.restore();
+    }
+    function banner(ctx, x, y, text, w) {
+        const px = sx(x), py = sy(y);
+        if (px < -120 || px > S2.w + 120) return;
+        const s = pxPerM();
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        roundRect(ctx, px - w * s / 2, py - 16, w * s, 28, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(11,16,32,.15)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#0b1020';
+        ctx.font = 'italic 900 ' + Math.round(11 * (s / 40) + 9) + 'px "Segoe UI",system-ui,sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, px, py - 2);
+        ctx.restore();
+    }
+    function drawBanners(ctx, gy) {
+        banner(ctx, 18.6, 3.5, 'STATS BOARD', 4.2);
+        banner(ctx, 28.4, 3.5, 'TREADMILL', 3.6);
+        banner(ctx, 35.6, 3.5, 'FOOTWORK LADDER', 5.2);
+        banner(ctx, 45.8, 3.5, 'JUGGLE COURT', 4.4);
+        banner(ctx, 54.8, 3.5, 'KICK RANGE', 3.8);
+        banner(ctx, 12.2, 3.5, 'CAFE', 2.6);
+        // stadium signage
+        const s = pxPerM();
+        const px = sx(38);
+        ctx.save();
+        ctx.fillStyle = '#0b1020';
+        ctx.font = 'italic 900 ' + Math.round(s * 0.42) + 'px "Segoe UI",system-ui,sans-serif';
+        ctx.textAlign = 'center'; ctx.globalAlpha = 0.12;
+        ctx.fillText('FREE KICK STADIUM', px, gy - s * 4.7);
+        ctx.globalAlpha = 1; ctx.restore();
+    }
+    function drawCafe(ctx, gy) {
+        const s = pxPerM(), x = sx(12.2), y = gy;
+        if (x < -80 || x > S2.w + 80) return;
+        ctx.fillStyle = '#c0793a'; ctx.fillRect(x - s * 2.1, y - s * 1.15, s * 4.2, s * 1.15);
+        ctx.fillStyle = '#6a3a18'; ctx.fillRect(x - s * 2.2, y - s * 1.22, s * 4.4, s * 0.12);
+        ctx.fillStyle = '#f3e2c8'; ctx.fillRect(x - s * 1.5, y - s * 2.3, s * 2.2, s * 0.95);
+        ctx.fillStyle = '#0b1020'; ctx.font = '700 ' + Math.round(s * 0.16) + 'px "Segoe UI",sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText('MENU', x - s * 0.4, y - s * 1.55);
+        // stools
+        [ -1.4, -0.4, 0.6 ].forEach((ox) => {
+            ctx.fillStyle = '#2a2e38'; ctx.fillRect(x + ox * s - 5, y - s * 0.55, 10, s * 0.55);
+            ctx.beginPath(); ctx.arc(x + ox * s, y - s * 0.58, 9, 0, Math.PI * 2); ctx.fillStyle = '#3a3f4c'; ctx.fill();
+        });
+    }
+    function drawBoard(ctx, gy) {
+        const s = pxPerM(), x = sx(18.6), y = gy - s * 1.1;
+        if (x < -60 || x > S2.w + 60) return;
+        ctx.fillStyle = '#1a2230'; roundRect(ctx, x - s * 1.5, y - s * 1.7, s * 3, s * 1.7, 8); ctx.fill();
+        ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 3; ctx.stroke();
+        const id = heroId(); const h = (save.heroes && save.heroes[id]) || {};
+        ctx.fillStyle = '#fff'; ctx.font = 'italic 900 ' + Math.round(s * 0.2) + 'px "Segoe UI",sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText((looks(id).name || id).toUpperCase(), x, y - s * 1.4);
+        ctx.font = '700 ' + Math.round(s * 0.13) + 'px "Segoe UI",sans-serif'; ctx.fillStyle = '#c9d4e3';
+        ctx.fillText('SPD ' + (h.speed || 0) + '  JMP ' + (h.jump || 0) + '  DSH ' + (h.dash || 0), x, y - s * 1.05);
+        ctx.fillText('POW ' + (h.power || 0) + '  TCK ' + (h.tackle || 0), x, y - s * 0.82);
+        const cr = (window.__fin && window.__fin.credits) ? window.__fin.credits() : (save.credits || 0);
+        ctx.fillStyle = '#ffd36b'; ctx.fillText('CREDITS  ' + cr, x, y - s * 0.52);
+        ctx.fillStyle = '#3a4558'; ctx.fillRect(x - s * 0.15, y, s * 0.3, s * 1.1);
+    }
+    function drawTreads(ctx, gy) {
+        const s = pxPerM(), x = sx(28.4);
+        if (x < -80 || x > S2.w + 80) return;
+        [0, 1.15].forEach((ox, i) => {
+            const px = x + ox * s * 1.1;
+            ctx.fillStyle = '#2a3140'; ctx.fillRect(px - s * 0.9, gy - s * 0.22, s * 1.8, s * 0.22);
+            ctx.fillStyle = '#141820'; ctx.fillRect(px + s * 0.55, gy - s * 1.15, s * 0.16, s * 1.15);
+            ctx.fillStyle = '#3a4254'; ctx.fillRect(px + s * 0.3, gy - s * 1.2, s * 0.55, s * 0.18);
+            ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 1;
+            for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(px - s * 0.7, gy - 4 - k * 4); ctx.lineTo(px + s * 0.5, gy - 4 - k * 4); ctx.stroke(); }
+        });
+    }
+    function drawLadder(ctx, gy) {
+        const s = pxPerM(), x = sx(35.6);
+        if (x < -80 || x > S2.w + 80) return;
+        ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3;
+        for (let i = 0; i < 8; i++) {
+            const px = x - s * 1.6 + i * s * 0.46;
+            ctx.beginPath(); ctx.moveTo(px, gy + 4); ctx.lineTo(px, gy + s * 0.55); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(255,211,107,.5)'; ctx.lineWidth = 2;
+        ctx.strokeRect(x - s * 1.7, gy + 2, s * 3.5, s * 0.58);
+    }
+    function drawJuggleCourt(ctx, gy) {
+        const s = pxPerM(), x = sx(45.8);
+        if (x < -80 || x > S2.w + 80) return;
+        ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2;
+        ctx.strokeRect(x - s * 1.6, gy + 2, s * 3.2, s * 0.7);
+    }
+    function drawGoals(ctx, gy) {
+        const s = pxPerM();
+        [[4.5, 1], [62.2, -1]].forEach((g) => {
+            const x = sx(g[0]), f = g[1];
+            if (x < -100 || x > S2.w + 100) return;
+            ctx.strokeStyle = '#f4f6fa'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x, gy);
+            ctx.lineTo(x, gy - s * 2.2);
+            ctx.lineTo(x + f * s * 1.4, gy - s * 2.2);
+            ctx.lineTo(x + f * s * 1.4, gy);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1;
+            for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x, gy - s * 2.2 * i / 5); ctx.lineTo(x + f * s * 1.4, gy - s * 2.2 * i / 5); ctx.stroke(); }
+        });
+        // cones
+        [26, 33, 40, 49].forEach((cx) => {
+            const x = sx(cx); if (x < -20 || x > S2.w + 20) return;
+            ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.moveTo(x, gy - 16); ctx.lineTo(x + 7, gy); ctx.lineTo(x - 7, gy); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.fillRect(x - 5, gy - 8, 10, 3);
+        });
+    }
+    function drawTreadMeter(ctx) {
+        const d = S2.drill; if (!d) return;
+        const w = 180, h = 14, x = S2.w / 2 - w / 2, y = groundY() - pxPerM() * 3.2;
+        ctx.fillStyle = 'rgba(11,16,32,.55)'; roundRect(ctx, x, y, w, h, 7); ctx.fill();
+        ctx.fillStyle = '#ff7a1a'; roundRect(ctx, x + 2, y + 2, Math.max(0, (w - 4) * (d.fill / d.need)), h - 4, 5); ctx.fill();
+    }
+    function drawPower(ctx) {
+        const d = S2.drill; const w = 160, h = 10, x = S2.w / 2 - w / 2, y = groundY() - pxPerM() * 3.0;
+        ctx.fillStyle = 'rgba(11,16,32,.55)'; roundRect(ctx, x, y, w, h, 5); ctx.fill();
+        ctx.fillStyle = d.power > 0.72 && d.power < 0.92 ? '#3dcc8a' : '#ff7a1a';
+        ctx.fillRect(x + 2, y + 2, (w - 4) * d.power, h - 4);
+    }
+    function drawStationLabels() { /* banners already drawn */ }
+    function drawShadow(ctx, a) {
+        const x = sx(a.x), y = groundY() + 4;
+        ctx.fillStyle = 'rgba(20,30,25,.22)';
+        ctx.beginPath(); ctx.ellipse(x, y, 16 * a.look.scale, 5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    function drawBallShadow(ctx, b) {
+        const x = sx(b.x), y = groundY() + 4;
+        ctx.fillStyle = 'rgba(20,30,25,.2)';
+        ctx.beginPath(); ctx.ellipse(x, y, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    function drawBall(ctx, b) {
+        const x = sx(b.x), y = sy(b.y);
+        const r = Math.max(5, pxPerM() * 0.22);
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#f4f6fa'; ctx.fill();
+        ctx.strokeStyle = '#0b1020'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.strokeStyle = '#e8402a'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0.4, 2.2); ctx.stroke();
+    }
+    function drawParts(ctx) {
+        S2.parts.forEach((q) => {
+            const a = 1 - q.t / q.life;
+            ctx.globalAlpha = a * 0.5;
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), q.r * pxPerM() * 2, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+    }
+    function roundRect(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+    }
+
+    function drawActor(ctx, a) {
+        const L = a.look, s = pxPerM() * 0.95 * L.scale;
+        const x = sx(a.x), y = sy(a.y);
+        const face = a.face || 1;
+        const t = a.animT || 0;
+        let bob = 0, lean = 0, legA = 0, legB = 0, armA = 0, armB = 0, kickLeg = 0;
+        if (a.anim === 'idle') { bob = Math.sin(t * 5) * s * 0.015; armA = Math.sin(t * 3) * 0.08; armB = -armA; }
+        else if (a.anim === 'walk') { const w = t * 9; bob = Math.abs(Math.sin(w)) * s * 0.05; legA = Math.sin(w) * 0.55; legB = -legA; armA = -legA * 0.7; armB = -armA; }
+        else if (a.anim === 'run' || a.anim === 'dash') { const w = t * 14; bob = Math.abs(Math.sin(w)) * s * 0.08; lean = 0.22; legA = Math.sin(w) * 0.85; legB = -legA; armA = -legA * 0.85; armB = -armA; }
+        else if (a.anim === 'jump') { bob = 0; legA = -0.5; legB = 0.35; armA = -1.1; armB = -0.9; }
+        else if (a.anim === 'kick') { const u = Math.min(1, t / 0.28); kickLeg = -0.2 + u * 1.4; legA = kickLeg; legB = -0.25; armA = 0.6; armB = -0.5; lean = 0.15; }
+        else if (a.anim === 'juggle') { legA = 0.9; legB = 0; armA = -0.4; armB = 0.2; }
+        else if (a.anim === 'eat') { armA = -1.6; armB = 0.2; bob = -s * 0.25; }
+        else if (a.anim === 'celebrate') { const w = t * 10; bob = Math.abs(Math.sin(w)) * s * 0.16; armA = -2.2; armB = -2.0; }
+        else if (a.anim === 'talk') { armA = -0.8 + Math.sin(t * 6) * 0.3; }
+
+        ctx.save();
+        ctx.translate(x, y - bob);
+        ctx.scale(face, 1);
+        if (lean) ctx.rotate(-lean * 0.25);
+        if (a.anim === 'dash') {
+            ctx.globalAlpha = 0.18; ctx.translate(-s * 0.25, 0); // afterimage offset is in local space
+        }
+        const ink = '#16181f';
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = ink; ctx.lineWidth = a.kind === 'gio' || !L.stick ? 2.05 : 1.7;
+        const hipY = -s * 0.72, headY = -s * 1.52, shoulderY = -s * 1.18;
+        // legs
+        drawLimb(ctx, 0, hipY, 0.18 * s, hipY + Math.cos(legA) * s * 0.05, Math.sin(legA) * s * 0.55 + s * 0.02, s * 0.72, L.shorts, true);
+        drawLimb(ctx, 0, hipY, -0.18 * s, hipY + Math.cos(legB) * s * 0.05, Math.sin(legB) * s * 0.55 + s * 0.02, s * 0.72, L.shorts, true);
+        // shorts / pelvis
+        if (!L.stick || a.kind !== 'player' || true) {
+            ctx.fillStyle = L.suit ? '#1a1c24' : L.shorts;
+            ctx.beginPath(); ctx.ellipse(0, hipY - s * 0.02, s * 0.22, s * 0.16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        // torso
+        if (L.suit) {
+            ctx.fillStyle = '#1a1c24';
+            ctx.beginPath(); ctx.moveTo(-s * 0.18, hipY - s * 0.12); ctx.lineTo(-s * 0.2, shoulderY); ctx.lineTo(s * 0.2, shoulderY); ctx.lineTo(s * 0.18, hipY - s * 0.12); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#f4f1ea'; ctx.fillRect(-s * 0.07, shoulderY, s * 0.14, s * 0.38);
+        } else if (L.stick && L.id === 'jerry') {
+            ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(0, shoulderY); ctx.stroke();
+        } else {
+            ctx.fillStyle = L.shirt;
+            ctx.beginPath(); ctx.moveTo(-s * 0.2, hipY - s * 0.1); ctx.lineTo(-s * 0.22, shoulderY + s * 0.04); ctx.lineTo(s * 0.22, shoulderY + s * 0.04); ctx.lineTo(s * 0.2, hipY - s * 0.1); ctx.closePath(); ctx.fill(); ctx.stroke();
+            // number
+            ctx.save(); ctx.scale(face, 1); ctx.fillStyle = L.shirt2 || '#fff';
+            ctx.font = 'italic 900 ' + Math.round(s * 0.22) + 'px "Segoe UI",sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const num = (game.controlled && L.id === heroId() && game.controlled.number) ? String(game.controlled.number) : (L.id === heroId() ? '10' : '');
+            ctx.fillText(num, 0, (hipY + shoulderY) / 2);
+            ctx.restore();
+        }
+        // arms
+        drawLimb(ctx, -s * 0.2, shoulderY + s * 0.04, -s * 0.08, shoulderY + s * 0.2, Math.sin(armA) * s * 0.45, s * 0.62, null, false);
+        drawLimb(ctx, s * 0.2, shoulderY + s * 0.04, s * 0.08, shoulderY + s * 0.2, Math.sin(armB) * s * 0.45, s * 0.62, null, false);
+        // head
+        const hx = lean * s * 0.05, hy = headY;
+        ctx.fillStyle = L.stick && L.id === 'jerry' ? '#f7f4ee' : L.skin;
+        ctx.beginPath(); ctx.ellipse(hx, hy, s * 0.22, s * 0.24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // hair
+        drawHair(ctx, L, hx, hy, s);
+        // eyes (side-ish, looking along face — since we flipped with scale, eyes on +x are "front")
+        ctx.fillStyle = ink;
+        ctx.beginPath(); ctx.arc(hx + s * 0.08, hy - s * 0.02, s * 0.035, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(hx + s * 0.16, hy - s * 0.02, s * 0.035, 0, Math.PI * 2); ctx.fill();
+        if (L.glasses) {
+            ctx.strokeStyle = ink; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(hx + s * 0.08, hy - s * 0.02, s * 0.07, 0, Math.PI * 2);
+            ctx.moveTo(hx + s * 0.15, hy - s * 0.02); ctx.arc(hx + s * 0.16, hy - s * 0.02, s * 0.07, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        if (L.mic) {
+            ctx.strokeStyle = ink; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(s * 0.28, shoulderY + s * 0.5); ctx.lineTo(s * 0.22, hy + s * 0.1); ctx.stroke();
+            ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(s * 0.22, hy + s * 0.1, s * 0.06, 0, Math.PI * 2); ctx.fill();
+        }
+        // name
+        if (a.kind === 'chal' || a.kind === 'gio') {
+            ctx.restore(); // leave local, draw name in world
+            ctx.save();
+            ctx.font = 'italic 800 11px "Segoe UI",system-ui,sans-serif';
+            ctx.textAlign = 'center'; ctx.fillStyle = '#0b1020';
+            ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3;
+            const beaten = a.kind === 'chal' && save.beaten && save.beaten[a.id];
+            const label = (L.name || '').toUpperCase() + (beaten ? '  BEATEN' : (a.kind === 'chal' ? '' : ''));
+            ctx.strokeText(label, x, y - s * 1.85); ctx.fillText(label, x, y - s * 1.85);
+            if (a.kind === 'chal') {
+                ctx.font = '700 8px "Segoe UI",system-ui,sans-serif'; ctx.fillStyle = '#e8402a';
+                ctx.strokeText('1V1', x, y - s * 1.85 - 12); ctx.fillText('1V1', x, y - s * 1.85 - 12);
+            }
+            ctx.restore();
+            return;
+        }
+        ctx.restore();
+    }
+    function drawLimb(ctx, sx0, sy0, hipx, hipy, swingX, len, sockColor, isLeg) {
+        // simplified stick limb from (0, hip) or shoulder with a swing
+        const x0 = isLeg ? hipx : sx0;
+        const y0 = isLeg ? hipy : sy0;
+        const x1 = x0 + (isLeg ? swingX * 0.15 : swingX * 0.2);
+        const y1 = y0 + len * 0.55;
+        const x2 = x0 + swingX;
+        const y2 = y0 + len;
+        ctx.beginPath(); ctx.moveTo(isLeg ? 0 : sx0, isLeg ? (y0) : sy0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        if (isLeg) {
+            // shoe
+            ctx.fillStyle = '#1a1c24';
+            ctx.beginPath(); ctx.ellipse(x2 + 4, y2 + 1, 7, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+    function drawHair(ctx, L, hx, hy, s) {
+        ctx.fillStyle = L.hairColor || '#1a1a22';
+        ctx.strokeStyle = '#16181f'; ctx.lineWidth = 1.4;
+        if (L.id === 'jerry' && L.stick) {
+            // tiny ink tuft
+            ctx.beginPath(); ctx.moveTo(hx - s * 0.1, hy - s * 0.2); ctx.quadraticCurveTo(hx, hy - s * 0.38, hx + s * 0.16, hy - s * 0.16); ctx.stroke();
+            return;
+        }
+        if (L.hair === 'crop') {
+            ctx.beginPath(); ctx.ellipse(hx - s * 0.02, hy - s * 0.14, s * 0.22, s * 0.14, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
+        } else if (L.hair === 'curly') {
+            for (let i = 0; i < 7; i++) {
+                const a = -0.2 + i * 0.35;
+                ctx.beginPath(); ctx.arc(hx + Math.cos(a) * s * 0.18, hy - s * 0.14 + Math.sin(a) * s * 0.08, s * 0.09, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (L.hair === 'gio') {
+            ctx.beginPath();
+            ctx.moveTo(hx - s * 0.22, hy - s * 0.02);
+            ctx.lineTo(hx - s * 0.1, hy - s * 0.32);
+            ctx.lineTo(hx + s * 0.05, hy - s * 0.22);
+            ctx.lineTo(hx + s * 0.24, hy - s * 0.28);
+            ctx.lineTo(hx + s * 0.18, hy - s * 0.02);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else {
+            // nason mop + gold tips
+            ctx.beginPath();
+            ctx.ellipse(hx - s * 0.02, hy - s * 0.12, s * 0.24, s * 0.16, -0.2, 0, Math.PI * 2); ctx.fill();
+            if (L.hair2) {
+                ctx.fillStyle = L.hair2;
+                ctx.beginPath(); ctx.ellipse(hx + s * 0.14, hy - s * 0.18, s * 0.1, s * 0.07, 0.4, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+    }
+
+    function tickFade(dt) {
+        const dir = S2.fadeTo - S2.fade;
+        if (Math.abs(dir) < 0.01) {
+            S2.fade = S2.fadeTo;
+            if (S2.in3d && S2.fade >= 1 && S2.pendingTalk) {
+                const npc = S2.pendingTalk; S2.pendingTalk = null;
+                try { window.__fin.startTalkChallenge(npc); } catch (e) { console.warn(e); back2D(); }
+            }
+            if (S2.canvas) {
+                if (S2.in3d && S2.fade >= 1) S2.canvas.style.opacity = '0';
+                else S2.canvas.style.opacity = '1';
+            }
+            return;
+        }
+        S2.fade += Math.sign(dir) * Math.min(Math.abs(dir), dt * 3.2);
+        if (S2.canvas) S2.canvas.style.opacity = String(1 - S2.fade);
+    }
+
+    // ---------- hooks ----------
+    const _startT = startTraining;
+    startTraining = function (tut) {
+        makeCanvas();
+        document.body.classList.add('side2d');
+        if (S2.canvas) S2.canvas.style.opacity = '1';
+        fit();
+        _startT(tut);
+        if (game.tutorial) { stopSide2D(); return; }
+        try {
+            const _ut0 = _updateT;
+            for (let i = 0; i < 40 && !game._dPlaced; i++) _ut0(0.05);
+        } catch (e) { /* placement is retried on first 1v1 */ }
+        startSide2D();
+    };
+
+    // captured after we assign below; filled in at wrap time
+    let _updateT = updateTraining;
+    const _utWrap = function (dt) {
+        if (S2.active) {
+            tickFade(dt);
+            if (!S2.in3d) {
+                updateSide2D(dt);
+                drawSide2D();
+                return;
+            }
+            if (S2.fade < 0.999) drawSide2D();
+        }
+        _updateT(dt);
+    };
+    updateTraining = _utWrap;
+    // If 76 loaded first, this is the 76 wrap. Good.
+
+    const _stopT = stopTraining;
+    stopTraining = function () {
+        stopSide2D();
+        _stopT();
+    };
+
+    const _ua = userAction;
+    userAction = function (name) {
+        if (S2.active && !S2.in3d) {
+            if (name === 'action') { interact2d(); return; }
+            if (name === 'jump') { jump2d(); return; }
+            if (name === 'dash') { dash2d(); return; }
+            if (name === 'shoot' || name === 'kick') {
+                if (S2.drill && S2.drill.id === 'kick') { shootHold(true); return; }
+                shoot2d(); return;
+            }
+            if (name === 'pass' || name === 'switch') return;
+            return;
+        }
+        return _ua.apply(this, arguments);
+    };
+
+    // hold-to-charge for kick drill
+    window.addEventListener('keydown', (e) => {
+        if (!S2.active || S2.in3d) return;
+        if (e.code === 'Space') shootHold(true);
+    });
+    window.addEventListener('keyup', (e) => {
+        if (!S2.active || S2.in3d) return;
+        if (e.code === 'Space') shootHold(false);
+    });
+    window.addEventListener('pointerup', () => {
+        if (!S2.active || S2.in3d) return;
+        if (S2.drill && S2.drill.id === 'kick' && S2.drill.held) shootHold(false);
+    });
+
+    const _rm = readMoveInput;
+    readMoveInput = function () {
+        if (S2.active && !S2.in3d) {
+            const v = new THREE.Vector2();
+            return v;
+        }
+        return _rm.apply(this, arguments);
+    };
+
+    // Return from a 1v1 result to the 2D hall, not 3D walking.
+    if (window.__fin) { /* closeResult is closed over; wrap buttons */ }
+    const walkBtn = $id('v1-walk');
+    const againBtn = $id('v1-again');
+    if (walkBtn) {
+        walkBtn.addEventListener('click', () => { if (S2.active) back2D(); });
+    }
+    if (againBtn) {
+        againBtn.addEventListener('click', () => { if (S2.active) { S2.in3d = true; S2.fadeTo = 1; document.body.classList.add('side2d-3d'); } });
+    }
+
+    const _eat = typeof eatCafeMeal === 'function' ? eatCafeMeal : null;
+    if (_eat) {
+        eatCafeMeal = function (id) {
+            const cr = typeof save !== 'undefined' ? save.credits : 0;
+            _eat(id);
+            if (S2.active && typeof save !== 'undefined' && save.credits < cr) {
+                S2.player.anim = 'eat'; S2.player.animT = 0;
+            }
+        };
+    }
+
+    window.__s2 = S2;
 })();
 
 </script>
