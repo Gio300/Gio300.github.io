@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261204T130857 -->
+<!-- FreeKickStadium v0.6 #20261204T134917 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -964,7 +964,14 @@ body.side2d:not(.side2d-3d) #cine-caption .c2{
   body.side2d:not(.side2d-3d) #cine-caption .c2{font-size:12px !important}
   body.training #train-hud{top:3px}
 }
+/* Gio coaching in the real-match 1v1: small outlined lines under the scoreboard */
+body.duel #cine-caption{left:50%;top:138px;bottom:auto;transform:translateX(-50%);width:min(92%,440px);padding:0 8px;z-index:32}
+body.duel #cine-caption .c1{font-size:9px;letter-spacing:.16em;margin:0 0 2px;opacity:.95}
+body.duel #cine-caption .c2{font-size:14px !important;line-height:1.28;letter-spacing:0;text-transform:none;margin:0;background:none !important;-webkit-background-clip:border-box !important;background-clip:border-box !important;color:#fff !important;filter:none !important;-webkit-text-stroke:.7px #0b1020;paint-order:stroke fill;text-shadow:-1px -1px 0 #0b1020,1px -1px 0 #0b1020,-1px 1px 0 #0b1020,1px 1px 0 #0b1020,0 2px 8px rgba(0,0,0,.55)}
+@media (orientation:landscape) and (max-height:500px){body.duel #cine-caption{top:74px;width:min(70%,520px)}body.duel #cine-caption .c2{font-size:12px !important}}
 body.side2d:not(.side2d-3d) #stam-hud{display:none !important}
+body.side2d:not(.side2d-3d) .hud-bottom .ctl-card{display:none !important}
+body.side2d:not(.fk-on) #station-prompt{bottom:70px}
 body.side2d #station-prompt{bottom:16px;font-size:12px;letter-spacing:.04em;z-index:35}
 body.fk-on.side2d #station-prompt{bottom:12px}
 body.training #train-hud .eyebrow{max-width:72px;overflow:hidden;text-overflow:ellipsis}
@@ -1351,7 +1358,7 @@ body.training #train-hud .eyebrow{max-width:72px;overflow:hidden;text-overflow:e
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261204T130857";
+const BUILD_ID = "FreeKickStadium v0.6 #20261204T134917";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -5395,7 +5402,7 @@ function buildTeams() {
     // v0.5: your star (picked on the select screen) wears your number; the other three roster heroes are teammates
     const star = PLAYABLE.includes(save.char) ? save.char : 'nason';
     const mates = PLAYABLE.filter((c) => c !== star);
-    const teamChars = [[null, mates[0], mates[1], mates[2], star], [null, 'ikear', 'alfredo', 'nason', 'ikear']];
+    const teamChars = [[null, mates[0], mates[1], mates[2], star], [null, game.duel ? game.duel.opp : 'ikear', 'alfredo', 'nason', 'ikear']];
     for (let team = 0; team < 2; team++) {
         for (let i = 0; i < 5; i++) {
             let rig, posRef = null;
@@ -5417,8 +5424,10 @@ function buildTeams() {
                 if (cid && team === 0) rig = new Rig(rosterOpts(cid, rb));
                 else if (cid) { // rival palette variants of the same clean bodies (no glasses, own hair colour and skin)
                     const ro = rosterOpts(cid, rb);
-                    ro.glasses = false; ro.hairColor = pick(['#1a1a22', '#3a2a1e', '#7a4a2a', '#c8202c']); ro.hair2 = null;
-                    ro.skin = pick([0xf1c9a5, 0xe0ac69, 0xc68642, 0x8d5524]);
+                    if (!(game.duel && i === 1)) {
+                        ro.glasses = false; ro.hairColor = pick(['#1a1a22', '#3a2a1e', '#7a4a2a', '#c8202c']); ro.hair2 = null;
+                        ro.skin = pick([0xf1c9a5, 0xe0ac69, 0xc68642, 0x8d5524]);
+                    }
                     rig = new Rig(ro);
                 } else rig = new Rig(base);
                 rig.char = cid;
@@ -5434,10 +5443,19 @@ function buildTeams() {
         }
     }
     game.controlled = game.players[4];
+    if (game.duel) { // 1v1: one outfield player each plus both keepers, on the real pitch
+        const keep = (q) => q.role === 'gk' || (q.team === 0 && q === game.controlled) || (q.team === 1 && q.idx === 1);
+        game.players.forEach((q) => { if (!keep(q) && q.rig.root !== gkMesh) scene.remove(q.rig.root); });
+        game.players = game.players.filter(keep);
+    }
 }
 function teamPlayers(team) { return game.players.filter((p) => p.team === team); }
 function gkOf(team) { return game.players[team * 5]; }
 
+function kickoffTaker(team) {
+    if (game.duel) return game.players.find((q) => q.team === team && q.role !== 'gk');
+    return game.players[team * 5 + (team === 0 ? 4 : 3)];
+}
 function placeFormation(kickoffTeam) {
     game.players.forEach((p) => {
         const f = FORMATION[p.idx];
@@ -5450,7 +5468,7 @@ function placeFormation(kickoffTeam) {
         p.rig.setState(p.role === 'gk' ? 'gkReady' : 'ready');
         p.rig.root.visible = true;
     });
-    const kicker = game.players[kickoffTeam * 5 + (kickoffTeam === 0 ? 4 : 3)]; // v0.5: your star takes your kick-offs
+    const kicker = kickoffTaker(kickoffTeam); // v0.5: your star takes your kick-offs
     kicker.pos.set(0, 0, 0.7 * teamSign(kickoffTeam));
     pb.pos.set(0, BALL_RADIUS, 0); pb.vel.set(0, 0, 0); pb.owner = null; pb.receiver = null; pb.shotLive = false;
     gkMesh.rotation.set(0, 0, 0);
@@ -5462,7 +5480,7 @@ function giveBall(p) {
     if (pb.ghost || pb.curveT > 0) clearBallPowers();
     pb.owner = p; pb.receiver = null; pb.shotLive = false; pb.lastTouch = p.team; pb.titan = false; p.recvAt = performance.now();
     pb.vel.set(0, 0, 0);
-    if (p.team === 0 && p.role !== 'gk' && !(game.training && p.char !== save.char) && (save.settings.autoSwitch || pb.passTarget === p)) setControlled(p);
+    if (p.team === 0 && p.role !== 'gk' && !game.duel && (save.settings.autoSwitch || pb.passTarget === p)) setControlled(p);
     pb.passTarget = null;
     if (p.role === 'gk') p.holdT = 0.9;
 }
@@ -5648,7 +5666,7 @@ function doRestart() {
         game.freeze = 1.0;
         if (game.kickoffCountdown) { game.kickoffCountdown = false; game.freeze = 3.0; runKickoffCountdown(); }
         setMatchPill('KICK OFF');
-        game.pendingRestart = () => { giveBall(game.players[r.team * 5 + (r.team === 0 ? 4 : 3)]); setMatchPill('LIVE'); audio.playWhistle(); };
+        game.pendingRestart = () => { giveBall(kickoffTaker(r.team)); setMatchPill('LIVE'); audio.playWhistle(); };
         return;
     }
     if (r.type === 'goalkick') {
@@ -5799,7 +5817,7 @@ function updateMatch(dt) {
     const diff = DIFF[save.settings.difficulty];
     const ctrl = game.controlled;
     // auto-switch on defense: nearest teammate to the ball
-    if (save.settings.autoSwitch && !game.training && (!pb.owner || pb.owner.team === 1)) {
+    if (save.settings.autoSwitch && !game.duel && (!pb.owner || pb.owner.team === 1)) {
         game.autoSwitchT -= dt;
         if (game.autoSwitchT <= 0) {
             game.autoSwitchT = 0.6;
@@ -5838,8 +5856,7 @@ function updateMatch(dt) {
             aiKeeper(p, dt, diff);
         } else {
             if (game.tutorial && !game.training) { if (p._tutSeat) { p.vel.set(0, 0, 0); } else { p.vel.multiplyScalar(0.85); } }
-            else if (game.training && p.team === 1) { p.vel.multiplyScalar(0.85); if (p.stun <= 0 && p.rig.state !== 'idle' && !isAir(p)) p.rig.setState('idle'); }
-            else if (game.training && p.team === 0) npcRoam(p, dt);
+            else if (game.duel && game.duel.hold) { p.vel.multiplyScalar(0.85); if (p.stun <= 0 && p.rig.state !== 'idle' && !isAir(p)) p.rig.setState('idle'); }
             else if (!aiAbilities(p, dt)) aiOutfield(p, dt, diff);
         }
         // action timers
@@ -5859,15 +5876,12 @@ function updateMatch(dt) {
         // integrate (horizontal, then jumps / flips / air dashes)
         p.pos.addScaledVector(p.vel, dt);
         updateVertical(p, dt);
-        if (game.training) trainCollide(p);
-        else {
-            p.pos.x = THREE.MathUtils.clamp(p.pos.x, -FIELD_HW - 1.5, FIELD_HW + 1.5);
-            p.pos.z = THREE.MathUtils.clamp(p.pos.z, -FIELD_HL - 1.5, FIELD_HL + 1.5);
-        }
+        p.pos.x = THREE.MathUtils.clamp(p.pos.x, -FIELD_HW - 1.5, FIELD_HW + 1.5);
+        p.pos.z = THREE.MathUtils.clamp(p.pos.z, -FIELD_HL - 1.5, FIELD_HL + 1.5);
         if (p.vel.lengthSq() > 0.25 && p.stun <= 0 && p.shiftT <= 0 && p.action !== 'tornado') {
             const target = Math.atan2(p.vel.x, p.vel.z);
             let d = target - p.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
-            const turn = cstat(p).turn * (isAir(p) ? 0.5 : 1) * (game.training || game.tutorial ? 1.7 : 1);
+            const turn = cstat(p).turn * (isAir(p) ? 0.5 : 1) * (game.tutorial ? 1.7 : 1);
             p.heading += d * Math.min(1, dt * turn);
         }
     });
@@ -5904,7 +5918,7 @@ function controlUser(p, dt) {
     const sprint = (input.keys.ShiftLeft || input.keys.ShiftRight || input.sprintHeld || mv.lengthSq() > 0.5) && mv.lengthSq() > 0.01 && p.stamina > 0.05; // v0.6 auto-sprint at full stick
     const base = 5.8 * statMult('speed') * st.speed * hypeSpeed(p) * lowStamSlow(p); // v0.6 pace + low-stamina slowdown
     const speed = (sprint ? 8.0 * statMult('speed') * st.speed * hypeSpeed(p) * lowStamSlow(p) : base) * (pb.owner === p ? 0.92 : 1) * (p.ghost ? 1.25 : 1) * (p.overT > 0 ? 1.45 : 1) * (p.foldT > 0 ? 1.2 : 1);
-    if (game.training || game.tutorial) {
+    if (game.tutorial) {
         if (!(rc.on && rc.p === p)) p.stamina = Math.min(1, p.stamina + dt * 0.45);
     } else if (sprint && p.overT <= 0) p.stamina = Math.max(0, p.stamina - dt * 0.17 * stamCostMul(p) / statMult('stamina'));
     else if (!(rc.on && rc.p === p)) p.stamina = Math.min(1, p.stamina + dt * (mv.lengthSq() > 0.01 ? 0.1 : 0.17) * statMult('stamina') * stamRegen(p));
@@ -6356,7 +6370,6 @@ function userAction(name) {
     }
     const p = game.controlled;
     if (!p || p.stun > 0) return;
-    if (tread.active) { if (name === 'action' || name === 'jump' || name === 'shoot') treadStep(); return; }
     if (game.tutorial) tutAction(name, p);
     if (name === 'dash' && isAir(p)) addHype(4);
     const mv = readMoveInput();
@@ -6474,8 +6487,10 @@ function runGameTimers(dt) {
 // ---------- play camera ----------
 const playCamPos = new THREE.Vector3(0, 14, 20), playLook = new THREE.Vector3();
 function updatePlayCamera(dt) {
-    if (game.tutorial && !game.training) return; // field tutorial owns the camera
-    if (game.training && trainingCamera(dt)) return;
+    if (game.tutorial && !game.training) return; // field tutorial frames its own demo shots
+    matchCameraStep(dt);
+}
+function matchCameraStep(dt) {
     const c = game.controlled;
     const fxp = c ? c.pos : pb.pos;
     const fx_ = pb.pos.x * 0.65 + fxp.x * 0.35, fz = pb.pos.z * 0.6 + fxp.z * 0.4;
@@ -7573,7 +7588,7 @@ function stealTarget(p) {
     return null;
 }
 function doAction(p, mv) {
-    if (game.training && stationNear(p)) { startStation(p); return; }
+    
     if (pb.owner === p) { doPass(p, new THREE.Vector3(mv.x, 0, mv.y)); tutMark('pass'); return; }
     const c = stealTarget(p);
     if (c) {
@@ -7600,7 +7615,7 @@ function doAction(p, mv) {
 }
 function actionLabel(p) {
     if (!p) return 'PASS';
-    if (game.training && stationNear(p)) return 'START';
+
     if (pb.owner === p) return 'PASS';
     return stealTarget(p) ? 'STEAL' : 'TACKLE';
 }
@@ -7705,264 +7720,16 @@ document.getElementById('ts-tag').addEventListener('input', (e) => {
 });
 ['ts-name', 'ts-tag'].forEach((id) => document.getElementById(id).addEventListener('keydown', (e) => { e.stopPropagation(); if (e.code === 'Enter') e.target.blur(); }));
 
-// ---------- training ground (free roam on the pitch with stations and dummies) ----------
-const HALL = { x: 14.8, z0: -20.2, z1: 20.2, h: 7.4, door: 3.6 };
-const STATIONS = [
-    { id: 'tread', name: 'Treadmills', hint: 'Tap TACKLE / START (F) to run. Speed and dash XP', pos: new THREE.Vector3(-10.2, 0, 5), r: 2.4, act: true },
-    { id: 'kick', name: 'Kick Range', hint: 'Tap START for a ball at the box edge. Goals give power XP', pos: new THREE.Vector3(0, 0, -13.5), r: 3.0, act: true },
-    { id: 'fk', name: 'Free Kick Wall', hint: 'Tap START for the Free Kick Challenge', pos: new THREE.Vector3(-9.2, 0, -8), r: 2.4, act: true },
-    { id: 'foot', name: 'Footwork Ladder', hint: 'Tap START: weave (L R L R) and scissor (U R U R) drills', pos: new THREE.Vector3(9.8, 0, -2), r: 2.8, act: true },
-    { id: 'dummy', name: 'Ability Range', hint: 'Give a dummy the ball, then test specials and your ult', pos: new THREE.Vector3(9.6, 0, 8.5), r: 3.4, act: false },
-    { id: 'board', name: 'Stats Board', hint: 'Your hero levels. Every match win adds +1 to all five', pos: new THREE.Vector3(7.2, 0, 15.6), r: 3.0, act: false },
-    { id: 'cafe', name: 'Cafe', hint: 'Tap START to order. Clean meals lift your stats. Heavy food slows you until you train it off.', pos: new THREE.Vector3(-10.4, 0, 14.4), r: 2.6, act: true },
-    { id: 'juggle', name: 'Juggle Court', hint: 'Tap START, then tap the lit marks in order on knees and feet', pos: new THREE.Vector3(10.2, 0, 13.2), r: 2.4, act: true },
-    { id: 'idle', name: 'Shadow Kicks', hint: 'Stand still here and keep the motion going. XP ticks in on its own.', pos: new THREE.Vector3(0, 0, 3.2), r: 2.2, act: true },
-    { id: 'onevone', name: 'Indoor 1v1', hint: 'Tap START for a friendly first-to-3 against a bot', pos: new THREE.Vector3(-10.0, 0, -14.0), r: 2.6, act: true }
-];
-const ST = (id) => STATIONS.find((s) => s.id === id);
-const stationGroup = new THREE.Group(); stationGroup.visible = false; scene.add(stationGroup);
-let boardTex = null, boardKey = '';
-(function buildTrainingCenter() {
-    const label = (txt, w) => {
-        const tex = canvasTex(512, 128, (ctx) => {
-            ctx.fillStyle = 'rgba(255,255,255,0.94)'; if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(8, 8, 496, 112, 40); ctx.fill(); } else ctx.fillRect(8, 8, 496, 112);
-            ctx.fillStyle = '#0b1020'; ctx.font = 'italic 900 52px "Segoe UI", system-ui, Roboto, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(txt.toUpperCase(), 256, 82);
-        });
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-        sp.scale.set(w || 3.2, (w || 3.2) / 4, 1); return sp;
-    };
-    const white = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.55 });
-    const wallM = new THREE.MeshStandardMaterial({ color: 0xe9edf4, roughness: 0.8 });
-    const navy = new THREE.MeshStandardMaterial({ color: 0x1b2440, roughness: 0.6 });
-    const orange = new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.5 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.1, transparent: true, opacity: 0.35 });
-    const add = (m, x, y, z) => { m.position.set(x, y, z); stationGroup.add(m); return m; };
-    // indoor hall: solid walls, roof, a real doorway on the +z side, turf floor
-    const W = HALL.x + 0.25, Z0 = HALL.z0, Z1 = HALL.z1, H = HALL.h, D = HALL.door;
-    const wallT = 0.5;
-    add(new THREE.Mesh(new THREE.BoxGeometry(wallT, H, Z1 - Z0 + wallT), wallM), -W, H / 2, (Z0 + Z1) / 2);
-    add(new THREE.Mesh(new THREE.BoxGeometry(wallT, H, Z1 - Z0 + wallT), wallM), W, H / 2, (Z0 + Z1) / 2);
-    add(new THREE.Mesh(new THREE.BoxGeometry(W * 2 + wallT, H, wallT), wallM), 0, H / 2, Z0 - wallT / 2);
-    const wing = W - D;
-    [-1, 1].forEach((sd) => add(new THREE.Mesh(new THREE.BoxGeometry(wing, H, wallT), wallM), sd * (D + wing / 2), H / 2, Z1 + wallT / 2));
-    // door posts, lintel, sign, short outer awning
-    [-D, D].forEach((x) => add(new THREE.Mesh(new THREE.BoxGeometry(0.45, H, 0.7), navy), x, H / 2, Z1 + 0.15));
-    add(new THREE.Mesh(new THREE.BoxGeometry(D * 2 + 0.8, 1.3, 0.7), navy), 0, H - 0.65, Z1 + 0.15);
-    const sign = label('Training Center', 5.2); sign.position.set(0, H - 0.7, Z1 - 0.2); stationGroup.add(sign);
-    add(new THREE.Mesh(new THREE.BoxGeometry(D * 2 + 2.2, 0.16, 2.4), navy), 0, H - 0.05, Z1 + 1.3);
-    // roof and light bars (closes the sky so it reads as a building)
-    const roof = add(new THREE.Mesh(new THREE.BoxGeometry(W * 2 + 1, 0.28, Z1 - Z0 + 1.4), new THREE.MeshStandardMaterial({ color: 0xdce3ee, roughness: 0.85 })), 0, H + 0.12, (Z0 + Z1) / 2);
-    roof.castShadow = false;
-    for (let z = Z0 + 2; z <= Z1 - 2; z += 5) {
-        const l = add(new THREE.Mesh(new THREE.BoxGeometry(W * 1.5, 0.07, 0.38), new THREE.MeshBasicMaterial({ color: 0xfff6e0 })), 0, H - 0.22, z);
-        l.castShadow = false;
-    }
-    // windows along the long walls
-    [-W + 0.28, W - 0.28].forEach((x) => { for (let z = Z0 + 3; z < Z1 - 3; z += 6) { const g = add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.0, 3.8), glass), x, 3.5, z); g.castShadow = false; } });
-    [-W + 0.35, W - 0.35].forEach((x) => add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, Z1 - Z0), orange), x, 1.15, (Z0 + Z1) / 2));
-    // indoor turf
-    const floor = add(new THREE.Mesh(new THREE.BoxGeometry(W * 2 - 0.6, 0.04, Z1 - Z0 - 0.4), new THREE.MeshStandardMaterial({ color: 0x3f9a5a, roughness: 0.9 })), 0, 0.02, (Z0 + Z1) / 2);
-    floor.receiveShadow = true;
-    // kick-target wall insets on the far wall
-    [[-2.4, 1.5], [2.4, 1.5], [0, 1.1], [-2.6, 0.6], [2.6, 0.6]].forEach(([x, y]) => {
-        const r = add(new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 24), orange), x, y, Z0 + 0.4); r.castShadow = false;
-    });
-    // benches along the entrance, out of the walk-in camera
-    [-11, 11].forEach((x) => add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.45, 0.6), navy), x, 0.23, Z1 - 2.2));
-    // treadmills (three in a row)
-    for (let i = 0; i < 3; i++) {
-        const tr = new THREE.Group();
-        const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.22, 2.6), white); base.position.y = 0.11; tr.add(base);
-        const belt = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 2.3), navy); belt.position.y = 0.24; tr.add(belt);
-        [-0.6, 0.6].forEach((x) => { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 8), white); post.position.set(x, 0.75, -1.1); tr.add(post); });
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.3), orange); bar.position.set(0, 1.3, -1.1); tr.add(bar);
-        tr.position.set(ST('tread').pos.x + (i - 1) * 1.9, 0, ST('tread').pos.z); stationGroup.add(tr);
-    }
-    const kr = add(new THREE.Mesh(new THREE.RingGeometry(2.6, 2.8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })), ST('kick').pos.x, 0.04, ST('kick').pos.z); kr.rotation.x = -Math.PI / 2;
-    // free kick wall mannequins
-    for (let i = 0; i < 3; i++) add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.8, 10), navy), ST('fk').pos.x - 0.7 + i * 0.7, 0.9, ST('fk').pos.z - 2.5);
-    // footwork: ladder + cones
-    for (let i = 0; i < 7; i++) { const rung = add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 0.06), new THREE.MeshBasicMaterial({ color: 0xffd36b })), ST('foot').pos.x, 0.03, ST('foot').pos.z - 3 + i * 0.6); rung.castShadow = false; }
-    [-1, 1].forEach((sd) => add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 3.8), new THREE.MeshBasicMaterial({ color: 0xffd36b })), ST('foot').pos.x + sd * 0.55, 0.03, ST('foot').pos.z - 0.3));
-    for (let i = 0; i < 6; i++) add(new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.45, 12), orange), ST('foot').pos.x + 2.2 + (i % 2) * 0.8, 0.22, ST('foot').pos.z - 2.5 + i * 0.9);
-    // stats board facing the entrance
-    boardTex = canvasTex(1024, 512, () => {});
-    const bm = add(new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), new THREE.MeshBasicMaterial({ map: boardTex, toneMapped: false })), ST('board').pos.x - 0.2, 2.6, ST('board').pos.z);
-    bm.rotation.y = -Math.PI / 2; bm.castShadow = false; // faces the entrance walkway
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.15, 3.5, 6.7), navy), ST('board').pos.x + 0.1, 2.6, ST('board').pos.z);
-    [-3, 3].forEach((z) => add(new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.0, 0.15), navy), ST('board').pos.x + 0.1, 0.5, ST('board').pos.z + z));
-    // station labels
-    STATIONS.forEach((st) => { if (st.id === 'board') return; const l = label(st.name); l.position.copy(st.pos).add(new THREE.Vector3(0, st.id === 'dummy' ? 3.0 : 2.6, 0)); stationGroup.add(l); });
-})();
-function drawStatsBoard() {
-    const id = save.char || 'nason';
-    const key = id + JSON.stringify(save.heroes && save.heroes[id]) + (save.best && save.best.wins);
-    if (key === boardKey || !boardTex) return;
-    boardKey = key;
-    const cv = boardTex.image, ctx = cv.getContext('2d');
-    ctx.fillStyle = '#0e1426'; ctx.fillRect(0, 0, 1024, 512);
-    ctx.fillStyle = '#ffffff'; ctx.font = 'italic 900 56px "Segoe UI", system-ui, sans-serif'; ctx.fillText(ROSTER[id].name.toUpperCase() + '  STATS', 48, 86);
-    ctx.font = '700 26px "Segoe UI", system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText('Match wins: ' + ((save.best && save.best.wins) || 0) + '   Each win adds +1 to every stat (max ' + HERO_MAX + ')', 48, 128);
-    HERO_STATS.forEach((k, i) => {
-        const y = 180 + i * 62, lv = heroLv(id, k), xp = (save.heroes && save.heroes[id] && save.heroes[id].xp && save.heroes[id].xp[k]) || 0;
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 30px "Segoe UI", system-ui, sans-serif'; ctx.fillText(k.toUpperCase(), 48, y + 26);
-        ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(250, y, 620, 30);
-        ctx.fillStyle = '#ff6a1a'; ctx.fillRect(250, y, 620 * lv / HERO_MAX, 30);
-        ctx.fillStyle = '#ffd36b'; ctx.fillRect(250, y + 30, 620 * xp / 100, 5);
-        ctx.fillStyle = '#ffffff'; ctx.fillText('LV ' + lv, 890, y + 26);
-    });
-    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '700 22px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText('Moves: ' + heroMovesText(id), 48, 492);
-    boardTex.needsUpdate = true;
-}
-const tread = { active: false, t: 0, gauge: 0, p: null };
-const fwDrill = { on: false, weave: 0, scissor: 0 };
-function stationNear(p) {
-    if (!game.training || !p || tread.active) return null;
-    return STATIONS.find((s) => s.act && dist2D(p.pos, s.pos) < s.r) || null;
-}
-function startStation(p) {
-    const s = stationNear(p);
-    if (!s) return;
-    if (s.id === 'kick') { p.pos.set(0, 0, -14); p.heading = Math.PI; pb.pos.set(0, BALL_RADIUS, -14.6); giveBall(p); toast('Kick range', 'Hold SHOOT to charge while you run, release to fire', 'i-target'); return; }
-    if (s.id === 'fk') { stopTraining(); document.getElementById('train-hud').classList.add('hidden'); startChallenge(); return; }
-    if (s.id === 'foot') { fwDrill.on = true; fwDrill.weave = 0; fwDrill.scissor = 0; pb.pos.set(p.pos.x, BALL_RADIUS, p.pos.z); giveBall(p); toast('Footwork drill', 'Weave x3 (L R L R), then scissor x3 (U R U R)', 'i-run'); return; }
-    if (s.id !== 'tread') return;
-    tread.active = true; tread.t = 12; tread.gauge = 0; tread.p = p;
-    p.pos.set(ST('tread').pos.x, 0, ST('tread').pos.z); p.vel.set(0, 0, 0); p.heading = Math.PI;
-    document.getElementById('tread').classList.remove('hidden');
-    document.getElementById('station-prompt').classList.add('hidden');
-}
-function footworkDrillHit(kind) {
-    if (!game.training || !fwDrill.on) return;
-    fwDrill[kind]++;
-    addXP(save.char, kind === 'weave' ? 'dash' : 'power', 15);
-    addXP(save.char, 'tackle', 5);
-    if (fwDrill.weave >= 3 && fwDrill.scissor >= 3) { fwDrill.on = false; toast('Footwork drill complete', 'Dash, power and tackle XP earned', 'i-bolt'); }
-}
-// idle heroes wander between stations in the training center
-function npcRoam(p, dt) {
-    p.roamT = (p.roamT || 0) - dt;
-    if (!p.roamTo || p.roamT <= 0 || dist2D(p.pos, p.roamTo) < 0.8) {
-        const s = STATIONS[(Math.random() * STATIONS.length) | 0];
-        p.roamTo = s.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, 0, (Math.random() - 0.5) * 3));
-        p.roamTo.x = THREE.MathUtils.clamp(p.roamTo.x, -HALL.x + 1.5, HALL.x - 1.5);
-        p.roamTo.z = THREE.MathUtils.clamp(p.roamTo.z, HALL.z0 + 1.5, HALL.z1 - 1.5);
-        p.roamT = 6 + Math.random() * 6;
-    }
-    const d = new THREE.Vector3(p.roamTo.x - p.pos.x, 0, p.roamTo.z - p.pos.z);
-    const L = d.length();
-    if (L > 0.8) { d.multiplyScalar(2.6 / L); p.vel.lerp(d, 1 - Math.exp(-4 * dt)); p.heading = Math.atan2(p.vel.x, p.vel.z); }
-    else p.vel.multiplyScalar(0.85);
-}
-function treadStep() {
-    if (!tread.active) return;
-    const m = (Math.sin(tread.t * 4.2) * 0.5 + 0.5);
-    const good = m > 0.4 && m < 0.6;
-    tread.gauge = Math.max(0, Math.min(100, tread.gauge + (good ? 9 : -4)));
-    if (good) { audio.playClick(); tread.p.rig.kickSquash(3); }
-}
-document.getElementById('tr-step').addEventListener('pointerdown', (e) => { e.preventDefault(); treadStep(); });
-function endTread() {
-    tread.active = false;
-    document.getElementById('tread').classList.add('hidden');
-    const g = Math.round(tread.gauge);
-    addXP(save.char, 'speed', g); addXP(save.char, 'dash', Math.round(g * 0.5));
-    toast('Treadmill done', g + ' speed XP, ' + Math.round(g * 0.5) + ' dash XP', 'i-run');
-}
+// ---------- training zone (the 2D arena, see 77-side2d.js) ----------
+// The 3D free-roam training hall is gone. startTraining/stopTraining are re-defined by 77-side2d.js.
 function updateTraining(dt) {
-    if (!game.training) return;
-    game.clock = 0;
-    if (!game._dPlaced && !game.restart && !(game.freeze > 0) && game.scene === 'play') { game._dPlaced = true; placeDummies(); }
-    const p = game.controlled;
-    if (tread.active) {
-        tread.t -= dt;
-        const m = (Math.sin(tread.t * 4.2) * 0.5 + 0.5);
-        document.getElementById('tr-mark').style.left = (m * 100) + '%';
-        document.getElementById('tr-fill').style.width = tread.gauge + '%';
-        document.getElementById('tr-time').textContent = Math.max(0, tread.t).toFixed(1) + 's';
-        if (tread.p) { tread.p.pos.set(ST('tread').pos.x, 0, ST('tread').pos.z); tread.p.vel.set(0, 0, 0); tread.p.heading = Math.PI; tread.p.rig.setState('run'); tread.p.rig.speed = 7; }
-        if (tread.t <= 0) endTread();
-    }
-    // station prompts
-    const sp = document.getElementById('station-prompt');
-    let near = null;
-    if (p && !tread.active) STATIONS.forEach((s) => { if (dist2D(p.pos, s.pos) < s.r) near = s; });
-    if (fwDrill.on) { sp.innerHTML = 'Footwork drill<small>Weave ' + fwDrill.weave + '/3 (L R L R) &middot; Scissor ' + fwDrill.scissor + '/3 (U R U R)</small>'; sp.classList.remove('hidden'); near = null; }
-    drawStatsBoard();
-    if (fwDrill.on) { /* drill prompt shown */ } else if (near) { sp.innerHTML = near.name + '<small>' + near.hint + '</small>'; sp.classList.remove('hidden'); } else sp.classList.add('hidden');
-    // kick drill: goals scored here are training XP
-    if (game.score[0] > (game._trainGoals || 0)) { game._trainGoals = game.score[0]; addXP(save.char, 'power', 35); toast('Kick drill goal', '+35 power XP', 'i-target'); }
     if (game.tutorial && !game.training) updateTutorial(dt);
-    else if (game.training) document.getElementById('tut').classList.add('hidden');
-    document.getElementById('th-lv').textContent = ROSTER[save.char].name + ': ' + heroLevelsText(save.char);
 }
-function trainCollide(p) {
-    if (!p || !game.training) return;
-    const pad = 0.7, x0 = -HALL.x + pad, x1 = HALL.x - pad, z0 = HALL.z0 + pad, z1 = HALL.z1 - pad;
-    if (p.pos.x < x0) { p.pos.x = x0; if (p.vel.x < 0) p.vel.x = 0; }
-    if (p.pos.x > x1) { p.pos.x = x1; if (p.vel.x > 0) p.vel.x = 0; }
-    if (p.pos.z < z0) { p.pos.z = z0; if (p.vel.z < 0) p.vel.z = 0; }
-    if (p.pos.z > z1) { p.pos.z = z1; if (p.vel.z > 0) p.vel.z = 0; }
-    const b = ST('board') && ST('board').pos;
-    if (b) {
-        const dx = p.pos.x - (b.x - 0.15), dz = p.pos.z - b.z;
-        if (Math.abs(dx) < 0.7 && Math.abs(dz) < 3.3) {
-            if (0.7 * Math.abs(dz) < 3.3 * Math.abs(dx)) { p.pos.x = b.x - 0.15 - Math.sign(dx || 1) * 0.7; p.vel.x = 0; }
-            else { p.pos.z = b.z + Math.sign(dz || 1) * 3.3; p.vel.z = 0; }
-        }
-    }
-}
-function trainingCamera(dt) {
-    const c = game.controlled;
-    if (!c) return false;
-    const f = forwardOf(c);
-    const pad = 1.2, x0 = -HALL.x + pad, x1 = HALL.x - pad, z0 = HALL.z0 + pad, z1 = HALL.z1 - pad;
-    const lookX = c.pos.x + f.x * 2.0, lookY = 1.1 + (c.y || 0) * 0.55, lookZ = c.pos.z + f.z * 2.0;
-    let dist = 6.2;
-    const at = (d) => ({ x: c.pos.x - f.x * d, y: Math.min(HALL.h - 1.2, 3.8 + (c.y || 0) * 0.4), z: c.pos.z - f.z * d });
-    let want = at(dist);
-    while (dist > 2.1 && (want.x < x0 || want.x > x1 || want.z < z0 || want.z > z1)) { dist -= 0.28; want = at(dist); }
-    want.x = THREE.MathUtils.clamp(want.x, x0, x1);
-    want.z = THREE.MathUtils.clamp(want.z, z0, z1);
-    if (game._trainCamSnap) { camera.position.set(want.x, want.y, want.z); game._trainCamSnap = false; }
-    else camera.position.lerp(_tmp.set(want.x, want.y, want.z), 1 - Math.exp(-5.5 * dt));
-    camera.lookAt(lookX, lookY, lookZ);
-    return true;
-}
-function startTraining(tut) {
-    document.getElementById('menu').classList.add('hidden');
-    closePanelsQuiet();
-    game.training = true; game.tutorial = false; game._trainGoals = 0; game._dPlaced = false;
-    game.oppTeam = randomOppTeam();
-    startMatch();
-    endIntro();
-    if (typeof stopLineup === 'function') stopLineup();
-    game.kickoffCountdown = false; game.restart = null; game.freeze = 0; game.scene = 'play';
-    document.body.classList.add('training');
-    document.body.classList.remove('tut-on');
-    stationGroup.visible = true;
-    document.getElementById('train-hud').classList.remove('hidden');
-    document.getElementById('tut').classList.add('hidden');
-    game.power = [100, 100, 100];
-    showPlayHud && showPlayHud();
-    toast('Training Center', 'Walk in. Stations glow with prompts as you get close.', 'i-dumbbell');
-}
-function placeDummies() {
-    const d = ST('dummy').pos;
-    game.players.filter((o) => o.team === 1 && o.role !== 'gk').forEach((o, i) => { o.pos.set(d.x - 1.5 + (i % 2) * 3, 0, d.z - 1.5 + Math.floor(i / 2) * 3); o.vel.set(0, 0, 0); o.heading = Math.PI; });
-    const hero = game.players.find((q) => q.team === 0 && q.char === save.char); if (hero) setControlled(hero);
-    const c = game.controlled;
-    if (c) { c.pos.set(0, 0, 10); c.vel.set(0, 0, 0); c.heading = Math.PI; c.stamina = 1; c.y = 0; c.vy = 0; }
-    game.players.forEach((q) => { q.stamina = 1; q.stun = 0; });
-    game._trainCamSnap = true;
-    pb.owner = null; pb.pos.set(1.6, BALL_RADIUS, 8.5); pb.vel.set(0, 0, 0);
-}
+function startTraining() {}
 function stopTraining() {
-    game.training = false; game.tutorial = false; tread.active = false; fwDrill.on = false;
+    game.training = false; game.tutorial = false;
     document.body.classList.remove('training', 'tut-on');
-    stationGroup.visible = false;
-    ['train-hud', 'tread', 'station-prompt', 'tut', 'steal-prompt'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+    ['train-hud', 'tread', 'station-prompt', 'tut', 'steal-prompt'].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
 }
 document.getElementById('th-exit').addEventListener('click', () => { goToMenu(); });
 document.getElementById('th-reset').addEventListener('click', () => { save.heroes = {}; persist(); toast('Levels reset', 'Every hero is back to level 0', 'i-gear'); });
@@ -8040,7 +7807,6 @@ const STAM_COST = { dash: 0.16, jump: 0.1, airdash: 0.12, shift: 0.14, charge: 0
 function stamRegen(p) { return p.team === 0 && p.char ? 1 + 0.025 * heroLv(p.char, 'speed') : 1; }
 function stamCostMul(p) { return p.team === 0 && p.char ? 1 - 0.015 * heroLv(p.char, 'dash') : 1; }
 function spendStamina(p, kind) {
-    if (game.training && tread.active) return true;
     const c = STAM_COST[kind] * stamCostMul(p);
     if (p.stamina < c * 0.5) { if (p.team === 0) lowStamCue(); return false; }
     p.stamina = Math.max(0, p.stamina - c);
@@ -8181,7 +7947,6 @@ function fwHeld() { const k = input.keys; return !!(k.KeyA || k.KeyD || k.KeyW |
 const FW_KEYS = { KeyA: 'L', ArrowLeft: 'L', KeyD: 'R', ArrowRight: 'R', KeyW: 'U', ArrowUp: 'U', KeyS: 'D', ArrowDown: 'D' };
 window.addEventListener('keydown', (e) => { if (!e.repeat && FW_KEYS[e.code]) { fw.last = ''; fwPush(FW_KEYS[e.code]); } });
 function footworkWeave(p) {
-    footworkDrillHit('weave');
     p.protectT = 1.4;
     hitPop(p.pos, 'WEAVE', '#9fe8ff');
     sparks(p.pos.clone().setY(0.4), 30, 4, C_WHITE, C_BLUE, 0.06);
@@ -8190,7 +7955,6 @@ function footworkWeave(p) {
     tutMark('weave');
 }
 function footworkScissor(p) {
-    footworkDrillHit('scissor');
     hitPop(p.pos, 'SCISSOR KICK', '#ffd36b');
     addHype(12);
     tutMark('scissor');
@@ -8232,7 +7996,6 @@ function tutLearn(id) {
     const m = heroMoves(save.char);
     if (m[id]) return;
     m[id] = true; persist();
-    boardKey = '';
 }
 function heroMovesText(id) {
     const m = heroMoves(id), order = ['move', 'pass', 'shoot', 'dash', 'jump', 'shift', 'steal', 'switch', 'special', 'ult', 'weave', 'scissor'];
@@ -8360,7 +8123,7 @@ function updateMusic() {
     const s = game.scene;
     let want = null;
     if (s === 'menu' || s === 'select') want = 'menu';
-    else if (s === 'play' || s === 'shot' || s === 'setpiece' || s === 'challenge' || s === 'intro' || s === 'cutscene') want = (s === 'intro' ? 'menu' : 'match');
+    else if (s === 'play' || s === 'train2d' || s === 'shot' || s === 'setpiece' || s === 'challenge' || s === 'intro' || s === 'cutscene') want = (s === 'intro' ? 'menu' : 'match');
     if (win.active) want = null;
     if (want && music.track !== want && !(music.want === 'menu' && !music.track && win.active)) playMusic(want);
     if (game.mode === 'match' && game.matchLen) {
@@ -8972,7 +8735,6 @@ function startFieldTutorial() {
     document.body.classList.add('tut-on');
     document.getElementById('train-hud').classList.add('hidden');
     document.getElementById('tut').classList.add('hidden');
-    stationGroup.visible = false;
     game.oppTeam = randomOppTeam();
     startMatch();
     endIntro();
@@ -9197,11 +8959,10 @@ function updateFieldTutorial(dt) {
     }
     if (fieldTut.phase.indexOf('do-') === 0) {
         const id = fieldTut.phase.slice(3);
-        // follow the player lightly
-        if (c && !tread.active) {
-            const f = forwardOf(c);
-            camera.position.lerp(_tmp.set(c.pos.x - f.x * 6, 4.0, c.pos.z - f.z * 6 + 1.2), 1 - Math.exp(-3 * dt));
-            camera.lookAt(c.pos.x, 1.1, c.pos.z);
+        // the real match camera, like the match itself (eased in from the demo shot)
+        if (c) {
+            if (fieldTut._camPhase !== fieldTut.phase) { fieldTut._camPhase = fieldTut.phase; playCamPos.copy(camera.position); }
+            matchCameraStep(dt);
         }
         const cur = curTutStep();
         if (!cur) { finishFieldTutorial(); return; }
@@ -9563,244 +9324,6 @@ addXP = function (id, k, xp) {
     }
 };
 
-// ---------- juggling mini-game ----------
-const juggle = { on: false, t: 0, i: 0, score: 0, marks: ['L knee', 'R foot', 'L foot', 'R knee'] };
-
-function startJuggle() {
-    juggle.on = true; juggle.t = 25; juggle.i = 0; juggle.score = 0;
-    const el = document.getElementById('juggle-hud');
-    if (el) el.classList.remove('hidden');
-    renderJuggle();
-    const p = game.controlled;
-    if (p) { p.vel.set(0, 0, 0); p.rig.setState('idle'); }
-    toast('Juggling', 'Tap the lit mark, in order, on knees and feet', 'i-ball');
-}
-
-function endJuggle(ok) {
-    if (!juggle.on) return;
-    juggle.on = false;
-    const el = document.getElementById('juggle-hud');
-    if (el) el.classList.add('hidden');
-    if (ok && save.char) addXP(save.char, 'jump', 8 + juggle.score * 4);
-    toast(ok ? 'Nice keep-up' : 'Juggle over', juggle.score + ' in a row', 'i-ball');
-}
-
-function renderJuggle() {
-    const row = document.getElementById('juggle-marks');
-    if (!row) return;
-    row.innerHTML = juggle.marks.map((n, i) => '<button class="jg-m' + (i === juggle.i % juggle.marks.length ? ' on' : '') + '" data-jg="' + i + '">' + n + '</button>').join('');
-    const sc = document.getElementById('juggle-score');
-    if (sc) sc.textContent = juggle.score + '  ·  ' + Math.max(0, juggle.t).toFixed(0) + 's';
-}
-
-function tapJuggle(i) {
-    if (!juggle.on) return;
-    const need = juggle.i % juggle.marks.length;
-    const p = game.controlled;
-    if (i === need) {
-        juggle.score++;
-        juggle.i++;
-        if (p && p.rig && p.rig.play) p.rig.play((i % 2) ? 'kick' : 'jump');
-        if (audio && audio.playClick) audio.playClick();
-        if (juggle.score > 0 && juggle.score % 8 === 0) {
-            toast('Keep it up', juggle.score + ' in a row', 'i-bolt');
-            if (gioFacility.live) sayGioGood();
-        }
-        renderJuggle();
-    } else {
-        juggle.score = Math.max(0, juggle.score - 1);
-        renderJuggle();
-    }
-}
-
-document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('#juggle-marks [data-jg]');
-    if (b) tapJuggle(+b.dataset.jg);
-});
-
-// ---------- indoor 1v1 ----------
-function startIndoor1v1() {
-    game.oneVone = true;
-    game._v1score = [0, 0];
-    const c = game.controlled;
-    const o = game.players.find((q) => q.team === 1 && q.role !== 'gk');
-    game._v1bot = o;
-    game.players.forEach((q) => {
-        if (q !== c && q !== o) {
-            q.rig.root.visible = false;
-            q.pos.set(40, 0, 40);
-            q._tutSeat = true;
-            q.vel.set(0, 0, 0);
-        }
-    });
-    if (c) { c.pos.set(0, 0, 8); c.heading = Math.PI; c.vel.set(0, 0, 0); c.stamina = 1; }
-    if (o) {
-        o.rig.root.visible = true;
-        o._tutSeat = false;
-        o.y = 0;
-        o.pos.set(0, 0, -8);
-        o.heading = 0;
-        o.vel.set(0, 0, 0);
-        o.stamina = 1;
-        o.stun = 0;
-    }
-    pb.owner = null;
-    pb.pos.set(0, BALL_RADIUS, 0);
-    pb.vel.set(0, 0, 0);
-    toast('Friendly 1v1', 'First to 3. Small goals at each end of the hall.', 'i-ball');
-    setMatchPill && setMatchPill('1v1  0-0');
-}
-
-function endIndoor1v1() {
-    game.oneVone = false;
-    game._v1bot = null;
-    game.players.forEach((q) => { q._tutSeat = false; if (q.rig) q.rig.root.visible = true; });
-}
-
-function update1v1Bot(dt) {
-    if (!game.oneVone || !game._v1bot) return;
-    const o = game._v1bot;
-    const ball = pb.owner ? pb.owner.pos : pb.pos;
-    const tx = ball.x, tz = ball.z;
-    let dx = tx - o.pos.x, dz = tz - o.pos.z;
-    if (pb.owner === o) { dx = 0 - o.pos.x; dz = 16 - o.pos.z; }
-    const len = Math.hypot(dx, dz) || 1;
-    const sp = 5.4;
-    o.vel.x = dx / len * sp;
-    o.vel.z = dz / len * sp;
-    o.heading = Math.atan2(dx, dz);
-    if (o.stun <= 0 && o.rig) o.rig.setState('run');
-    if (pb.owner === o && o.pos.z > 10 && Math.random() < 0.02) {
-        // boot toward the north goal
-        pb.owner = null;
-        pb.vel.set((Math.random() - 0.5) * 4, 3.2, 17);
-        o._bootT = 0.9;
-        pb.pos.set(o.pos.x, BALL_RADIUS + 0.2, o.pos.z);
-        if (o.rig && o.rig.play) o.rig.play('kick');
-    }
-    // the bot can win the ball off a stationary or slow carrier too
-    o._tkT = (o._tkT || 0) - dt;
-    o._bootT = (o._bootT || 0) - dt;
-    const car = pb.owner;
-    if (car && car !== o && car.stun <= 0 && !(car.protectT > 0) && o._tkT <= 0 && dist2D(o.pos, car.pos) < 1.5) {
-        if (Math.random() < 0.5) {
-            o._tkT = 1.8; car.stun = 0.5;
-            if (typeof hitPop === 'function') hitPop(car.pos, 'STOLEN', '#ff8a3d');
-            giveBall(o);
-        } else o._tkT = 0.7;
-    }
-    // a hard-struck ball cannot be trapped; the bot also keeps out of the goal mouths
-    if (pb.owner !== o && dist2D(o.pos, pb.pos) < 1.1 && !pb.owner && o._bootT <= 0 && pb.vel.length() < 12 && pb.pos.y < 1.3 && !(o.stun > 0)) giveBall(o);
-    o.pos.z = THREE.MathUtils.clamp(o.pos.z, HALL.z0 + 3.2, HALL.z1 - 3.2);
-    o.pos.x = THREE.MathUtils.clamp(o.pos.x, -HALL.x + 1.2, HALL.x - 1.2);
-    // indoor goals
-    if (!pb.owner && Math.abs(pb.pos.x) < 2.15 && pb.pos.y < 2.15) {
-        if (pb.pos.z < HALL.z0 + 0.85) { v1score(0); }
-        else if (pb.pos.z > HALL.z1 - 0.85) { v1score(1); }
-    }
-}
-
-function v1score(team) {
-    if (!game.oneVone) return;
-    game._v1score[team] += 1;
-    const a = game._v1score[0], b = game._v1score[1];
-    setMatchPill && setMatchPill('1v1  ' + a + '-' + b);
-    toast(team === 0 ? 'You score' : 'They score', a + ' - ' + b, 'i-target');
-    if (gioFacility.live) sayGioGood();
-    pb.owner = null;
-    pb.pos.set(0, BALL_RADIUS, 0);
-    pb.vel.set(0, 0, 0);
-    const c = game.controlled, o = game._v1bot;
-    if (c) { c.pos.set(0, 0, 8); c.vel.set(0, 0, 0); }
-    if (o) { o.pos.set(0, 0, -8); o.vel.set(0, 0, 0); }
-    if (a >= 3 || b >= 3) {
-        toast(a >= 3 ? 'You take it' : 'They take it', 'Final ' + a + '-' + b, 'i-bolt');
-        if (a >= 3 && save.char) addXP(save.char, 'tackle', 20);
-        endIndoor1v1();
-    }
-}
-
-// ---------- facility Gio wander + encouragement ----------
-const gioFacility = { live: false, t: 0, wx: -6, wz: 4, said: 0, pathT: 0 };
-
-function setupFacilityGio() {
-    if (!game.training || game.tutorial) { gioFacility.live = false; return; }
-    gioFacility.live = true; gioFacility.t = 0; gioFacility.said = 0; gioFacility.pathT = 0;
-    gioRig.root.visible = true;
-    gioRig.root.position.set(-6, 0, 4);
-    gioRig.root.rotation.y = 0;
-    gioRig.baseScale = gioRig._bs0 || gioRig.baseScale || 1;
-    gioRig.setState('idle');
-}
-
-function sayGioGood() {
-    const lines = [
-        'Good job.',
-        'That is it. Keep going.',
-        'Nice work out there.',
-        'Yes. That is the way.'
-    ];
-    const now = performance.now();
-    if (now - (gioFacility.said || 0) < 4000) return;
-    gioFacility.said = now;
-    setCaption('Giovanni', lines[(Math.random() * lines.length) | 0]);
-    setTimeout(() => { if (game.training && !game.tutorial) setCaption(null); }, 2200);
-}
-
-function updateFacilityGio(dt) {
-    if (!game.training || game.tutorial || !gioFacility.live) return;
-    if (game.oneVone) {
-        gioRig.root.position.set(11.5, 0, 0);
-        gioRig.root.rotation.y = -Math.PI / 2;
-        gioRig.setState('announce');
-        gioRig.update(dt);
-        return;
-    }
-    gioFacility.t += dt;
-    gioFacility.pathT += dt;
-    const x = Math.sin(gioFacility.pathT * 0.18) * 8;
-    const z = 2 + Math.cos(gioFacility.pathT * 0.13) * 8;
-    const g = gioRig.root.position;
-    const dx = x - g.x, dz = z - g.z;
-    g.x += dx * Math.min(1, dt * 0.7);
-    g.z += dz * Math.min(1, dt * 0.7);
-    if (Math.hypot(dx, dz) > 0.2) {
-        gioRig.root.rotation.y = Math.atan2(dx, dz);
-        gioRig.setState('run');
-        gioRig.speed = 3.2;
-    } else gioRig.setState('idle');
-    gioRig.update(dt);
-    const p = game.controlled;
-    if (p && dist2D(p.pos, { x: g.x, z: g.z }) < 2.4 && gioFacility.t > 6) {
-        if (Math.random() < 0.008) sayGioGood();
-    }
-}
-
-// ---------- passive drill pads ----------
-const passive = { t: 0, acc: 0 };
-
-function updatePassiveDrills(dt) {
-    if (!game.training || juggle.on || tread.active || fwDrill.on) return;
-    const p = game.controlled;
-    const s = stationNear(p);
-    if (!s || (s.id !== 'idle' && s.id !== 'juggle')) { passive.acc = 0; return; }
-    if (readMoveInput().lengthSq() > 0.04 && s.id !== 'juggle') { passive.acc = 0; return; }
-    if (s.id === 'juggle' && !juggle.on) return;
-    if (s.id !== 'idle') return;
-    passive.acc += dt;
-    if (p && p.rig) {
-        if ((passive.acc * 2 | 0) !== ((passive.acc - dt) * 2 | 0)) {
-            if (p.rig.play) p.rig.play('kick');
-        }
-    }
-    if (passive.acc >= 2.2) {
-        passive.acc = 0;
-        if (save.char) addXP(save.char, 'power', 4);
-        hitPop && hitPop(p.pos, '+XP', '#34d399');
-        if (gioFacility.live && Math.random() < 0.35) sayGioGood();
-    }
-}
-
 function tickFood(dt) {
     const f = save.food;
     if (!f) return;
@@ -9810,55 +9333,6 @@ function tickFood(dt) {
     }
     applyFoodLook();
 }
-
-// ---------- wrap training update / stations / dummies ----------
-const _updateTraining = updateTraining;
-updateTraining = function (dt) {
-    _updateTraining(dt);
-    if (!game.training) return;
-    tickFood(dt);
-    updateFacilityGio(dt);
-    updatePassiveDrills(dt);
-    update1v1Bot(dt);
-    const sp2 = document.getElementById('station-prompt');
-    if (sp2 && (juggle.on || game.oneVone)) sp2.classList.add('hidden');
-    if (juggle.on) {
-        juggle.t -= dt;
-        const p = game.controlled;
-        if (p) { p.vel.set(0, 0, 0); }
-        renderJuggle();
-        if (juggle.t <= 0) endJuggle(juggle.score >= 6);
-    }
-    updateShotCalc();
-};
-
-const _startStation = startStation;
-startStation = function (p) {
-    const s = stationNear(p);
-    if (s && s.id === 'cafe') { openCafe(); return; }
-    if (s && s.id === 'juggle') { startJuggle(); return; }
-    if (s && s.id === 'onevone') { startIndoor1v1(); return; }
-    if (s && s.id === 'idle') { toast('Shadow kicks', 'Stand here and keep tapping the motion. XP ticks in.', 'i-bolt'); return; }
-    _startStation(p);
-};
-
-const _placeDummies = placeDummies;
-placeDummies = function () {
-    _placeDummies();
-    setupFacilityGio();
-    applyFoodLook();
-    if (game.oneVone) { game.oneVone = false; game._v1bot = null; }
-};
-
-const _stopTraining = stopTraining;
-stopTraining = function () {
-    endJuggle(false);
-    closeCafe();
-    endIndoor1v1();
-    gioFacility.live = false;
-    if (gioRig && gioRig.root) gioRig.root.visible = false;
-    _stopTraining();
-};
 
 const _updateFx = updateFx;
 updateFx = function (simDt, realDt, t, ballPos, ballVel) {
@@ -9871,44 +9345,9 @@ updateFx = function (simDt, realDt, t, ballPos, ballVel) {
 document.addEventListener('click', (e) => {
     if (e.target.closest && e.target.closest('[data-cafe]')) eatCafeMeal(e.target.closest('[data-cafe]').dataset.cafe);
     if (e.target.closest && e.target.closest('#cafe-close, #cafe-modal .cafe-bg')) closeCafe();
-    if (e.target.closest && e.target.closest('#juggle-exit')) endJuggle(false);
 });
 
 
-(function buildFacilityExtras() {
-    if (typeof stationGroup === 'undefined') return;
-    const glass = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.28, metalness: 0.18, transparent: true, opacity: 0.92 });
-    const wood = new THREE.MeshStandardMaterial({ color: 0xd9c2a6, roughness: 0.7, metalness: 0.04 });
-    const ink = new THREE.MeshStandardMaterial({ color: 0x0b1020, roughness: 0.45, metalness: 0.1 });
-    const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.2 });
-    const cafe = new THREE.Group();
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.05, 1.4), glass);
-    counter.position.set(-10.4, 0.52, 15.6); cafe.add(counter);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.08, 1.5), white);
-    top.position.set(-10.4, 1.08, 15.6); cafe.add(top);
-    for (let i = 0; i < 3; i++) {
-        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.7, 10), wood);
-        st.position.set(-11.4 + i * 0.9, 0.35, 14.35); cafe.add(st);
-    }
-    stationGroup.add(cafe);
-    const posts = (z, rot) => {
-        const g = new THREE.Group();
-        const h = 2.15, w = 4.2;
-        [[-w / 2, h / 2], [w / 2, h / 2]].forEach((p) => {
-            const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, h, 8), white);
-            m.position.set(p[0], p[1], 0); g.add(m);
-        });
-        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, w, 8), white);
-        bar.rotation.z = Math.PI / 2; bar.position.set(0, h, 0); g.add(bar);
-        g.position.set(0, 0, z);
-        g.rotation.y = rot || 0;
-        stationGroup.add(g);
-    };
-    posts(HALL.z0 + 0.25, 0);
-    posts(HALL.z1 - 0.25, 0);
-    const pad = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), new THREE.MeshStandardMaterial({ color: 0xe8eef8, roughness: 0.8, metalness: 0.05 }));
-    pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.02, 3.2); stationGroup.add(pad);
-})();
 
 // ---- 60-gym.js ----
 
@@ -11038,7 +10477,7 @@ function engineInputActive() {
     return (game.scene === 'shot' || game.scene === 'setpiece' || game.scene === 'challenge') && !game.paused && !cine.active && !cut.active;
 }
 function togglePause(force) {
-    const can = ['play', 'shot', 'setpiece', 'challenge', 'cutscene', 'intro'].includes(game.scene);
+    const can = ['play', 'train2d', 'shot', 'setpiece', 'challenge', 'cutscene', 'intro'].includes(game.scene);
     if (!can) return;
     if (!$('summary-modal').classList.contains('hidden') || !$('fulltime-modal').classList.contains('hidden')) return;
     game.paused = force != null ? force : !game.paused;
@@ -11273,19 +10712,23 @@ function frame(now) {
             case 'fulltime': updateFulltime(realDt, t); break;
             case 'wincine': updateWinCutscene(realDt, t); break;
             case 'select': updateSelect(realDt, t); break;
+            case 'train2d': if (window.__s2tick) window.__s2tick(realDt); break;
             default: break;
         }
-        sidelineFans.forEach((f) => f.update(realDt));
-        gioRig.update(realDt);
-        updateKickIntro(realDt);
-        updateSlowmoMeter(realDt);
-        updateBallShadow();
-        updatePowers(simDt, realDt, t);
-        updateProps(realDt, t);
-        updateCrowd(realDt, t);
-        updateStadiumAtmosphere(realDt, t);
-        updateFx(simDt, realDt, t, bPos, bVel);
+        if (game.scene !== 'train2d') {
+            sidelineFans.forEach((f) => f.update(realDt));
+            gioRig.update(realDt);
+            updateKickIntro(realDt);
+            updateSlowmoMeter(realDt);
+            updateBallShadow();
+            updatePowers(simDt, realDt, t);
+            updateProps(realDt, t);
+            updateCrowd(realDt, t);
+            updateStadiumAtmosphere(realDt, t);
+            updateFx(simDt, realDt, t, bPos, bVel);
+        }
     }
+    if (game.scene === 'train2d') return; // the 2D arena draws itself; no 3D pass behind it
     shadowTick++;
     renderer.shadowMap.needsUpdate = SETTINGS_Q.high || (shadowTick & 1) === 0; // Low: shadows refresh every other frame
     renderFrame(t);
@@ -11330,7 +10773,7 @@ if (document.readyState === 'complete') boot(); else window.addEventListener('lo
 // The game keeps rendering at the screen's own size, so nothing is squashed or stretched.
 // Computer mode never shows it. Menus and character select stay full screen.
 // ==========================================
-const FK_FRAME_SCENES = { play: 1, shot: 1, setpiece: 1, challenge: 1, intro: 1, cutscene: 1, wincine: 1, fulltime: 1 };
+const FK_FRAME_SCENES = { train2d: 1, duelend: 1, play: 1, shot: 1, setpiece: 1, challenge: 1, intro: 1, cutscene: 1, wincine: 1, fulltime: 1 };
 const fkf = { built: false, on: false, dpadId: null, keysDown: {} };
 function viewW() { const s = fkf.on && document.getElementById('fk-screen'); return s ? s.clientWidth : window.innerWidth; }
 function viewH() { const s = fkf.on && document.getElementById('fk-screen'); return s ? s.clientHeight : window.innerHeight; }
@@ -11374,7 +10817,7 @@ function buildFrame() {
         const up = () => { b.classList.remove('on'); fkKey(code, false); };
         b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
     });
-    dev.querySelector('#fk-pause').addEventListener('click', () => { if (game.scene === 'play' || game.paused) togglePause(); else skipCinematic(); });
+    dev.querySelector('#fk-pause').addEventListener('click', () => { if (game.scene === 'play' || game.scene === 'train2d' || game.paused) togglePause(); else skipCinematic(); });
     const pad = dev.querySelector('#fk-dpad'), hub = dev.querySelector('#fk-hub');
     const setArrows = (x, y) => {
         const shot = game.scene === 'shot' || game.scene === 'setpiece' || game.scene === 'challenge';
@@ -11474,9 +10917,9 @@ function updateFrame() {
     if (want !== fkf.on) setFrame(want);
     if (fkf.on) {
         const c = game.controlled, fb = document.getElementById('fk-tk-lab');
-        const l = c && game.scene === 'play' ? (stealTarget(c) ? 'STEAL' : (game.training && stationNear(c) ? 'START' : 'TACKLE')) : 'TACKLE';
+        const l = c && game.scene === 'play' ? (stealTarget(c) ? 'STEAL' : 'TACKLE') : 'TACKLE';
         if (fb.textContent !== l) { fb.textContent = l; fb.parentNode.classList.toggle('hot', l !== 'TACKLE'); }
-        document.body.classList.toggle('fk-live', game.scene === 'play');
+        document.body.classList.toggle('fk-live', game.scene === 'play' || game.scene === 'train2d');
     }
 }
 window.addEventListener('orientationchange', () => setTimeout(handleResize, 250));
@@ -11618,130 +11061,10 @@ syncMusicChips();
 // tutorial buttons. Does not touch 20-engine.js.
 // ==========================================
 (function () {
-    const OUTDOOR = () => [stadiumGroup, pitchMesh, surround, groundMesh, jumboGroup, homeGoal, typeof skyDome !== 'undefined' ? skyDome : null].filter(Boolean);
-
-    function frostHall() {
-        if (game._hallFrosted) return;
-        game._hallFrosted = true;
-        stationGroup.traverse((o) => {
-            const m = o.material;
-            if (!m || !m.transparent) return;
-            if (m.opacity != null && m.opacity < 0.8 && m.color) {
-                m.transparent = false;
-                m.opacity = 1;
-                m.color.setHex(0xd5e0ec);
-                m.needsUpdate = true;
-            }
-        });
-        // close the entrance opening so the stadium cannot be seen from inside
-        if (typeof HALL !== 'undefined' && !game._doorFill) {
-            const wallM = new THREE.MeshStandardMaterial({ color: 0xe9edf4, roughness: 0.8 });
-            const slab = new THREE.Mesh(new THREE.BoxGeometry(HALL.door * 2 + 0.4, HALL.h, 0.5), wallM);
-            slab.position.set(0, HALL.h / 2, HALL.z1 + 0.2);
-            stationGroup.add(slab);
-            game._doorFill = slab;
-        }
-    }
-
-    function setIndoorWorld(on) {
-        frostHall();
-        OUTDOOR().forEach((m) => { m.visible = !on; });
-        [crowdBody, crowdHead, crowdArmL, crowdArmR].forEach((m) => { if (m) m.visible = !on; });
-        if (typeof sidelineFans !== 'undefined') sidelineFans.forEach((f) => { const r = f.root || f; if (r && r.visible !== undefined) r.visible = !on; });
-        if (typeof cornerFlags !== 'undefined') cornerFlags.forEach((c) => { if (c && c.visible !== undefined) c.visible = !on; });
-        if (on) {
-            scene.background = new THREE.Color(0xb8c4d4);
-            if (typeof sunLight !== 'undefined' && sunLight) {
-                if (sunLight._i0 == null) sunLight._i0 = sunLight.intensity;
-                sunLight.intensity = 0.4;
-            }
-            if (typeof hemiLight !== 'undefined' && hemiLight) {
-                if (hemiLight._i0 == null) hemiLight._i0 = hemiLight.intensity;
-                hemiLight.intensity = 0.55;
-            }
-        } else {
-            scene.background = null;
-            if (typeof sunLight !== 'undefined' && sunLight && sunLight._i0 != null) sunLight.intensity = sunLight._i0;
-            if (typeof hemiLight !== 'undefined' && hemiLight && hemiLight._i0 != null) hemiLight.intensity = hemiLight._i0;
-        }
-    }
-
-    // ---- casual 3-player kickabout in the arena mid-field ----
-    const kickabout = { on: false, t: 0, ball: null, ids: [0, 1, 2], spots: [] };
-    function ensureKickBall() {
-        if (kickabout.ball) return kickabout.ball;
-        const b = new THREE.Mesh(new THREE.SphereGeometry(BALL_RADIUS, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.45 }));
-        b.castShadow = true;
-        stationGroup.add(b);
-        kickabout.ball = b;
-        return b;
-    }
-    function startKickabout() {
-        kickabout.on = true;
-        kickabout.t = 0;
-        kickabout.spots = [
-            new THREE.Vector3(-2.6, 0, -5.5),
-            new THREE.Vector3(2.6, 0, -5.5),
-            new THREE.Vector3(0, 0, -9.2)
-        ];
-        const c = game.controlled;
-        const pool = game.players.filter((q) => q !== c && q.role !== 'gk' && q.team === 1);
-        kickabout.ids = pool.slice(0, 3);
-        kickabout.ids.forEach((p, i) => {
-            const s = kickabout.spots[i];
-            p._tutSeat = false;
-            p.y = 0;
-            p.pos.copy(s);
-            p.vel.set(0, 0, 0);
-            p.heading = Math.atan2(0 - s.x, -7.2 - s.z);
-            if (p.rig) { p.rig.root.visible = true; p.rig.setState('idle'); }
-            p._kickabout = true;
-        });
-        const b = ensureKickBall();
-        b.visible = true;
-        b.position.set(0, BALL_RADIUS, -7.2);
-    }
-    function stopKickabout() {
-        kickabout.on = false;
-        if (kickabout.ball) kickabout.ball.visible = false;
-        (game.players || []).forEach((p) => { p._kickabout = false; });
-    }
-    function updateKickabout(dt) {
-        if (!kickabout.on || !game.training) return;
-        kickabout.t += dt;
-        const b = ensureKickBall();
-        const n = kickabout.ids.length;
-        if (!n) return;
-        const i = Math.floor(kickabout.t / 1.6) % n;
-        const j = (i + 1) % n;
-        const a = kickabout.ids[i], c = kickabout.ids[j];
-        if (!a || !c) return;
-        const u = (kickabout.t / 1.6) % 1;
-        b.position.lerpVectors(
-            new THREE.Vector3(a.pos.x, BALL_RADIUS, a.pos.z),
-            new THREE.Vector3(c.pos.x, BALL_RADIUS, c.pos.z),
-            u
-        );
-        b.position.y = BALL_RADIUS + Math.sin(u * Math.PI) * 0.55;
-        kickabout.ids.forEach((p, idx) => {
-            if (!p) return;
-            // stay near their arena spots; don't chase the match ball
-            const s = kickabout.spots[idx];
-            if (s) {
-                p.pos.x += (s.x - p.pos.x) * Math.min(1, dt * 2);
-                p.pos.z += (s.z - p.pos.z) * Math.min(1, dt * 2);
-                p.vel.set(0, 0, 0);
-                p.heading = Math.atan2((idx === i || idx === j ? kickabout.ids[(idx === i ? j : i)].pos.x : 0) - p.pos.x, -7.2 - p.pos.z);
-            }
-            if (p.rig) {
-                if (idx === i && u < 0.15 && p.rig.play) p.rig.play('kick');
-                else if (p.rig.state !== 'idle' && p.rig.state !== 'ready') p.rig.setState('idle');
-            }
-        });
-    }
 
     // ---- pad visibility: tutorial unlocks, hide SHOOT in training unless you have the ball ----
     function padKnown(id) {
+        if (game.duel && window.__duelPad) { const r = window.__duelPad(id); if (r != null) return r; }
         if (!(game.tutorial && !game.training)) return true;
         const d = (typeof tut !== 'undefined' && tut.done) || {};
         const phase = (typeof fieldTut !== 'undefined' && fieldTut.phase) || '';
@@ -11765,6 +11088,7 @@ syncMusicChips();
         return !!m[id];
     }
     window.__padKnown = function (id) {
+        if (game.duel && window.__duelPad) { const r = window.__duelPad(id); if (r != null) return r; return laterKnown(id); }
         return (game.tutorial && !game.training) ? padKnown(id) : laterKnown(id);
     };
     function updateZonePad() {
@@ -11778,7 +11102,7 @@ syncMusicChips();
         const tutMode = game.tutorial && !game.training;
         const train = !!game.training;
         const c = game.controlled;
-        const hasBall = !!(c && typeof pb !== 'undefined' && pb.owner === c);
+        const hasBall = !!(window.__s2 && window.__s2.shootOk);
         if (tutMode) {
             hide('.fk-b2.ps', !padKnown('pass'));
             hide('.fk-b2.swt', !padKnown('switch'));
@@ -11789,14 +11113,15 @@ syncMusicChips();
             hide('.fk-b2.sm[data-code="KeyC"]', !padKnown('shift'));
             hide('#fk-pws', !(padKnown('special') || padKnown('ult')));
         } else {
-            hide('.fk-b2.ps', false);
-            hide('.fk-b2.swt', train || !laterKnown('switch')); // switch is a match tool
-            hide('.fk-b2.sh', train && !hasBall);
-            hide('.fk-b2.tk', false);
-            hide('.fk-b2.sm[data-code="KeyX"]', !laterKnown('dash'));
-            hide('.fk-b2.sm[data-code="KeyJ"]', !laterKnown('jump'));
-            hide('.fk-b2.sm[data-code="KeyC"]', !laterKnown('shift'));
-            hide('#fk-pws', !(laterKnown('special') || laterKnown('ult')));
+            const K = (id) => window.__padKnown(id);
+            hide('.fk-b2.ps', !K('pass'));
+            hide('.fk-b2.swt', train || !!game.duel || !K('switch')); // switch is a match tool
+            hide('.fk-b2.sh', (train && !hasBall) || !K('shoot'));
+            hide('.fk-b2.tk', !K('steal'));
+            hide('.fk-b2.sm[data-code="KeyX"]', !K('dash'));
+            hide('.fk-b2.sm[data-code="KeyJ"]', !K('jump'));
+            hide('.fk-b2.sm[data-code="KeyC"]', !K('shift'));
+            hide('#fk-pws', !(K('special') || K('ult')));
         }
         // cafe sit-and-eat: hide action cluster except leave (exit is in the modal)
         const cafeOpen = document.getElementById('cafe-modal') && !document.getElementById('cafe-modal').classList.contains('hidden');
@@ -11807,63 +11132,12 @@ syncMusicChips();
         }
     }
 
-    window.__kick = { start: startKickabout, stop: stopKickabout };
-
     const _showPlay = showPlayHud;
     showPlayHud = function () {
         _showPlay();
         if (fkf && fkf.on) {
             const t = document.getElementById('touch');
             if (t) t.classList.add('hidden');
-        }
-        updateZonePad();
-    };
-
-    const _startTr = startTraining;
-    startTraining = function (tut) {
-        _startTr(tut);
-        setIndoorWorld(true);
-        startKickabout();
-    };
-
-    const _place = placeDummies;
-    placeDummies = function () {
-        _place();
-        if (game.training) {
-            setIndoorWorld(true);
-            startKickabout();
-        }
-    };
-
-    const _stop = stopTraining;
-    stopTraining = function () {
-        stopKickabout();
-        (game.players || []).forEach((p) => { p._arenaTalk = false; p._kickabout = false; });
-        setIndoorWorld(false);
-        _stop();
-    };
-
-    if (typeof startIndoor1v1 === 'function') {
-        const _s1 = startIndoor1v1;
-        startIndoor1v1 = function () {
-            stopKickabout();
-            (game.players || []).forEach((p) => { if (p._kickabout) p._kickabout = false; });
-            _s1();
-        };
-    }
-    if (typeof endIndoor1v1 === 'function') {
-        const _e1 = endIndoor1v1;
-        endIndoor1v1 = function () {
-            _e1();
-            if (game.training) startKickabout();
-        };
-    }
-
-    const _upd = updateTraining;
-    updateTraining = function (dt) {
-        _upd(dt);
-        if (game.training) {
-            updateKickabout(dt);
         }
         updateZonePad();
     };
@@ -11878,21 +11152,6 @@ syncMusicChips();
         }
     };
 
-    // sit at the cafe: park the hero at the counter when the menu opens
-    const _openCafe = typeof openCafe === 'function' ? openCafe : null;
-    if (_openCafe) {
-        openCafe = function () {
-            _openCafe();
-            const p = game.controlled;
-            if (p && typeof ST === 'function' && ST('cafe')) {
-                const s = ST('cafe').pos;
-                p.pos.set(s.x, 0, s.z + 1.1);
-                p.heading = Math.PI;
-                p.vel.set(0, 0, 0);
-                if (p.rig) p.rig.setState('idle');
-            }
-        };
-    }
 })();
 
 // ---- 76-finish.js ----
@@ -11915,16 +11174,10 @@ syncMusicChips();
         alfredo: 'Hope you brought some strength.',
         jerry: 'Hehe. I drew this one myself.'
     };
-    const SPOTS = [new THREE.Vector3(-6, 0, -1), new THREE.Vector3(6, 0, -9), new THREE.Vector3(6, 0, 4.5)];
 
     // ---------- injected UI ----------
     const css = document.createElement('style');
     css.textContent = [
-        '#vs-card{position:fixed;left:0;right:0;top:22%;z-index:41;display:grid;place-items:center;pointer-events:auto;opacity:0;transition:opacity .35s ease}',
-        '#vs-card.on{opacity:1}',
-        '#vs-card .vs-in{display:flex;align-items:center;gap:14px;padding:0;font:italic 900 24px/1 "Segoe UI",system-ui,Roboto,Arial,sans-serif;color:#fff;text-transform:uppercase}',
-        '#vs-card .vs-in i{font-size:15px;color:#ff6a1a;font-style:italic}',
-        '#vs-card small{display:block;margin-top:8px;padding:0;font:700 11px/1.2 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffe7c2}',
         '#v1-result{z-index:82}',
         '#v1-result .card{width:min(420px,92vw);text-align:center;padding:20px 18px 16px;background:none;box-shadow:none;border:0}',
         '#v1-result h2.display{font-size:34px;margin:6px 0 0}',
@@ -11939,16 +11192,11 @@ syncMusicChips();
     ].join('\n');
     document.head.appendChild(css);
 
-    const vs = document.createElement('div');
-    vs.id = 'vs-card';
-    vs.className = 'hidden';
-    document.body.appendChild(vs);
-    vs.addEventListener('click', () => { if (game._talkCut) { game._talkCut.t0 = performance.now() - game._talkCut.dur * 1000; game._talkCut.t = game._talkCut.dur; } });
 
     const res = document.createElement('div');
     res.id = 'v1-result';
     res.className = 'modal hidden';
-    res.innerHTML = '<div class="card"><span class="pill" id="v1-pill">1v1</span><h2 class="display" id="v1-title"></h2><div class="v1-score" id="v1-score"></div><div class="v1-sub" id="v1-sub"></div><div class="btns" style="margin-top:14px"><button class="btn hot" id="v1-again">Rematch</button><button class="btn" id="v1-walk">Back to walking</button></div></div>';
+    res.innerHTML = '<div class="card"><span class="pill" id="v1-pill">1v1</span><h2 class="display" id="v1-title"></h2><div class="v1-score" id="v1-score"></div><div class="v1-sub" id="v1-sub"></div><div class="btns" style="margin-top:14px"><button class="btn hot" id="v1-again">Rematch</button><button class="btn" id="v1-walk">Back to the arena</button></div></div>';
     document.body.appendChild(res);
 
     const hud = $id('train-hud');
@@ -11981,7 +11229,7 @@ syncMusicChips();
     const _addXP = addXP;
     addXP = function (id, k, xp) {
         _addXP(id, k, xp);
-        if (game.training && !game.oneVone && !game._noCredit && id === save.char && xp > 0) {
+        if (game.training && !game._noCredit && id === save.char && xp > 0) {
             game._crAcc = (game._crAcc || 0) + xp * 0.18;
             const w = Math.floor(game._crAcc);
             if (w >= 1) {
@@ -11998,364 +11246,6 @@ syncMusicChips();
         const _ah = addHype;
         addHype = function (n) { if (game.training) return; return _ah(n); };
     }
-
-    // ---------- training rules ----------
-    function training() { return !!game.training; }
-    let nudgeAt = 0;
-    const _ua = userAction;
-    userAction = function (name) {
-        if (game._talkCut || game._resultOpen) return;
-        if (training() && (name === 'shoot' || name === 'kick') && game.controlled && pb.owner !== game.controlled) {
-            if (performance.now() - nudgeAt > 2500) { nudgeAt = performance.now(); toast('Get the ball first', 'Shoot only works with the ball at your feet', 'i-ball'); }
-            return;
-        }
-        _ua(name);
-    };
-    const _rmi = readMoveInput;
-    readMoveInput = function () {
-        if (game._talkCut || game._resultOpen) return new THREE.Vector2();
-        return _rmi();
-    };
-    const _sn = stationNear;
-    stationNear = function (p) {
-        if (game.oneVone || game._talkCut || game._resultOpen) return null;
-        return _sn(p);
-    };
-
-    // a strike in the hall stays in the hall (the engine shot lock needs the stadium)
-    function hallKick() {
-        const p = game.controlled;
-        const power = rc.autoFire >= 0 ? rc.autoFire : 0.55;
-        rc.autoFire = -1;
-        if (!p || pb.owner !== p) return;
-        const f = forwardOf(p);
-        const v = f.multiplyScalar(13 + power * 15);
-        v.y = 1.1 + power * 3.0;
-        p.rig.play('kick'); p.action = 'pass'; p.actT = 0;
-        looseBall(v, p.team);
-        audio.playKick(0.45 + power * 0.45);
-        fx.ballHeat = 0.5 + power * 0.5;
-    }
-    const _ees = enterEngineShot;
-    enterEngineShot = function (kind) {
-        if (game.training && kind === 'shotlock') { hallKick(); return; }
-        return _ees.apply(this, arguments);
-    };
-
-    function holdBallInHall() {
-        if (pb.owner || game.scene !== 'play') return;
-        const hx = HALL.x - 0.45, z0 = HALL.z0 + 0.35, z1 = HALL.z1 - 0.35, hy = HALL.h - 0.5;
-        if (pb.pos.x > hx) { pb.pos.x = hx; pb.vel.x = -Math.abs(pb.vel.x) * 0.6; }
-        if (pb.pos.x < -hx) { pb.pos.x = -hx; pb.vel.x = Math.abs(pb.vel.x) * 0.6; }
-        if (pb.pos.z < z0) { pb.pos.z = z0; pb.vel.z = Math.abs(pb.vel.z) * 0.6; }
-        if (pb.pos.z > z1) { pb.pos.z = z1; pb.vel.z = -Math.abs(pb.vel.z) * 0.6; }
-        if (pb.pos.y > hy) { pb.pos.y = hy; pb.vel.y = -Math.abs(pb.vel.y) * 0.5; }
-    }
-    let kgAt = 0;
-    function kickRangeGoal() {
-        if (game.oneVone || pb.owner) return;
-        if (pb.pos.z < HALL.z0 + 0.85 && Math.abs(pb.pos.x) < 2.1 && pb.pos.y < 2.15 && performance.now() - kgAt > 1500) {
-            kgAt = performance.now();
-            addXP(save.char, 'power', 35);
-            addCredits(6);
-            toast('Kick drill goal', '+35 power XP, +6 credits', 'i-target');
-            const p = game.controlled;
-            if (p) {
-                hitPop(p.pos, 'GOAL', '#ffd36b');
-                pb.vel.set(0, 0, 0);
-                pb.pos.set(THREE.MathUtils.clamp(p.pos.x, -9, 9), BALL_RADIUS, THREE.MathUtils.clamp(p.pos.z, -17, 17));
-                giveBall(p);
-            }
-        }
-    }
-
-    // ---------- challenger NPCs (the roster heroes you are not playing) ----------
-    function makeLabel(p) {
-        const nm = ((ROSTER[p.char] || {}).name || 'Rival').toUpperCase();
-        const beaten = !!(save.beaten && save.beaten[p.char]);
-        const tex = canvasTex(512, 128, (ctx) => {
-            ctx.fillStyle = 'rgba(255,255,255,0.94)';
-            if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(8, 8, 496, 112, 40); ctx.fill(); } else ctx.fillRect(8, 8, 496, 112);
-            ctx.fillStyle = '#0b1020'; ctx.font = 'italic 900 50px "Segoe UI", system-ui, Roboto, Arial, sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(nm, 256, 62);
-            ctx.fillStyle = beaten ? '#0a7a4a' : '#ff6a1a'; ctx.font = '800 26px "Segoe UI", system-ui, Roboto, Arial, sans-serif';
-            ctx.fillText(beaten ? 'BEATEN' : '1V1 CHALLENGE', 256, 100);
-        });
-        if (p._lbl) { p.rig.root.remove(p._lbl); if (p._lbl.material.map) p._lbl.material.map.dispose(); p._lbl.material.dispose(); }
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-        sp.scale.set(1.9, 0.475, 1);
-        sp.position.set(0, 2.55, 0);
-        p.rig.root.add(sp);
-        p._lbl = sp;
-    }
-    function talkNpcs() { return game.players.filter((q) => q._arenaTalk); }
-    function placeChallengers() {
-        const c = game.controlled;
-        const mates = game.players.filter((q) => q.team === 0 && q !== c && q.role !== 'gk' && q.char && PLAYABLE.includes(q.char) && q.char !== save.char);
-        mates.slice(0, 3).forEach((q, i) => {
-            q._arenaTalk = true;
-            q._tutSeat = false;
-            q._home = SPOTS[i].clone();
-            q.y = 0;
-            q.pos.copy(q._home);
-            q.vel.set(0, 0, 0);
-            q.heading = Math.atan2(-q._home.x, 8 - q._home.z);
-            if (q.rig) q.rig.root.visible = true;
-            makeLabel(q);
-        });
-    }
-    function nearestTalk() {
-        const c = game.controlled;
-        if (!c || !game.training || game.oneVone || game._talkCut || game._resultOpen) return null;
-        if (juggle.on || (typeof tread !== 'undefined' && tread.active) || fwDrill.on) return null;
-        const cafe = $id('cafe-modal');
-        if (cafe && !cafe.classList.contains('hidden')) return null;
-        let best = null, bd = 2.7;
-        talkNpcs().forEach((q) => {
-            const d = dist2D(c.pos, q.pos);
-            if (d < bd) { bd = d; best = q; }
-        });
-        return best;
-    }
-    function holdChallengers(dt) {
-        const c = game.controlled;
-        talkNpcs().forEach((q) => {
-            if (q === game._v1npc && game.oneVone) return;
-            if (!q._home) return;
-            q.pos.copy(q._home);
-            q.vel.set(0, 0, 0);
-            q.y = 0;
-            if (c && dist2D(c.pos, q.pos) < 9) {
-                const want = Math.atan2(c.pos.x - q.pos.x, c.pos.z - q.pos.z);
-                let d = want - q.heading;
-                while (d > Math.PI) d -= Math.PI * 2;
-                while (d < -Math.PI) d += Math.PI * 2;
-                q.heading += d * Math.min(1, dt * 4);
-            }
-            if (q.rig && q.stun <= 0 && q.rig.state !== 'idle' && q.rig.state !== 'ready' && !q.action) q.rig.setState('idle');
-            if (q._lbl) q._lbl.visible = !game.oneVone && !game._talkCut;
-        });
-    }
-
-    // ---------- the walk-up flow ----------
-    function showCard(on, hero, name, tag) {
-        if (on) {
-            vs.innerHTML = '<div><div class="vs-in"><b>' + hero + '</b><i>VS</i><b>' + name + '</b></div><div style="text-align:center"><small>' + tag + '</small></div></div>';
-            vs.classList.remove('hidden');
-            requestAnimationFrame(() => requestAnimationFrame(() => vs.classList.add('on')));
-        } else {
-            vs.classList.remove('on');
-            setTimeout(() => { if (!game._talkCut) vs.classList.add('hidden'); }, 380);
-        }
-    }
-    function startTalkChallenge(npc) {
-        if (!npc || game._talkCut || game.oneVone || game._resultOpen) return;
-        const c = game.controlled;
-        const name = (ROSTER[npc.char] || {}).name || 'Rival';
-        const hero = (ROSTER[save.char] || {}).name || 'You';
-        game._talkCut = { t: 0, dur: 2.7, npc, t0: performance.now() };
-        c.vel.set(0, 0, 0);
-        c.heading = Math.atan2(npc.pos.x - c.pos.x, npc.pos.z - c.pos.z);
-        if (c.rig) c.rig.setState('ready');
-        if (npc.rig) npc.rig.setState('ready');
-        setCaption(name, QUIPS[npc.char] || 'Let us play.');
-        showCard(true, hero.toUpperCase(), name.toUpperCase(), 'First to 3  -  win credits and XP');
-        screenFlash(0.25);
-        if (audio && audio.playWhoosh) audio.playWhoosh(0.9, 0.12);
-        const sp = $id('station-prompt'); if (sp) sp.classList.add('hidden');
-    }
-    function endTalkCut() {
-        const cutS = game._talkCut;
-        if (!cutS) return;
-        game._talkCut = null;
-        showCard(false);
-        setCaption(null);
-        beginDuel(cutS.npc);
-    }
-    function beginDuel(npc) {
-        startIndoor1v1(npc);
-        const el = $id('countdown');
-        if (el) {
-            el.textContent = 'GO'; el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop');
-            setTimeout(() => el.classList.add('hidden'), 800);
-        }
-    }
-    const _tc = trainingCamera;
-    trainingCamera = function (dt) {
-        const k = game._talkCut;
-        const c = game.controlled;
-        if (k && c && k.npc) {
-            const mx = (c.pos.x + k.npc.pos.x) / 2, mz = (c.pos.z + k.npc.pos.z) / 2;
-            let dx = k.npc.pos.x - c.pos.x, dz = k.npc.pos.z - c.pos.z;
-            const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-            const side = (mx > 0) ? -1 : 1;
-            const u = Math.min(1, k.t / k.dur);
-            const dist = 6.2 - 1.8 * u;
-            let cx = mx + (-dz) * side * dist - dx * 0.8, cz = mz + dx * side * dist - dz * 0.8;
-            const pad = 1.4;
-            cx = THREE.MathUtils.clamp(cx, -HALL.x + pad, HALL.x - pad);
-            cz = THREE.MathUtils.clamp(cz, HALL.z0 + pad, HALL.z1 - pad);
-            _tmp.set(cx, 1.7, cz);
-            camera.position.lerp(_tmp, 1 - Math.exp(-5 * dt));
-            camera.lookAt(mx, 1.25, mz);
-            return true;
-        }
-        return _tc(dt);
-    };
-
-    // ---------- the duel ----------
-    let saved = null;
-    startIndoor1v1 = function (npc) {
-        if (window.__kick) window.__kick.stop();
-        const c = game.controlled;
-        let o = npc || talkNpcs()[0] || game.players.find((q) => q.team === 1 && q.role !== 'gk');
-        saved = game.players.map((q) => ({ q, pos: q.pos.clone(), vis: q.rig.root.visible, team: q.team, h: q.heading }));
-        game.oneVone = true;
-        game._v1score = [0, 0];
-        game._v1bot = o;
-        game._v1npc = o;
-        if (o) o.team = 1;
-        game.players.forEach((q) => {
-            if (q !== c && q !== o) { q.rig.root.visible = false; q.pos.set(40, 0, 40); q._tutSeat = true; q.vel.set(0, 0, 0); }
-        });
-        if (c) { c.pos.set(0, 0, 8); c.heading = Math.PI; c.vel.set(0, 0, 0); c.stamina = 1; c.stun = 0; c.y = 0; }
-        if (o) {
-            o.rig.root.visible = true; o._tutSeat = false; o.y = 0;
-            o.pos.set(0, 0, -8); o.heading = 0; o.vel.set(0, 0, 0); o.stamina = 1; o.stun = 0;
-        }
-        pb.owner = null; pb.pos.set(0, BALL_RADIUS, 0); pb.vel.set(0, 0, 0);
-        game._trainCamSnap = true;
-        const nm = o ? ((ROSTER[o.char] || {}).name || 'Rival') : 'Bot';
-        toast('1v1 vs ' + nm, 'First to 3. Small goals at each end of the hall.', 'i-ball');
-        setMatchPill && setMatchPill('1v1  0-0');
-    };
-    function restoreWorld() {
-        if (saved) {
-            saved.forEach((s) => {
-                s.q.team = s.team;
-                s.q.rig.root.visible = s.vis;
-                s.q._tutSeat = false;
-                if (!(s.q._arenaTalk)) { s.q.pos.copy(s.pos); s.q.heading = s.h; }
-                s.q.vel.set(0, 0, 0);
-            });
-            saved = null;
-        }
-        game.players.forEach((q) => { q._tutSeat = false; if (q.team === 1 && q._arenaTalk) q.team = 0; });
-    }
-    endIndoor1v1 = function () {
-        const was = game.oneVone;
-        const a = (game._v1score || [0, 0])[0], b = (game._v1score || [0, 0])[1];
-        const npc = game._v1npc;
-        const finished = was && (a >= 3 || b >= 3);
-        game.oneVone = false;
-        game._v1bot = null;
-        game._v1npc = null;
-        restoreWorld();
-        if (!was) return;
-        setMatchPill && setMatchPill('');
-        const c = game.controlled;
-        if (c) { c.vel.set(0, 0, 0); c.stun = 0; }
-        pb.owner = null; pb.vel.set(0, 0, 0);
-        if (game.training && window.__kick) window.__kick.start();
-        if (finished && game.training && npc) showResult(npc, a, b);
-        else leaveToWalking(npc);
-        game._v1score = [0, 0];
-    };
-    function leaveToWalking(npc) {
-        const c = game.controlled;
-        if (c && npc && npc._home) {
-            const toC = new THREE.Vector3(-npc._home.x, 0, 6 - npc._home.z).normalize();
-            c.pos.set(npc._home.x + toC.x * 2.3, 0, npc._home.z + toC.z * 2.3);
-            c.heading = Math.atan2(npc._home.x - c.pos.x, npc._home.z - c.pos.z);
-            pb.pos.set(c.pos.x + 1.4, BALL_RADIUS, c.pos.z + 0.8);
-        }
-        game._trainCamSnap = true;
-    }
-    function showResult(npc, a, b) {
-        const win = a > b;
-        const name = (ROSTER[npc.char] || {}).name || 'Rival';
-        const first = win && !(save.beaten && save.beaten[npc.char]);
-        let cr = win ? 20 : 4;
-        if (first) { save.beaten = save.beaten || {}; save.beaten[npc.char] = true; cr += 20; makeLabel(npc); }
-        addCredits(cr);
-        persist();
-        game._resultOpen = true;
-        game._resultNpc = npc;
-        $id('v1-pill').textContent = '1v1 vs ' + name;
-        $id('v1-title').textContent = win ? 'You win' : name + ' wins';
-        $id('v1-score').textContent = a + ' - ' + b;
-        $id('v1-sub').textContent = (win ? 'Tackle XP earned.' : 'Good fight. Train and come back.') + '  +' + cr + ' credits' + (first ? ' (first win bonus)' : '') + '.';
-        res.classList.remove('hidden');
-        if (win && typeof bigCallout === 'function') bigCallout('YOU TAKE IT', 'vs ' + name);
-    }
-    function closeResult() {
-        res.classList.add('hidden');
-        game._resultOpen = false;
-        leaveToWalking(game._resultNpc);
-        game._resultNpc = null;
-    }
-    $id('v1-walk').addEventListener('click', () => { closeResult(); });
-    $id('v1-again').addEventListener('click', () => {
-        const npc = game._resultNpc;
-        res.classList.add('hidden');
-        game._resultOpen = false;
-        game._resultNpc = null;
-        if (npc && game.training) beginDuel(npc);
-    });
-
-    // ---------- wrap the training loop ----------
-    const _ut = updateTraining;
-    updateTraining = function (dt) {
-        _ut(dt);
-        if (!game.training) return;
-        if (!game._arenaPlaced && game._dPlaced) { game._arenaPlaced = true; placeChallengers(); }
-        holdChallengers(dt);
-        if (game._talkCut) {
-            game._talkCut.t = (performance.now() - game._talkCut.t0) / 1000;
-            if (game._talkCut.t >= game._talkCut.dur) endTalkCut();
-        }
-        // keepers are not part of the hall drills: park them out of the goal mouths
-        game.players.forEach((q) => {
-            if (q.role !== 'gk') return;
-            const sd = q.team === 1 ? -1 : 1;
-            if (game.oneVone) q.pos.set(40, 0, sd * 40); else q.pos.set(sd * -13, 0, sd * 19);
-            q.vel.set(0, 0, 0);
-        });
-        holdBallInHall();
-        kickRangeGoal();
-        const sp = $id('station-prompt');
-        const talk = nearestTalk();
-        if (talk && sp) {
-            const nm = (ROSTER[talk.char] || {}).name || 'Rival';
-            const beaten = save.beaten && save.beaten[talk.char];
-            sp.innerHTML = nm + '<small>' + (isComputer() ? 'Press F' : 'Tap START') + ' to challenge to a 1v1' + (beaten ? ' (you beat them)' : '') + '</small>';
-            sp.classList.remove('hidden');
-        } else if (sp && isComputer() && sp.innerHTML.indexOf('Tap ') >= 0) {
-            sp.innerHTML = sp.innerHTML.replace(/Tap TACKLE \/ START \(F\)|Tap START/g, 'Press F');
-        }
-        if (game._talkCut || game._resultOpen) { if (sp) sp.classList.add('hidden'); }
-    };
-    const _da = doAction;
-    doAction = function (p, mv) {
-        if (game.training && !game.oneVone) {
-            const t = nearestTalk();
-            if (t) { startTalkChallenge(t); return; }
-        }
-        _da(p, mv);
-    };
-    const _al = actionLabel;
-    actionLabel = function (p) {
-        if (game.training && !game.oneVone && nearestTalk()) return 'START';
-        return _al(p);
-    };
-    const _st0 = stopTraining;
-    stopTraining = function () {
-        game._talkCut = null; game._resultOpen = false; game._arenaPlaced = false; game._v1npc = null;
-        vs.classList.remove('on'); vs.classList.add('hidden');
-        res.classList.add('hidden');
-        talkNpcs().forEach((q) => { q._arenaTalk = false; });
-        _st0();
-    };
 
     // ---------- cafe: pay, eat, see the result ----------
     const _oc = openCafe;
@@ -12398,18 +11288,6 @@ syncMusicChips();
         renderChips();
     };
 
-    // ---------- juggling pays out ----------
-    const _ej = endJuggle;
-    endJuggle = function (ok) {
-        if (!juggle.on) return;
-        const sc = juggle.score;
-        _ej(ok);
-        const cr = Math.round(sc * 1.2);
-        if (cr > 0) addCredits(cr);
-        const xp = ok ? 8 + sc * 4 : 0;
-        setTimeout(() => toast(ok ? 'Juggling done' : 'Juggle over', sc + ' in a row' + (xp ? ', +' + xp + ' jump XP' : '') + (cr ? ', +' + cr + ' credits' : ''), 'i-ball'), 80);
-    };
-
     // ---------- Computer: key hints follow what is allowed ----------
     const KEYMAP = { WASD: 'move', E: 'pass', Q: 'switch', F: 'steal', Space: 'shoot', C: 'shift', X: 'dash', J: 'jump', '1 2': 'special', '3': 'ult' };
     function syncKeyHints() {
@@ -12419,7 +11297,7 @@ syncMusicChips();
             if (!id) return;
             let hide = false;
             if (game.training) {
-                if (id === 'shoot') hide = !(game.controlled && pb.owner === game.controlled);
+                if (id === 'shoot') hide = !(window.__s2 && window.__s2.shootOk);
                 if (id === 'switch') hide = true;
             }
             if (!hide && window.__padKnown && !window.__padKnown(id)) hide = true;
@@ -12428,7 +11306,7 @@ syncMusicChips();
     }
     setInterval(syncKeyHints, 200);
 
-    window.__fin = { credits, addCredits, nearestTalk, talkNpcs, startTalkChallenge, SPOTS, CAFE_PRICE };
+    window.__fin = { credits, addCredits, CAFE_PRICE };
 })();
 
 // ---- 77-side2d.js ----
@@ -12519,7 +11397,7 @@ syncMusicChips();
     }
 
     function groundY() { return S2.h * 0.84; }
-    function pxPerM() { return (groundY() * 0.40) / 1.8; }
+    function pxPerM() { return Math.min(120, (groundY() * 0.40) / 1.8); }
     function sx(x) { return (x - S2.cam) * pxPerM() + S2.w * 0.42; }
     function sy(y) { return groundY() - y * pxPerM(); }
 
@@ -12683,13 +11561,8 @@ syncMusicChips();
     }
 
     function startChallenge2d(npc) {
-        const list = (window.__fin && window.__fin.talkNpcs) ? window.__fin.talkNpcs() : [];
-        const live = list.find((q) => q.char === npc.id);
-        if (!live || typeof window.__fin.startTalkChallenge !== 'function') {
-            if (typeof toast === 'function') toast('1v1', 'Challenge is not ready yet', 'i-ball');
-            return;
-        }
-        S2.pendingTalk = live;
+        if (!window.__duel) return;
+        S2.pendingDuel = npc.id;
         go3D();
     }
     function startDrill(id) {
@@ -12698,7 +11571,7 @@ syncMusicChips();
         if (id === 'tread') { d.need = 3.6; d.fill = 0; p.x = 28.6; p.face = 1; }
         if (id === 'foot') { d.seq = ['L', 'R', 'L', 'R', 'L', 'R']; d.i = 0; d.flash = 0; p.x = 35.6; }
         if (id === 'juggle') { d.need = 8; S2.ball.on = true; S2.ball.x = p.x + 0.25; S2.ball.y = 0.9; S2.ball.vx = 0; S2.ball.vy = 3.2; p.x = 45.8; }
-        if (id === 'kick') { d.power = 0; d.held = false; d.lockMove = false; S2.ball.on = true; S2.ball.x = p.x + 0.45 * p.face; S2.ball.y = 0.22; S2.ball.vx = 0; S2.ball.vy = 0; S2.ball.owned = true; if (game.controlled) pb.owner = game.controlled; }
+        if (id === 'kick') { d.power = 0; d.held = false; d.lockMove = false; S2.ball.on = true; S2.ball.x = p.x + 0.45 * p.face; S2.ball.y = 0.22; S2.ball.vx = 0; S2.ball.vy = 0; S2.ball.owned = true; }
         S2.drill = d;
         p.anim = id === 'tread' ? 'run' : 'idle';
         if (typeof audio !== 'undefined' && audio.playClick) audio.playClick();
@@ -12706,7 +11579,7 @@ syncMusicChips();
     function endDrill(ok) {
         const d = S2.drill; if (!d) return;
         const id = heroId();
-        if (d.id === 'juggle' || d.id === 'kick') { S2.ball.on = false; S2.ball.owned = false; if (pb) pb.owner = null; }
+        if (d.id === 'juggle' || d.id === 'kick') { S2.ball.on = false; S2.ball.owned = false; }
         if (ok) {
             if (d.id === 'tread') { addXP(id, 'speed', 28); addXP(id, 'dash', 14); pay(3); toast('Treadmill done', 'Speed and dash XP earned', 'i-run'); S2.player.anim = 'celebrate'; S2.player.animT = 0; }
             if (d.id === 'foot') { addXP(id, 'dash', 16); addXP(id, 'power', 12); addXP(id, 'tackle', 12); pay(3); toast('Footwork complete', 'Dash, power and tackle XP earned', 'i-bolt'); S2.player.anim = 'celebrate'; S2.player.animT = 0; }
@@ -12762,9 +11635,14 @@ syncMusicChips();
         puff(b.x, 0.2, 6);
     }
 
-    function updateSide2D(dt) {
-        if (dt > 0.05) dt = 0.05;
+    const STEP = 1 / 120;
+    function stepSim(realDt) {
         fit();
+        S2.acc = Math.min(0.12, (S2.acc || 0) + Math.min(0.1, realDt));
+        let n = 0;
+        while (S2.acc >= STEP && n < 14) { updateSide2D(STEP); S2.acc -= STEP; n++; }
+    }
+    function updateSide2D(dt) {
         S2.t += dt;
         if (S2.shake > 0) S2.shake = Math.max(0, S2.shake - dt);
         const p = S2.player;
@@ -12785,11 +11663,14 @@ syncMusicChips();
             const g = S2.npcs.find((n) => n.kind === 'gio');
             if (g && Math.abs(g.x - p.x) < 8) { sayGio(GIO_NUDGE[(Math.random() * GIO_NUDGE.length) | 0]); S2.capUntil = S2.t + 3.6; }
         }
-        const targetCam = S2.intro && S2.intro.phase === 'talk' ? 10 : p.x;
-        S2.cam += (targetCam - S2.cam) * (1 - Math.exp(-3.2 * dt));
+        S2.look = (S2.look || 0) + ((S2.intro ? 0 : p.vx * 0.32) - (S2.look || 0)) * (1 - Math.exp(-2.4 * dt));
+        const targetCam = S2.intro && S2.intro.phase === 'talk' ? 10 : p.x + S2.look;
+        S2.cam += (targetCam - S2.cam) * (1 - Math.exp(-3.4 * dt));
         const span = (S2.w / pxPerM()) * 0.7;
         S2.cam = Math.max(W0 + 2, Math.min(W1 - span * 0.4, S2.cam));
-        if (S2.drill && S2.drill.id === 'kick' && game.controlled) pb.owner = game.controlled;
+        S2.npcs.forEach((n) => poseStep(n, dt));
+        poseStep(p, dt);
+        S2.shootOk = !!(S2.drill && (S2.drill.id === 'kick' || S2.drill.id === 'juggle' || S2.drill.id === 'foot'));
     }
     function updateIntro(dt) {
         const I = S2.intro, p = S2.player;
@@ -12813,13 +11694,18 @@ syncMusicChips();
         } else if (d && d.id === 'foot' && Math.abs(ax) < 0.2) d._held = false;
         if (d && d.id === 'tread') {
             const run = ax > 0.2 || p.dashT > 0;
-            if (run) { d.fill += dt; p.anim = 'run'; p.animT += dt * 1.4; p.face = 1; }
-            else { p.anim = 'idle'; }
+            if (run) { d.fill += dt; p.anim = 'run'; p.visSpd = 5.6; p.animT += dt * 1.4; p.face = 1; }
+            else { p.anim = 'idle'; p.visSpd = 0; }
             if (d.fill >= d.need) { d.done = true; endDrill(true); return; }
         }
         if (!(d && d.lockMove)) {
             const spd = p.dashT > 0 ? 0 : (Math.abs(ax) > 0.7 ? 5.6 : 3.6);
-            if (p.dashT <= 0) p.vx = ax * spd;
+            if (p.dashT <= 0) {
+                const tv = ax * spd;
+                const k = Math.abs(tv) > Math.abs(p.vx) * 1.02 && Math.sign(tv) === Math.sign(p.vx || tv) ? 7.5 : 11;
+                p.vx += (tv - p.vx) * (1 - Math.exp(-k * dt));
+                if (tv === 0 && Math.abs(p.vx) < 0.03) p.vx = 0;
+            }
             if (ax > 0.15) p.face = 1; else if (ax < -0.15) p.face = -1;
         }
         if (p.dashT > 0) { p.dashT -= dt; if (p.dashT <= 0 && p.anim === 'dash') p.anim = 'idle'; }
@@ -12828,6 +11714,7 @@ syncMusicChips();
         p.y += p.vy * dt;
         if (p.y < 0) { if (p.vy < -2) puff(p.x, 0, 3); p.y = 0; p.vy = 0; if (p.anim === 'jump') p.anim = 'idle'; }
         p.x = Math.max(W0 + 0.6, Math.min(W1 - 0.6, p.x));
+        if (!(d && d.id === 'tread')) p.visSpd = null;
         if (p.anim === 'kick' || p.anim === 'celebrate' || p.anim === 'eat' || p.anim === 'juggle') {
             p.animT += dt;
             if (p.anim === 'kick' && p.animT > 0.4) p.anim = 'idle';
@@ -12847,19 +11734,22 @@ syncMusicChips();
     function updateNpc(n, dt) {
         n.animT += dt;
         if (n.kind === 'gio' && !S2.intro) {
-            if (n.wait > 0) n.wait -= dt;
+            if (n.wait > 0) { n.wait -= dt; n.vx += (0 - n.vx) * (1 - Math.exp(-6 * dt)); n.x += n.vx * dt; if (Math.abs(n.vx) < 0.05) n.vx = 0; n.anim = Math.abs(n.vx) > 0.2 ? 'walk' : 'idle'; }
             else {
                 if (Math.abs(n.x - n.walkTo) < 0.15) {
                     n.wait = 1.6 + Math.random() * 2.2;
                     n.walkTo = 10 + Math.random() * 48;
-                    n.anim = 'idle'; n.vx = 0;
+                    n.anim = 'idle';
                 } else {
                     n.face = n.walkTo > n.x ? 1 : -1;
-                    n.vx = n.face * 1.7; n.x += n.vx * dt; n.anim = 'walk';
+                    const rem = Math.abs(n.walkTo - n.x);
+                    const tv = n.face * Math.min(1.7, 0.5 + rem * 0.9);
+                    n.vx += (tv - n.vx) * (1 - Math.exp(-4 * dt));
+                    n.x += n.vx * dt; n.anim = 'walk';
                 }
             }
-        } else if (n.kind === 'tread') { n.anim = 'run'; n.face = 1; }
-        else if (n.kind === 'jig') { n.anim = 'juggle'; }
+        } else if (n.kind === 'tread') { n.anim = 'run'; n.face = 1; n.visSpd = 5.2; }
+        else if (n.kind === 'jig') { n.anim = 'juggle'; n.visSpd = 0; }
         else if (n.kind === 'chal') {
             n.face = (S2.player.x < n.x) ? -1 : 1;
             if (n.anim !== 'idle' && n.anim !== 'celebrate') n.anim = 'idle';
@@ -12949,70 +11839,72 @@ syncMusicChips();
         ctx.restore();
         // vignette + grain
         const vg = ctx.createRadialGradient(w * 0.5, h * 0.45, h * 0.2, w * 0.5, h * 0.5, h * 0.85);
-        vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(6,10,18,0.42)');
+        vg.addColorStop(0, 'rgba(255,255,255,0)'); vg.addColorStop(1, 'rgba(20,50,90,0.16)');
         ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-        ctx.globalAlpha = 0.04; ctx.fillStyle = '#0b1020';
+        ctx.globalAlpha = 0.025; ctx.fillStyle = '#0b1020';
         for (let i = 0; i < 50; i++) ctx.fillRect((i * 97 + S2.t * 20) % w, (i * 53) % h, 2, 2);
         ctx.globalAlpha = 1;
-        if (S2.fade > 0.01) { ctx.fillStyle = 'rgba(8,12,22,' + S2.fade + ')'; ctx.fillRect(0, 0, w, h); }
+        if (S2.fade > 0.01) { ctx.fillStyle = 'rgba(255,255,255,' + S2.fade + ')'; ctx.fillRect(0, 0, w, h); }
     }
     function drawRoom(ctx, w, h) {
         const gy = groundY(), s = pxPerM(), cam = S2.cam;
         const par = -cam * s * 0.22;
-        // night-stadium sky behind windows (parallax)
+        // daytime sky behind the windows (parallax)
         const sky = ctx.createLinearGradient(0, 0, 0, gy);
-        sky.addColorStop(0, '#1a2740');
-        sky.addColorStop(0.45, '#3a2a38');
-        sky.addColorStop(1, '#6a3a28');
+        sky.addColorStop(0, '#7cc4ff');
+        sky.addColorStop(0.55, '#bfe4ff');
+        sky.addColorStop(1, '#eaf7ff');
         ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-        // distant crowd / lights
-        ctx.save(); ctx.translate(par * 0.5, 0);
-        for (let i = -2; i < 14; i++) {
-            const x = (i * 90 + 40);
-            ctx.fillStyle = 'rgba(255, 180, 80, ' + (0.08 + (i % 3) * 0.03) + ')';
-            ctx.beginPath(); ctx.arc(x, gy * 0.28, 16 + (i % 4) * 6, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
-        // interior back wall
+        // interior back wall: clean white / pale blue panels
         const wall = ctx.createLinearGradient(0, 0, 0, gy);
-        wall.addColorStop(0, '#1b2838');
-        wall.addColorStop(0.2, '#243244');
-        wall.addColorStop(1, '#2c3c4c');
+        wall.addColorStop(0, '#f4f8fd');
+        wall.addColorStop(0.5, '#e4eef9');
+        wall.addColorStop(1, '#d3e3f3');
         ctx.fillStyle = wall; ctx.fillRect(0, 0, w, gy);
+        // wall panels
+        ctx.fillStyle = 'rgba(80,130,190,.07)';
+        for (let i = -1; i < 12; i++) { const px = sx(i * 7.2) ; ctx.fillRect(px, gy * 0.11, s * 3.4, gy * 0.89 - s * 2.4); }
         // ceiling
-        ctx.fillStyle = '#101820'; ctx.fillRect(0, 0, w, Math.max(10, gy * 0.08));
-        ctx.fillStyle = '#e8402a'; ctx.fillRect(0, gy * 0.08, w, 3);
-        // windows + warm shafts (parallax)
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, Math.max(10, gy * 0.08));
+        ctx.fillStyle = '#ff7a1a'; ctx.fillRect(0, gy * 0.08, w, 4);
+        // windows + bright daylight shafts (parallax)
         ctx.save(); ctx.translate(par, 0);
         for (let i = 0; i < 8; i++) {
             const x = sx(6 + i * 10) - par;
             if (x < -80 || x > w + 80) continue;
             const ww = s * 2.6, wh = s * 1.7, wy = gy - s * 4.35;
             const wg = ctx.createLinearGradient(x, wy, x, wy + wh);
-            wg.addColorStop(0, '#f0c47a'); wg.addColorStop(1, '#d9894a');
+            wg.addColorStop(0, '#6cc0ff'); wg.addColorStop(1, '#d9f1ff');
             ctx.fillStyle = wg; ctx.fillRect(x, wy, ww, wh);
-            ctx.strokeStyle = '#0e1620'; ctx.lineWidth = 3; ctx.strokeRect(x, wy, ww, wh);
+            ctx.fillStyle = 'rgba(255,255,255,.55)';
+            ctx.beginPath(); ctx.ellipse(x + ww * 0.3, wy + wh * 0.36, ww * 0.2, wh * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(x + ww * 0.62, wy + wh * 0.5, ww * 0.16, wh * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.strokeRect(x, wy, ww, wh);
+            ctx.strokeStyle = '#9fb6cc'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 2, wy - 2, ww + 4, wh + 4);
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.moveTo(x + ww / 2, wy); ctx.lineTo(x + ww / 2, wy + wh);
             ctx.moveTo(x, wy + wh / 2); ctx.lineTo(x + ww, wy + wh / 2); ctx.stroke();
-            ctx.fillStyle = 'rgba(255, 200, 110, 0.09)';
+            ctx.fillStyle = 'rgba(255, 255, 235, 0.22)';
             ctx.beginPath();
             ctx.moveTo(x, wy + wh); ctx.lineTo(x + ww, wy + wh);
             ctx.lineTo(x + ww + s * 1.6, gy); ctx.lineTo(x - s * 1.1, gy); ctx.fill();
         }
         ctx.restore();
-        // orange hall stripe
+        // orange hall stripe with a white edge
         const sy0 = gy - s * 2.35;
-        ctx.fillStyle = '#0b1020'; ctx.fillRect(0, sy0 - 3, w, 16);
-        ctx.fillStyle = '#ff6a1a'; ctx.fillRect(0, sy0, w, 10);
-        ctx.fillStyle = 'rgba(255,230,160,.45)'; ctx.fillRect(0, sy0, w, 2);
-        // floor — deep pitch green
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, sy0 - 4, w, 16);
+        ctx.fillStyle = '#ff7a1a'; ctx.fillRect(0, sy0, w, 10);
+        ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(0, sy0, w, 2);
+        // floor: bright mown pitch green with light and dark stripes
         const fl = ctx.createLinearGradient(0, gy, 0, h);
-        fl.addColorStop(0, '#23924f');
-        fl.addColorStop(0.45, '#1b7a42');
-        fl.addColorStop(1, '#0f4f2a');
+        fl.addColorStop(0, '#46d36f');
+        fl.addColorStop(0.5, '#34bd5c');
+        fl.addColorStop(1, '#27a24c');
         ctx.fillStyle = fl; ctx.fillRect(0, gy, w, h - gy);
+        ctx.fillStyle = 'rgba(255,255,255,.08)';
+        for (let i = -2; i < 40; i++) { const px = sx(i * 3.2); if (i % 2 === 0) ctx.fillRect(px, gy, s * 3.2, h - gy); }
         // pitch lines
-        ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = Math.max(2, s * 0.04); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(255,255,255,.98)'; ctx.lineWidth = Math.max(2, s * 0.045); ctx.setLineDash([]);
         ctx.beginPath(); ctx.moveTo(0, gy + 3); ctx.lineTo(w, gy + 3); ctx.stroke();
         const mid = sx(38);
         ctx.beginPath(); ctx.moveTo(mid, gy); ctx.lineTo(mid, h); ctx.stroke();
@@ -13022,7 +11914,7 @@ syncMusicChips();
         ctx.beginPath(); ctx.moveTo(0, gy + s * 0.55); ctx.lineTo(w, gy + s * 0.55); ctx.stroke();
         ctx.setLineDash([]);
         // front turf edge
-        ctx.fillStyle = 'rgba(6, 20, 12, .28)'; ctx.fillRect(0, h - 10, w, 10);
+        ctx.fillStyle = 'rgba(10, 70, 30, .18)'; ctx.fillRect(0, h - 10, w, 10);
 
         drawDoors(ctx, gy);
         drawCafe(ctx, gy);
@@ -13039,11 +11931,11 @@ syncMusicChips();
         for (let i = 0; i < 7; i++) {
             const x = sx(7 + i * 10);
             if (x < -20 || x > S2.w + 20) continue;
-            ctx.strokeStyle = '#0b1020'; ctx.lineWidth = 2;
+            ctx.strokeStyle = '#8aa0b8'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, gy * 0.09 + 8); ctx.stroke();
-            ctx.fillStyle = '#ffd36b';
+            ctx.fillStyle = '#fff3c4';
             ctx.beginPath(); ctx.arc(x, gy * 0.09 + 10, 5, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = 'rgba(255, 200, 90, 0.12)';
+            ctx.fillStyle = 'rgba(255, 240, 190, 0.14)';
             ctx.beginPath(); ctx.moveTo(x - 4, gy * 0.09 + 12); ctx.lineTo(x + 4, gy * 0.09 + 12);
             ctx.lineTo(x + s * 1.4, gy); ctx.lineTo(x - s * 1.4, gy); ctx.fill();
         }
@@ -13052,11 +11944,11 @@ syncMusicChips();
         const s = pxPerM();
         const open = S2.intro ? Math.min(1, Math.max(0, (S2.player.x - 2) / 5)) : 1;
         const x = sx(2.2), h = s * 3.15, w = s * 1.05;
-        ctx.fillStyle = '#0b1020'; ctx.fillRect(x - 10, gy - h - 12, w * 2 + 20, 12);
-        ctx.fillStyle = '#5a2e16';
+        ctx.fillStyle = '#ff7a1a'; ctx.fillRect(x - 10, gy - h - 12, w * 2 + 20, 12);
+        ctx.fillStyle = '#b86a38';
         ctx.fillRect(x, gy - h, w * (1 - open * 0.82), h);
         ctx.fillRect(x + w + open * w * 0.82, gy - h, w * (1 - open * 0.82), h);
-        ctx.strokeStyle = '#1a0e08'; ctx.lineWidth = 2;
+        ctx.strokeStyle = '#6e3c1a'; ctx.lineWidth = 2;
         ctx.strokeRect(x, gy - h, w * (1 - open * 0.82), h);
         ctx.strokeRect(x + w + open * w * 0.82, gy - h, w * (1 - open * 0.82), h);
     }
@@ -13069,10 +11961,10 @@ syncMusicChips();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const tw = ctx.measureText(text).width + 16;
         const th = Math.max(18, s * 0.36);
-        ctx.fillStyle = '#0b1020';
-        roundRect(ctx, px - tw / 2, py - th / 2, tw, th, 8); ctx.fill();
-        ctx.fillStyle = '#ff6a1a'; ctx.fillRect(px - tw / 2, py + th / 2 - 3, tw, 3);
-        ctx.fillStyle = '#fff'; ctx.fillText(text, px, py - 1);
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#9fb6cc'; ctx.lineWidth = 1.5;
+        roundRect(ctx, px - tw / 2, py - th / 2, tw, th, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff7a1a'; ctx.fillRect(px - tw / 2 + 4, py + th / 2 - 4, tw - 8, 3);
+        ctx.fillStyle = '#12233a'; ctx.fillText(text, px, py - 2);
         ctx.restore();
     }
     function drawBanners(ctx, gy) {
@@ -13085,7 +11977,7 @@ syncMusicChips();
         const s = pxPerM(), px = sx(38);
         ctx.save();
         ctx.font = 'italic 900 ' + Math.round(s * 0.38) + 'px "Segoe UI",system-ui,sans-serif';
-        ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.14)';
+        ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(30,90,160,.16)';
         ctx.fillText('FREE KICK STADIUM', px, gy - s * 4.55);
         ctx.restore();
     }
@@ -13093,11 +11985,11 @@ syncMusicChips();
         const s = pxPerM(), x = sx(12.2);
         if (x < -100 || x > S2.w + 100) return;
         // counter
-        ctx.fillStyle = '#6b3a16'; ctx.fillRect(x - s * 2.2, gy - s * 1.05, s * 4.4, s * 1.05);
-        ctx.fillStyle = '#c9843c'; ctx.fillRect(x - s * 2.3, gy - s * 1.14, s * 4.6, s * 0.14);
-        ctx.fillStyle = '#3a2210'; ctx.fillRect(x - s * 2.2, gy - s * 0.18, s * 4.4, s * 0.18);
+        ctx.fillStyle = '#c47a3a'; ctx.fillRect(x - s * 2.2, gy - s * 1.05, s * 4.4, s * 1.05);
+        ctx.fillStyle = '#ffd9a8'; ctx.fillRect(x - s * 2.3, gy - s * 1.14, s * 4.6, s * 0.14);
+        ctx.fillStyle = '#8a5222'; ctx.fillRect(x - s * 2.2, gy - s * 0.18, s * 4.4, s * 0.18);
         // back menu
-        ctx.fillStyle = '#1a140c'; ctx.fillRect(x - s * 1.4, gy - s * 2.25, s * 2.1, s * 0.95);
+        ctx.fillStyle = '#2d3a34'; ctx.fillRect(x - s * 1.4, gy - s * 2.25, s * 2.1, s * 0.95);
         ctx.strokeStyle = '#ff6a1a'; ctx.lineWidth = 2; ctx.strokeRect(x - s * 1.4, gy - s * 2.25, s * 2.1, s * 0.95);
         ctx.fillStyle = '#ffd36b'; ctx.font = '700 ' + Math.round(s * 0.16) + 'px "Segoe UI",sans-serif';
         ctx.textAlign = 'center'; ctx.fillText('MENU', x - s * 0.35, gy - s * 1.7);
@@ -13116,17 +12008,17 @@ syncMusicChips();
     function drawBoard(ctx, gy) {
         const s = pxPerM(), x = sx(18.6), y = gy - s * 1.05;
         if (x < -80 || x > S2.w + 80) return;
-        ctx.fillStyle = '#0b1020'; roundRect(ctx, x - s * 1.55, y - s * 1.75, s * 3.1, s * 1.75, 8); ctx.fill();
-        ctx.strokeStyle = '#ff6a1a'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; roundRect(ctx, x - s * 1.55, y - s * 1.75, s * 3.1, s * 1.75, 8); ctx.fill();
+        ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 3; ctx.stroke();
         const id = heroId(); const hv = (save.heroes && save.heroes[id]) || {};
-        ctx.fillStyle = '#fff'; ctx.font = 'italic 900 ' + Math.round(s * 0.22) + 'px "Segoe UI",sans-serif';
+        ctx.fillStyle = '#12233a'; ctx.font = 'italic 900 ' + Math.round(s * 0.22) + 'px "Segoe UI",sans-serif';
         ctx.textAlign = 'center'; ctx.fillText((looks(id).name || id).toUpperCase(), x, y - s * 1.45);
-        ctx.font = '700 ' + Math.round(s * 0.14) + 'px "Segoe UI",sans-serif'; ctx.fillStyle = '#c9d4e3';
+        ctx.font = '700 ' + Math.round(s * 0.14) + 'px "Segoe UI",sans-serif'; ctx.fillStyle = '#3a5472';
         ctx.fillText('SPD ' + (hv.speed || 0) + '   JMP ' + (hv.jump || 0) + '   DSH ' + (hv.dash || 0), x, y - s * 1.08);
         ctx.fillText('POW ' + (hv.power || 0) + '   TCK ' + (hv.tackle || 0), x, y - s * 0.84);
         const cr = (window.__fin && window.__fin.credits) ? window.__fin.credits() : (save.credits || 0);
-        ctx.fillStyle = '#ffd36b'; ctx.fillText('CREDITS  ' + cr, x, y - s * 0.52);
-        ctx.fillStyle = '#1a2230'; ctx.fillRect(x - s * 0.16, y, s * 0.32, s * 1.05);
+        ctx.fillStyle = '#e8800a'; ctx.fillText('CREDITS  ' + cr, x, y - s * 0.52);
+        ctx.fillStyle = '#8aa0b8'; ctx.fillRect(x - s * 0.16, y, s * 0.32, s * 1.05);
     }
     function drawTreads(ctx, gy) {
         const s = pxPerM(), x = sx(28.4);
@@ -13144,7 +12036,7 @@ syncMusicChips();
         const s = pxPerM(), x = sx(35.6);
         if (x < -90 || x > S2.w + 90) return;
         ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(x - s * 1.75, gy + 2, s * 3.6, s * 0.62);
-        ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
         ctx.strokeRect(x - s * 1.7, gy + 3, s * 3.5, s * 0.58);
         for (let i = 0; i < 8; i++) {
             const px = x - s * 1.55 + i * s * 0.44;
@@ -13196,12 +12088,12 @@ syncMusicChips();
     function drawShadow(ctx, a) {
         const x = sx(a.x), y = groundY() + 5;
         const sc = (a.look && a.look.scale) || 1;
-        ctx.fillStyle = 'rgba(8,16,12,.32)';
+        ctx.fillStyle = 'rgba(10,50,25,.28)';
         ctx.beginPath(); ctx.ellipse(x, y, 22 * sc, 6 * sc, 0, 0, Math.PI * 2); ctx.fill();
     }
     function drawBallShadow(ctx, b) {
         const x = sx(b.x), y = groundY() + 5;
-        ctx.fillStyle = 'rgba(8,16,12,.28)';
+        ctx.fillStyle = 'rgba(10,50,25,.24)';
         ctx.beginPath(); ctx.ellipse(x, y, 9, 3.5, 0, 0, Math.PI * 2); ctx.fill();
     }
     function drawBall(ctx, b) {
@@ -13234,40 +12126,80 @@ syncMusicChips();
         ctx.closePath();
     }
 
+    // ---------- fluid pose model ----------
+    // Each actor keeps continuous phase accumulators and smoothed pose values;
+    // the walk/run cycle is sin-based, so there are no stepped frames.
+    function ease(cur, tgt, k, dt) { return cur + (tgt - cur) * (1 - Math.exp(-k * dt)); }
+    function poseStep(a, dt) {
+        const P = a.pose || (a.pose = { ph: Math.random() * 6.283, br: Math.random() * 6.283, mv: 0, lean: 0, bob: 0, legA: 0, legB: 0, knA: 0, knB: 0, armA: 0, armB: 0, elA: 0, elB: 0, fx: a.face || 1, sq: 0, air: 0, hop: Math.random() * 6 });
+        const v = a.visSpd != null ? a.visSpd : Math.abs(a.vx || 0);
+        const mvT = Math.min(1, v / 0.9);
+        P.mv = ease(P.mv, mvT, 12, dt);
+        const run = Math.max(0, Math.min(1, (v - 2.2) / 3.4));
+        const f = 0.85 + 0.2 * v;
+        P.ph += dt * 6.2832 * f * Math.min(1, 0.25 + P.mv);
+        P.br += dt * 2.1; P.hop += dt * 2.6;
+        P.fx = ease(P.fx, a.face || 1, 13, dt);
+        const sn = Math.sin(P.ph), cs = Math.cos(P.ph);
+        const amp = (0.28 + 0.72 * run + 0.18 * (1 - run)) * P.mv;
+        let T = { legA: sn * 0.62 * amp, legB: -sn * 0.62 * amp, knA: Math.max(0, cs) * (0.35 + 0.9 * run) * P.mv, knB: Math.max(0, -cs) * (0.35 + 0.9 * run) * P.mv,
+            armA: -sn * (0.45 + 0.65 * run) * P.mv, armB: sn * (0.45 + 0.65 * run) * P.mv, elA: 0.25 + 0.7 * run * P.mv, elB: 0.25 + 0.7 * run * P.mv,
+            bob: Math.abs(sn) * (0.012 + 0.07 * run) * P.mv, lean: Math.min(1, v / 6.2) * 0.3 + (a.dashT > 0 ? 0.16 : 0) };
+        const idle = 1 - P.mv;
+        const br = Math.sin(P.br);
+        T.bob += br * 0.012 * idle;
+        T.armA += (0.1 + br * 0.05) * idle; T.armB += (-0.1 - br * 0.05) * idle;
+        T.legA += Math.sin(P.br * 0.5) * 0.02 * idle;
+        if (a.kind === 'chal' && idle > 0.5) { T.bob += Math.max(0, Math.sin(P.hop)) * 0.03; T.legB += Math.max(0, Math.sin(P.hop)) * 0.12; }
+        let k = 26;
+        const an = a.anim, t = a.animT || 0;
+        if (an === 'jump' || (a.y || 0) > 0.05) {
+            const up = Math.max(-1, Math.min(1, (a.vy || 0) / 6));
+            T.legA = -0.35 - 0.35 * up; T.legB = 0.25 - 0.25 * up; T.knA = 0.9 - 0.3 * up; T.knB = 0.5 - 0.2 * up;
+            T.armA = -1.1 - 0.6 * up; T.armB = -0.9 - 0.5 * up; T.elA = 0.3; T.elB = 0.3; T.bob = 0; T.lean = T.lean * 0.6; k = 16;
+        } else if (an === 'kick') {
+            const u = Math.min(1, t / 0.3), sw = u < 0.35 ? -u / 0.35 * 0.5 : -0.5 + (u - 0.35) / 0.65 * 1.9;
+            T.legA = sw; T.knA = u < 0.35 ? 0.9 * u / 0.35 : 0.9 * (1 - (u - 0.35) / 0.65); T.legB = -0.1; T.knB = 0.1;
+            T.armA = 0.6; T.armB = -0.7; T.lean = 0.2; T.bob = 0; k = 22;
+        } else if (an === 'juggle') {
+            const w = Math.sin(P.ph * 0.9 + 0.5) * 0.5 + 0.5;
+            T.legA = 0.5 + w * 0.5; T.knA = 0.4 + w * 0.7; T.legB = 0.05; T.knB = 0; T.armA = -0.5 + Math.sin(P.ph * 0.9) * 0.2; T.armB = 0.4 - Math.sin(P.ph * 0.9) * 0.2; T.bob = w * 0.02; T.lean = 0.04; k = 14;
+        } else if (an === 'eat') {
+            T.armA = -1.7 + Math.sin(P.ph * 2) * 0.08; T.armB = 0.2; T.elA = 1.0; T.bob = -0.1 + Math.sin(P.ph * 2) * 0.01; T.legA = 0; T.legB = 0; k = 12;
+        } else if (an === 'celebrate') {
+            T.armA = -2.15 + Math.sin(P.hop * 3.2) * 0.25; T.armB = -2.0 - Math.sin(P.hop * 3.2) * 0.25; T.bob = Math.abs(Math.sin(P.hop * 3.2)) * 0.2; T.legA = 0.15; T.legB = -0.15; T.lean = 0; k = 14;
+        } else if (an === 'talk') {
+            T.armA = -0.85 + Math.sin(P.ph * 0.8 + P.br) * 0.4; T.elA = 0.8; T.armB = -0.1; k = 12;
+        }
+        P.legA = ease(P.legA, T.legA, k, dt); P.legB = ease(P.legB, T.legB, k, dt);
+        P.knA = ease(P.knA, T.knA, k, dt); P.knB = ease(P.knB, T.knB, k, dt);
+        P.armA = ease(P.armA, T.armA, k, dt); P.armB = ease(P.armB, T.armB, k, dt);
+        P.elA = ease(P.elA, T.elA, k, dt); P.elB = ease(P.elB, T.elB, k, dt);
+        P.bob = ease(P.bob, T.bob, k, dt);
+        P.lean = ease(P.lean, T.lean, 9, dt);
+    }
+
     function drawActor(ctx, a) {
         const L = a.look, s = pxPerM() * 0.98 * (L.scale || 1);
         const x = sx(a.x), y = sy(a.y);
-        const face = a.face || 1;
-        const t = a.animT || 0;
-        let bob = 0, lean = 0, legA = 0, legB = 0, armA = 0, armB = 0;
-        if (a.anim === 'idle') { bob = Math.sin(t * 5) * s * 0.02; armA = Math.sin(t * 3) * 0.12; armB = -armA; }
-        else if (a.anim === 'walk') { const w = t * 9; bob = Math.abs(Math.sin(w)) * s * 0.06; legA = Math.sin(w) * 0.7; legB = -legA; armA = -legA * 0.75; armB = -armA; }
-        else if (a.anim === 'run' || a.anim === 'dash') { const w = t * 14; bob = Math.abs(Math.sin(w)) * s * 0.09; lean = 0.28; legA = Math.sin(w) * 0.95; legB = -legA; armA = -legA * 0.9; armB = -armA; }
-        else if (a.anim === 'jump') { legA = -0.55; legB = 0.4; armA = -1.15; armB = -0.95; }
-        else if (a.anim === 'kick') { const u = Math.min(1, t / 0.28); legA = -0.15 + u * 1.45; legB = -0.3; armA = 0.55; armB = -0.55; lean = 0.18; }
-        else if (a.anim === 'juggle') { legA = 0.95; legB = 0; armA = -0.45; armB = 0.25; }
-        else if (a.anim === 'eat') { armA = -1.7; armB = 0.2; bob = -s * 0.22; }
-        else if (a.anim === 'celebrate') { const w = t * 10; bob = Math.abs(Math.sin(w)) * s * 0.18; armA = -2.15; armB = -2.0; }
-        else if (a.anim === 'talk') { armA = -0.85 + Math.sin(t * 6) * 0.35; }
-
-        if (a.anim === 'dash') {
-            ctx.save(); ctx.globalAlpha = 0.2; ctx.translate(-face * s * 0.22, 0);
-            // simple afterimage as a darker silhouette at last pose — skip heavy draw
-            ctx.restore();
-        }
+        const P = a.pose || { bob: 0, lean: 0, legA: 0, legB: 0, knA: 0, knB: 0, armA: 0, armB: 0, elA: 0, elB: 0, fx: a.face || 1 };
+        const face = P.fx >= 0 ? 1 : -1;
+        const flipX = face * Math.max(0.3, Math.abs(P.fx));
+        const bob = P.bob * s, lean = P.lean;
+        const legA = P.legA, legB = P.legB, armA = P.armA, armB = P.armB;
 
         const ink = '#12141c';
         const hipY = -s * 0.70, shY = -s * 1.18, headY = -s * 1.52;
         ctx.save();
         ctx.translate(x, y - bob);
-        ctx.scale(face, 1);
-        if (lean) ctx.rotate(-lean * 0.2);
+        ctx.scale(flipX, 1);
+        if (lean) ctx.rotate(-lean * 0.45);
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2.4, s * 0.048);
 
         // legs
-        stickLeg(ctx, -s * 0.11, hipY, legA, s * 0.70);
-        stickLeg(ctx, s * 0.11, hipY, legB, s * 0.70);
+        stickLeg(ctx, -s * 0.11, hipY, legA, P.knA, s * 0.70);
+        stickLeg(ctx, s * 0.11, hipY, legB, P.knB, s * 0.70);
         // shorts
         ctx.fillStyle = L.suit ? '#1a1c24' : L.shorts;
         ctx.beginPath(); ctx.ellipse(0, hipY - s * 0.02, s * 0.24, s * 0.17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -13298,13 +12230,13 @@ syncMusicChips();
             ctx.fillStyle = L.shirt2 || '#fff';
             ctx.font = 'italic 900 ' + Math.round(s * 0.26) + 'px "Segoe UI",sans-serif';
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            const num = (game.controlled && L.id === heroId() && game.controlled.number) ? String(game.controlled.number) : (L.id === heroId() ? '10' : '');
+            const num = (L.id === heroId()) ? String((save.kit && save.kit.num) || 10) : '';
             if (num) ctx.fillText(num, 0, (hipY + shY) / 2 + s * 0.02);
             ctx.restore();
         }
         // arms
-        stickArm(ctx, -s * 0.22, shY + s * 0.08, armA, s * 0.62);
-        stickArm(ctx, s * 0.22, shY + s * 0.08, armB, s * 0.62);
+        stickArm(ctx, -s * 0.22, shY + s * 0.08, armA, P.elA, s * 0.62);
+        stickArm(ctx, s * 0.22, shY + s * 0.08, armB, P.elB, s * 0.62);
         // head
         const hx = lean * s * 0.04, hy = headY;
         const skin = (L.stick && L.id === 'jerry') ? '#f7f4ee' : L.skin;
@@ -13351,19 +12283,20 @@ syncMusicChips();
             ctx.restore();
         }
     }
-    function stickLeg(ctx, x0, y0, ang, len) {
-        const midX = x0 + Math.sin(ang) * len * 0.2;
-        const midY = y0 + len * 0.5;
-        const x2 = x0 + Math.sin(ang) * len * 0.85;
-        const y2 = y0 + len;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(midX, midY); ctx.lineTo(x2, y2); ctx.stroke();
+    function stickLeg(ctx, x0, y0, ang, bend, len) {
+        const h = len * 0.5;
+        const kx = x0 + Math.sin(ang) * h, ky = y0 + Math.cos(ang) * h;
+        const sa = ang - bend;
+        const fx = kx + Math.sin(sa) * h, fy = ky + Math.cos(sa) * h;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
         ctx.fillStyle = '#12141c';
-        ctx.beginPath(); ctx.ellipse(x2 + 5, y2 + 1, 8, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(fx + 5, fy + 1, 8, 3.4, sa * 0.3, 0, Math.PI * 2); ctx.fill();
     }
-    function stickArm(ctx, x0, y0, ang, len) {
-        const x2 = x0 + Math.sin(ang) * len;
-        const y2 = y0 + Math.cos(Math.min(1.2, Math.abs(ang)) * 0.3) * len;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x2, y2); ctx.stroke();
+    function stickArm(ctx, x0, y0, ang, bend, len) {
+        const h = len * 0.5;
+        const ex = x0 + Math.sin(ang) * h, ey = y0 + Math.cos(ang) * h;
+        const fa = ang + bend;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(ex, ey); ctx.lineTo(ex + Math.sin(fa) * h, ey + Math.cos(fa) * h); ctx.stroke();
     }
     function shade(col, k) {
         let h = (col || '#888888').replace('#', '');
@@ -13411,9 +12344,9 @@ syncMusicChips();
         const dir = S2.fadeTo - S2.fade;
         if (Math.abs(dir) < 0.01) {
             S2.fade = S2.fadeTo;
-            if (S2.in3d && S2.fade >= 1 && S2.pendingTalk) {
-                const npc = S2.pendingTalk; S2.pendingTalk = null;
-                try { window.__fin.startTalkChallenge(npc); } catch (e) { console.warn(e); back2D(); }
+            if (S2.in3d && S2.fade >= 1 && S2.pendingDuel) {
+                const id = S2.pendingDuel; S2.pendingDuel = null;
+                try { window.__duel.start(id); } catch (e) { console.warn(e); back2D(); game.scene = 'train2d'; }
             }
             if (S2.canvas) {
                 if (S2.in3d && S2.fade >= 1) S2.canvas.style.opacity = '0';
@@ -13426,37 +12359,31 @@ syncMusicChips();
     }
 
     // ---------- hooks ----------
-    const _startT = startTraining;
-    startTraining = function (tut) {
+    startTraining = function () {
         makeCanvas();
-        document.body.classList.add('side2d');
-        if (S2.canvas) S2.canvas.style.opacity = '1';
-        fit();
-        _startT(tut);
-        if (game.tutorial) { stopSide2D(); return; }
-        try {
-            const _ut0 = _updateT;
-            for (let i = 0; i < 40 && !game._dPlaced; i++) _ut0(0.05);
-        } catch (e) { /* placement is retried on first 1v1 */ }
+        const menu = $id('menu'); if (menu) menu.classList.add('hidden');
+        if (typeof closePanelsQuiet === 'function') closePanelsQuiet();
+        game.training = true; game.tutorial = false; game.duel = null;
+        game.ended = false; game.paused = false; game.score = [0, 0];
+        game.power = [100, 100, 100];
+        game.scene = 'train2d';
+        document.body.classList.add('training', 'side2d');
+        document.body.classList.remove('tut-on', 'duel');
+        $id('train-hud').classList.remove('hidden');
+        const tut = $id('tut'); if (tut) tut.classList.add('hidden');
+        if (typeof showPlayHud === 'function') showPlayHud();
         startSide2D();
     };
-
-    // captured after we assign below; filled in at wrap time
-    let _updateT = updateTraining;
-    const _utWrap = function (dt) {
-        if (S2.active) {
-            tickFade(dt);
-            if (!S2.in3d) {
-                updateSide2D(dt);
-                drawSide2D();
-                return;
-            }
-            if (S2.fade < 0.999) drawSide2D();
+    // the main loop calls this while the scene is the 2D arena
+    window.__s2tick = function (realDt) {
+        if (!S2.active) return;
+        tickFade(realDt);
+        if (!S2.in3d) {
+            stepSim(realDt);
+            if (typeof tickFood === 'function') tickFood(realDt);
         }
-        _updateT(dt);
+        if (!S2.in3d || S2.fade < 0.999) drawSide2D();
     };
-    updateTraining = _utWrap;
-    // If 76 loaded first, this is the 76 wrap. Good.
 
     const _stopT = stopTraining;
     stopTraining = function () {
@@ -13503,17 +12430,6 @@ syncMusicChips();
         return _rm.apply(this, arguments);
     };
 
-    // Return from a 1v1 result to the 2D hall, not 3D walking.
-    if (window.__fin) { /* closeResult is closed over; wrap buttons */ }
-    const walkBtn = $id('v1-walk');
-    const againBtn = $id('v1-again');
-    if (walkBtn) {
-        walkBtn.addEventListener('click', () => { if (S2.active) back2D(); });
-    }
-    if (againBtn) {
-        againBtn.addEventListener('click', () => { if (S2.active) { S2.in3d = true; S2.fadeTo = 1; document.body.classList.add('side2d-3d'); } });
-    }
-
     const _eat = typeof eatCafeMeal === 'function' ? eatCafeMeal : null;
     if (_eat) {
         eatCafeMeal = function (id) {
@@ -13525,7 +12441,205 @@ syncMusicChips();
         };
     }
 
+    S2.back2D = back2D;
     window.__s2 = S2;
+})();
+
+// ---- 78-duel.js ----
+// ==========================================
+// v0.6h 1v1 duel: the real match. Same stadium pitch, camera, HUD, crowd,
+// scoreboard and minimap as a normal match, one outfield player each (plus
+// both keepers), first to 3 goals. The first duel opens with short, skippable
+// coaching from Gio that reveals the pad buttons one by one.
+// Does not touch 20-engine.js.
+// ==========================================
+(function () {
+    const $id = (i) => document.getElementById(i);
+    const res = $id('v1-result');
+    const GOALS = 3;
+    const COACH = [
+        { s: 'This is a real match, one on one. Same pitch, same rules. First to three goals wins.', pads: ['move'] },
+        { s: 'Move with the D-pad. Run onto the ball and it sticks to your feet.', pads: ['move'] },
+        { s: 'PASS plays it ahead. SHOOT, held down, charges a strike at goal.', pads: ['move', 'pass', 'shoot'] },
+        { s: 'TACKLE steals the ball back. Stay close and time it.', pads: ['move', 'pass', 'shoot', 'steal'] },
+        { s: 'Three goals before they get three. Good luck.', pads: ['move', 'pass', 'shoot', 'steal', 'dash', 'jump', 'shift', 'special', 'ult'] }
+    ];
+    const co = { active: false, i: 0, t: 0 };
+    const LINE = 3.3;
+    let lastT = performance.now();
+
+    window.__duelPad = function (id) {
+        if (!co.active) return null;
+        return COACH[co.i].pads.indexOf(id) >= 0;
+    };
+
+    function hideEls(ids) { ids.forEach((id) => { const el = $id(id); if (el) el.classList.add('hidden'); }); }
+    function oppName(id) { return (ROSTER[id] || {}).name || 'Rival'; }
+
+    function startDuel(oppId) {
+        const S2 = window.__s2;
+        if (res) res.classList.add('hidden');
+        game.duel = { opp: oppId, hold: false, done: false, over: false, t: 0 };
+        game.training = false; game.tutorial = false;
+        if (game._matchLen0 == null) game._matchLen0 = game.matchLen;
+        game.matchLen = 1e9;
+        document.body.classList.remove('side2d', 'side2d-3d', 'training', 'tut-on');
+        document.body.classList.add('duel');
+        if (S2 && S2.canvas) { S2.canvas.style.opacity = '0'; S2.canvas.style.pointerEvents = 'none'; }
+        hideEls(['train-hud', 'tread', 'station-prompt', 'tut', 'cafe-modal']);
+        game.ended = false; game.paused = false;
+        game.oppTeam = randomOppTeam();
+        startMatch();
+        endIntro();
+        stopLineup();
+        const nm = oppName(oppId);
+        const rival = game.players.find((q) => q.team === 1 && q.role !== 'gk');
+        if (rival) rival.name = nm;
+        const a = $id('m-home-abbr'), b = $id('m-away-abbr');
+        if (a) a.textContent = (oppName(save.char) || 'YOU').slice(0, 3).toUpperCase();
+        if (b) b.textContent = nm.slice(0, 3).toUpperCase();
+        if (!save.duelCoached) beginCoach();
+        else setTimeout(() => { if (game.duel && !game.duel.done) bigCallout('1v1', nm + '  \u00b7  first to ' + GOALS); }, 400);
+    }
+
+    // ---------- Gio coaching ----------
+    function beginCoach() {
+        co.active = true; co.i = 0; co.t = 0;
+        game.duel.hold = true;
+        game.restart = { type: 'hold', team: 0, pos: null, t: 1e9 };
+        gioRig.root.visible = true;
+        gioRig.root.position.set(2.8, 0, -0.6);
+        gioRig.root.rotation.y = -Math.PI / 2;
+        gioRig.setState('announce');
+        skipBtn.classList.remove('hidden');
+        showLine();
+    }
+    function showLine() {
+        setCaption('GIO', COACH[co.i].s);
+        co.t = 0;
+        if (typeof gioRig.play === 'function') gioRig.play(co.i === 2 ? 'kick' : 'cast');
+    }
+    function endCoach() {
+        if (!co.active) return;
+        co.active = false;
+        save.duelCoached = true; if (typeof persist === 'function') persist();
+        setCaption(null);
+        skipBtn.classList.add('hidden');
+        gioRig.root.visible = false;
+        const d = game.duel;
+        if (d && !d.done) {
+            d.hold = false;
+            game.restart = null;
+            scheduleRestart('kickoff', 0, null, 'KICK OFF');
+            game.restart.t = 0.01;
+            game.kickoffCountdown = true;
+            bigCallout('1v1', oppName(d.opp) + '  \u00b7  first to ' + GOALS);
+        }
+    }
+    const _sc = skipCinematic;
+    skipCinematic = function () {
+        if (co.active) { endCoach(); return true; }
+        return _sc();
+    };
+
+    // ---------- score + end ----------
+    const _ush = updateScoreHud;
+    updateScoreHud = function () {
+        _ush();
+        const d = game.duel;
+        if (d && !d.over && !d.done && (game.score[0] >= GOALS || game.score[1] >= GOALS)) {
+            d.over = true; d.t = 0; d.userWon = game.score[0] >= GOALS; d.seenCut = false;
+        }
+    };
+    function tickDuel() {
+        const now = performance.now();
+        const dt = Math.min(0.1, (now - lastT) / 1000);
+        lastT = now;
+        const d = game.duel;
+        if (!d || d.done || game.paused) return;
+        if (co.active) {
+            co.t += dt;
+            gioRig.root.rotation.y = -Math.PI / 2;
+            if (co.t > LINE) {
+                if (co.i < COACH.length - 1) { co.i++; showLine(); }
+                else endCoach();
+            }
+        }
+        if (d.over) {
+            d.t += dt;
+            if (game.scene === 'cutscene' || cut.active) d.seenCut = true;
+            const cutDone = d.seenCut && game.scene === 'play' && !cut.active;
+            if ((d.userWon && (cutDone || d.t > 9)) || (!d.userWon && d.t > 2.6)) endDuel();
+        }
+    }
+    const _uf = updateFrame;
+    updateFrame = function () { _uf(); tickDuel(); };
+
+    function teardown3D() {
+        game.timers = [];
+        cut.active = false; cut.onDone = null; intro.active = false; intro.onDone = null; cine.active = false;
+        setCineBars(false); setCaption(null); skipBtn.classList.add('hidden');
+        game.restart = null; game.freeze = 0; game.pendingRestart = null; game.kickoffCountdown = false;
+        fx.timeScale = fx.tsTarget = 1; fx.tsHold = 0;
+        resetPowersState(); resetAbilityState();
+        hideEls(['countdown', 'callout-container', 'steal-prompt']);
+        $id('vignette').style.opacity = '0';
+        gioRig.root.visible = false;
+    }
+    function endDuel() {
+        const d = game.duel; if (!d || d.done) return;
+        d.done = true; co.active = false;
+        const a = game.score[0], b = game.score[1];
+        teardown3D();
+        hideAllHud();
+        game.scene = 'duelend';
+        const win = a > b, name = oppName(d.opp);
+        const first = win && !(save.beaten && save.beaten[d.opp]);
+        let cr = win ? 20 : 4;
+        if (first) { save.beaten = save.beaten || {}; save.beaten[d.opp] = true; cr += 20; }
+        if (window.__fin) window.__fin.addCredits(cr);
+        if (typeof addXP === 'function') { game._noCredit = true; addXP(save.char, 'tackle', win ? 30 : 10); game._noCredit = false; }
+        persist();
+        $id('v1-pill').textContent = '1v1 vs ' + name;
+        $id('v1-title').textContent = win ? 'You win' : name + ' wins';
+        $id('v1-score').textContent = a + ' - ' + b;
+        $id('v1-sub').textContent = (win ? 'Tackle XP earned.' : 'Good fight. Train and come back.') + '  +' + cr + ' credits' + (first ? ' (first win bonus)' : '') + '.';
+        if (res) res.classList.remove('hidden');
+        game._duelOpp = d.opp;
+    }
+    function clearDuel() {
+        co.active = false;
+        game.duel = null;
+        if (game._matchLen0 != null) { game.matchLen = game._matchLen0; game._matchLen0 = null; }
+        document.body.classList.remove('duel');
+        if (res) res.classList.add('hidden');
+        gioRig.root.visible = false;
+        setCaption(null);
+    }
+    function backTo2D() {
+        const S2 = window.__s2;
+        teardown3D();
+        game.players.forEach((p) => { if (p.rig.root !== gkMesh) p.rig.root.visible = false; });
+        gkMesh.position.set(0, 0, GOAL_Z + 0.35); gkMesh.rotation.set(0, 0, 0); gkMesh.userData.rig.setState('gkReady');
+        setCrowdMood('idle', 'idle', 0.1);
+        clearDuel();
+        game.training = true; game.ended = false; game.paused = false;
+        game.scene = 'train2d';
+        document.body.classList.add('training');
+        showPlayHud();
+        $id('train-hud').classList.remove('hidden');
+        if (S2 && S2.back2D) S2.back2D();
+    }
+    $id('v1-walk').addEventListener('click', () => { if (game.scene === 'duelend') backTo2D(); });
+    $id('v1-again').addEventListener('click', () => { if (game.scene === 'duelend') { const o = game._duelOpp; res.classList.add('hidden'); clearDuel(); startDuel(o); } });
+
+    const _stop = stopTraining;
+    stopTraining = function () {
+        clearDuel();
+        _stop();
+    };
+
+    window.__duel = { start: startDuel, backTo2D, end: endDuel, coach: co };
 })();
 
 </script>
