@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261204T134917 -->
+<!-- FreeKickStadium v0.6 #20261205T002842 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -202,6 +202,9 @@ input{font-family:inherit}
 #power-readout{font-style:italic;font-size:15px}
 .pbar{position:relative;height:16px;border-radius:99px;background:var(--paper2);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)}
 .pbar .sweet{position:absolute;top:0;bottom:0;left:68%;width:16%;background:rgba(24,178,107,.28);border-left:2px solid var(--good);border-right:2px solid var(--good)}
+.pbar .sweet{background:rgba(24,178,107,.45);box-shadow:inset 0 0 0 1px rgba(24,178,107,.8)}
+body.fk-on #shot-hud .pbar{height:16px}
+
 .pbar .over{position:absolute;top:0;bottom:0;left:88%;width:12%;background:rgba(229,72,77,.22)}
 #power-fill{height:100%;width:0;background:linear-gradient(90deg,#ffd36b,#ff7a1a 60%,#e8402a);border-radius:99px;box-shadow:0 0 14px rgba(255,122,26,.7)}
 .power-foot{display:flex;justify-content:space-between;font-size:10px;color:var(--mute);margin-top:7px;font-weight:700}
@@ -611,7 +614,12 @@ body.fk-on #touch{display:none !important}
 body.fk-on #hud .powers-l,body.fk-on #hud .powers-r{display:none}
 .fk-left{display:flex;flex-direction:column;align-items:center;gap:8px}
 .fk-lrow{display:flex;gap:8px}
+.fk-pills{display:flex;align-items:center;gap:6px;align-self:flex-start}
 .fk-pill{align-self:flex-start;padding:7px 14px;border-radius:999px;border:0;background:#c3cbd8;color:#33405c;font:900 10px/1 system-ui,sans-serif;letter-spacing:.2em;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+.fk-pills .fk-pill{align-self:auto}
+#fk-start{display:none}
+body.fk-on.side2d:not(.side2d-3d) #fk-start{display:inline-block}
+body.fk-on.side2d:not(.side2d-3d) #fk-start.fk-pill{background:#ffd36b;color:#2a1a00}
 /* abilities: first row of the right cluster, each with a short label */
 .fk-pws{grid-column:1 / 4;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;padding-bottom:12px}
 body.fk-on .fk-pws .pw{position:relative;width:54px;height:54px;margin:0}
@@ -659,6 +667,8 @@ body.fk-on #hud .scorebug{transform:scale(.86);transform-origin:top left}
   body.fk-on #fk-bezel .fk-led{display:none}
   body.fk-on #fk-pad{display:contents}
   body.fk-on .fk-left{order:1;gap:6px}
+  body.fk-on .fk-pills{gap:5px}
+  body.fk-on .fk-pill{padding:6px 10px;letter-spacing:.14em;font-size:9px}
   body.fk-on .fk-dpad{width:128px;height:128px;transform:scale(.875);margin:-8px}
   body.fk-on .fk-b2.ps,body.fk-on .fk-b2.swt{width:58px;height:46px}
   body.fk-on .fk-btns{order:3;grid-template-columns:repeat(3,50px);gap:6px}
@@ -1220,7 +1230,7 @@ body.training #train-hud .eyebrow{max-width:72px;overflow:hidden;text-overflow:e
       </div>
       <div class="spin-meta">
         <div class="eyebrow" style="color:var(--ink)">Strike point</div>
-        <div class="spin-hint" style="font-size:10.5px;color:var(--mute);margin-top:3px;font-weight:600">Drag the ball or <b>W A S D</b></div>
+        <div class="spin-hint" style="font-size:10.5px;color:var(--mute);margin-top:3px;font-weight:600">Optional spin pad</div>
         <div class="presets">
           <button class="preset-spin" data-sx="0.65" data-sy="0.15">Curl</button>
           <button class="preset-spin" data-sx="0" data-sy="0.75">Dip</button>
@@ -1232,7 +1242,7 @@ body.training #train-hud .eyebrow{max-width:72px;overflow:hidden;text-overflow:e
     <div class="power-card card">
       <div class="power-head"><span>Power &amp; sweet spot</span><span id="power-readout" class="tab">0%</span></div>
       <div class="pbar"><div class="sweet"></div><div class="over"></div><div id="power-fill"></div></div>
-      <div class="power-foot"><span>Drag the pitch or arrows to aim</span><span>Hold <b>Space</b> or Shoot</span></div>
+      <div class="power-foot"><span>D-pad or WASD to aim the cursor</span><span>Hold <b>Space</b> or Shoot</span></div>
     </div>
     <div class="shoot-wrap"><button id="btn-reset-shot">Reset</button><button id="btn-shoot">Hold to shoot</button></div>
   </div>
@@ -1358,7 +1368,7 @@ body.training #train-hud .eyebrow{max-width:72px;overflow:hidden;text-overflow:e
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261204T134917";
+const BUILD_ID = "FreeKickStadium v0.6 #20261205T002842";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -7855,13 +7865,11 @@ function shootTap(p) {
 }
 // feeds the run-up charge to the engine once its shot lock is ready (engine code itself is unchanged)
 function updateAutoFire() {
+    // Match shot-lock now opens the aiming view instead of auto-striking,
+    // so the player can place the reticle and use the readable power meter.
     if (rc.autoFire < 0) return;
     if (game.scene !== 'shot') { if (game.scene !== 'play') rc.autoFire = -1; return; }
-    if (kickIntro.active || state.phase !== 'aiming') return;
-    startCharging();
-    state.power = Math.max(0.08, Math.min(1, rc.autoFire));
     rc.autoFire = -1;
-    releaseShot();
 }
 function updateRunCharge(dt) {
     const p = rc.p;
@@ -10541,6 +10549,13 @@ window.addEventListener('keydown', (e) => {
     if ((intro.active || cut.active || cine.active || win.active) && (code === 'Space' || code === 'Enter')) { skipCinematic(); return; }
     if ((game.scene === 'shot' || game.scene === 'setpiece' || game.scene === 'challenge') && (code === 'Digit1' || code === 'KeyT')) { usePower(0); return; }
     if ((game.scene === 'shot' || game.scene === 'setpiece' || game.scene === 'challenge') && (code === 'Digit3' || code === 'KeyG')) { usePower(2); return; }
+    if (game.scene === 'train2d') {
+        if (code === 'KeyF' || code === 'Enter' || code === 'NumpadEnter') { userAction('action'); return; }
+        if (code === 'KeyX') { userAction('dash'); return; }
+        if (code === 'KeyJ') { userAction('jump'); return; }
+        if (code === 'Space') { userAction('shoot'); return; }
+        return;
+    }
     if (game.scene !== 'play') return;
     if (code === 'KeyX') { userAction('dash'); return; }
     if (code === 'KeyJ') { userAction('jump'); return; }
@@ -10790,7 +10805,7 @@ function buildFrame() {
     dev.innerHTML = `<div id="fk-bezel"><div class="fk-led"><i></i><span>FREE KICK</span></div><div id="fk-screen"></div><div class="fk-label"><b>FREE KICK</b><span>STADIUM</span></div></div>
 <div id="fk-pad">
   <div class="fk-left">
-    <button class="fk-pill" id="fk-pause">PAUSE</button>
+    <div class="fk-pills"><button class="fk-pill" id="fk-pause">PAUSE</button><button class="fk-pill" id="fk-start">START</button></div>
     <div class="fk-dpad" id="fk-dpad"><div class="fk-cross"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i></div><div class="fk-hub" id="fk-hub"></div></div>
     <div class="fk-lrow">
       <button class="fk-b2 ps" data-code="KeyE"><svg class="ico"><use href="#i-pass"/></svg><span>PASS</span></button>
@@ -10818,6 +10833,11 @@ function buildFrame() {
         b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
     });
     dev.querySelector('#fk-pause').addEventListener('click', () => { if (game.scene === 'play' || game.scene === 'train2d' || game.paused) togglePause(); else skipCinematic(); });
+    dev.querySelector('#fk-start').addEventListener('click', (e) => {
+        e.preventDefault();
+        if (game.paused) return;
+        if (game.scene === 'train2d' || (window.__s2 && window.__s2.active && !window.__s2.in3d)) userAction('action');
+    });
     const pad = dev.querySelector('#fk-dpad'), hub = dev.querySelector('#fk-hub');
     const setArrows = (x, y) => {
         const shot = game.scene === 'shot' || game.scene === 'setpiece' || game.scene === 'challenge';
@@ -11088,7 +11108,7 @@ syncMusicChips();
         return !!m[id];
     }
     window.__padKnown = function (id) {
-        if (game.duel && window.__duelPad) { const r = window.__duelPad(id); if (r != null) return r; return laterKnown(id); }
+        if (game.duel && window.__duelPad) { const r = window.__duelPad(id); if (r != null) return r; return true; } // after coaching, the duel is a real match: all buttons show
         return (game.tutorial && !game.training) ? padKnown(id) : laterKnown(id);
     };
     function updateZonePad() {
@@ -11122,6 +11142,12 @@ syncMusicChips();
             hide('.fk-b2.sm[data-code="KeyJ"]', !K('jump'));
             hide('.fk-b2.sm[data-code="KeyC"]', !K('shift'));
             hide('#fk-pws', !(K('special') || K('ult')));
+        }
+        // 2D arena: START, Jump and Dash are always available, even if this hero has not learned them yet
+        const arena2d = !!(window.__s2 && window.__s2.active && !window.__s2.in3d);
+        if (arena2d) {
+            hide('.fk-b2.sm[data-code="KeyX"]', false);
+            hide('.fk-b2.sm[data-code="KeyJ"]', false);
         }
         // cafe sit-and-eat: hide action cluster except leave (exit is in the modal)
         const cafeOpen = document.getElementById('cafe-modal') && !document.getElementById('cafe-modal').classList.contains('hidden');
@@ -11513,7 +11539,8 @@ syncMusicChips();
     }
 
     function axisX() {
-        if (S2.intro || S2.drill && S2.drill.lockMove) return 0;
+        if (S2.intro) return 0;
+        if (S2.drill && S2.drill.lockMove && S2.drill.id !== 'tread' && S2.drill.id !== 'foot') return 0;
         const k = (typeof input !== 'undefined' && input.keys) || {};
         let x = 0;
         if (k.KeyA || k.ArrowLeft) x -= 1;
@@ -11687,7 +11714,7 @@ syncMusicChips();
     }
     function updatePlayer(dt) {
         const p = S2.player, d = S2.drill;
-        const ax = (d && d.lockMove && d.id !== 'tread') ? 0 : axisX();
+        const ax = (d && d.lockMove && d.id !== 'tread' && d.id !== 'foot') ? 0 : axisX();
         if (d && d.id === 'foot' && Math.abs(ax) > 0.5) {
             const dir = ax < 0 ? 'L' : 'R';
             if (!d._held) { footStep(dir); d._held = true; }
@@ -12640,6 +12667,356 @@ syncMusicChips();
     };
 
     window.__duel = { start: startDuel, backTo2D, end: endDuel, coach: co };
+})();
+
+// ---- 79-aim.js ----
+// ==========================================
+// v0.6i aiming + readable power meter (wrapper only; 20-engine.js is untouched).
+// A goal-mouth reticle is steered with the D-pad or WASD. Aim yaw/pitch are
+// solved so the strike flies at that target. The engine's back-and-forth
+// power bar is the meter; missing the sweet spot only adds a small, visible
+// accuracy cone. Wind is held at zero so shots are not secretly blown off.
+// ==========================================
+(function () {
+    const SWEET_LO = 0.68, SWEET_HI = 0.84, REF_POWER = 0.76;
+    const AIM = { x: 0, y: 1.15, on: false, hinted: false };
+    const _tmpA = new THREE.Vector3(), _tmpB = new THREE.Vector3();
+
+    function inShot() {
+        return game.scene === 'shot' || game.scene === 'setpiece' || game.scene === 'challenge';
+    }
+    function canAim() {
+        return inShot() && !game.paused && (state.phase === 'aiming' || state.phase === 'charging');
+    }
+    function clampAim() {
+        // Anywhere around the goal mouth, including just outside the posts and over the wall.
+        AIM.x = THREE.MathUtils.clamp(AIM.x, -(GOAL_WIDTH / 2 + 1.25), GOAL_WIDTH / 2 + 1.25);
+        AIM.y = THREE.MathUtils.clamp(AIM.y, 0.18, Math.max(GOAL_HEIGHT + 0.7, 3.15));
+    }
+    function resetAimDefault() {
+        AIM.x = 0;
+        AIM.y = 1.15;
+        clampAim();
+        if (typeof setSpinPoint === 'function') setSpinPoint(0.18, 0.06);
+        if (state && state.wind) state.wind.set(0, 0);
+    }
+
+    // Lightweight copy of the engine flight step, used only to solve aim.
+    function simCross(yaw, pitch, power) {
+        const speed = 17.5 + power * 18.5;
+        let pitchUse = pitch;
+        if (power > 0.88) pitchUse += (power - 0.88) * 0.55;
+        const vx0 = -Math.sin(yaw) * Math.cos(pitchUse) * speed;
+        const vy0 = Math.sin(pitchUse) * speed;
+        const vz0 = -Math.cos(yaw) * Math.cos(pitchUse) * speed;
+        const spinF = 0.55 + power * 0.65;
+        const angX = (state.spinY || 0) * 38 * spinF;
+        const angY = (state.spinX || 0) * 44 * spinF;
+        const p = state.ballOrigin.clone();
+        const v = new THREE.Vector3(vx0, vy0, vz0);
+        const dt = 0.02;
+        let prev = p.clone();
+        for (let t = 0; t < 3.2; t += dt) {
+            prev.copy(p);
+            const magnusX = -angY * v.z * 0.00052;
+            const magnusY = -angX * Math.hypot(v.x, v.z) * 0.00048;
+            v.x += magnusX * dt;
+            v.y += (-9.81 + magnusY) * dt;
+            v.multiplyScalar(1 - 0.16 * dt);
+            p.addScaledVector(v, dt);
+            if (p.z <= GOAL_Z) {
+                const u = (prev.z - GOAL_Z) / Math.max(1e-6, prev.z - p.z);
+                return { x: prev.x + (p.x - prev.x) * u, y: prev.y + (p.y - prev.y) * u };
+            }
+        }
+        return { x: p.x, y: p.y };
+    }
+    function solveAim(power) {
+        const o = state.ballOrigin;
+        const pow = (power != null && power > 0) ? power : REF_POWER;
+        // Geometric yaw is already very close; solve pitch first with yaw frozen
+        // so a large mid-search height error cannot yank the heading off target.
+        let yaw = Math.atan2(o.x - AIM.x, o.z - GOAL_Z);
+        let lo = 0.04, hi = 0.42;
+        let pitch = 0.16;
+        for (let i = 0; i < 16; i++) {
+            pitch = (lo + hi) * 0.5;
+            const hit = simCross(yaw, pitch, pow);
+            if (hit.y > AIM.y) hi = pitch;
+            else lo = pitch;
+        }
+        pitch = (lo + hi) * 0.5;
+        for (let i = 0; i < 12; i++) {
+            const hit = simCross(yaw, pitch, pow);
+            yaw += THREE.MathUtils.clamp((hit.x - AIM.x) * 0.025, -0.04, 0.04);
+            pitch += THREE.MathUtils.clamp((AIM.y - hit.y) * 0.03, -0.05, 0.05);
+            pitch = THREE.MathUtils.clamp(pitch, 0.04, 0.42);
+        }
+        state.aimYaw = yaw;
+        state.aimPitch = pitch;
+    }
+
+    function steerAim(dt) {
+        if (!canAim()) return;
+        const k = (typeof input !== 'undefined' && input.keys) || {};
+        const st = (typeof input !== 'undefined' && input.stick) || { x: 0, y: 0 };
+        let ax = 0, ay = 0;
+        if (k.ArrowLeft || k.KeyA) ax -= 1;
+        if (k.ArrowRight || k.KeyD) ax += 1;
+        if (k.ArrowUp || k.KeyW) ay += 1;
+        if (k.ArrowDown || k.KeyS) ay -= 1;
+        ax += st.x || 0;
+        ay -= st.y || 0; // D-pad up is negative stick Y
+        if (ax > 1) ax = 1; if (ax < -1) ax = -1;
+        if (ay > 1) ay = 1; if (ay < -1) ay = -1;
+        if (ax || ay) {
+            const spd = 4.6;
+            AIM.x += ax * spd * dt;
+            AIM.y += ay * spd * dt;
+            clampAim();
+        }
+        const pow = state.phase === 'charging' ? Math.max(0.25, state.power) : REF_POWER;
+        solveAim(pow);
+        placeReticle();
+    }
+    function placeReticle() {
+        if (typeof aimReticle === 'undefined' || !aimReticle) return;
+        aimReticle.visible = true;
+        aimReticle.position.set(AIM.x, AIM.y, GOAL_Z + 0.08);
+        aimReticle.rotation.set(0, 0, 0);
+        const s = 1.35 + Math.sin((state.shotClock || 0) * 8) * 0.08;
+        aimReticle.scale.set(s, s, s);
+        if (aimReticle.material) {
+            aimReticle.material.color.setHex(0xfff4a3);
+            aimReticle.material.opacity = 1;
+        }
+        if (typeof trajLine !== 'undefined' && trajLine) trajLine.visible = true;
+    }
+
+    function showAimHint() {
+        if (AIM.hinted || (typeof save !== 'undefined' && save.aimHinted)) { AIM.hinted = true; return; }
+        AIM.hinted = true;
+        if (typeof save !== 'undefined') { save.aimHinted = true; if (typeof persist === 'function') persist(); }
+        const line = 'D-pad to aim, tap SHOOT to strike';
+        if (typeof setCaption === 'function') setCaption('GIO', line);
+        const cap = document.getElementById('cine-caption');
+        if (cap) cap.classList.remove('hidden');
+        if (typeof toast === 'function') toast('Aim the shot', line, 'i-target');
+        setTimeout(() => {
+            if (typeof setCaption === 'function') setCaption(null);
+            if (cap) cap.classList.add('hidden');
+        }, 4200);
+    }
+
+    const _setup = setupScenario;
+    setupScenario = function (pickNewSpot) {
+        _setup(pickNewSpot);
+        if (state.wind) state.wind.set(0, 0);
+        resetAimDefault();
+        solveAim(REF_POWER);
+        if (typeof updateTrajectoryPreview === 'function') updateTrajectoryPreview();
+        placeReticle();
+        showAimHint();
+    };
+
+    const _enter = enterEngineShot;
+    enterEngineShot = function (kind, originPos) {
+        _enter(kind, originPos);
+        if (state.wind) state.wind.set(0, 0);
+        resetAimDefault();
+        solveAim(REF_POWER);
+        placeReticle();
+        showAimHint();
+    };
+
+    const _preview = updateTrajectoryPreview;
+    updateTrajectoryPreview = function () {
+        if (canAim()) {
+            const pow = state.phase === 'charging' ? Math.max(0.25, state.power) : REF_POWER;
+            solveAim(pow);
+        }
+        _preview();
+        if (canAim()) placeReticle();
+    };
+
+    const _kick = (typeof onEngineKick === 'function') ? onEngineKick : function () {};
+    onEngineKick = function (vel, power) {
+        // Small, visible accuracy cone — tight in the sweet spot, wider if you miss it.
+        const p = (power != null) ? power : state.power;
+        const inSweet = p >= SWEET_LO && p <= SWEET_HI;
+        const miss = inSweet ? 0 : (p < SWEET_LO ? (SWEET_LO - p) : (p - SWEET_HI));
+        // Sweet-spot strikes follow the reticle with no extra offset. Missing the
+        // zone only adds a small, deterministic cone (never a random direction).
+        const cone = inSweet ? 0 : (0.16 + miss * 1.05);
+        if (cone && vel && vel.x != null) {
+            const sign = AIM.x >= 0 ? 1 : -1;
+            const dist = Math.max(8, Math.hypot(state.ballOrigin.x - AIM.x, state.ballOrigin.z - GOAL_Z));
+            const vxKick = (cone * sign) / dist * Math.max(12, vel.length());
+            vel.x += vxKick;
+            if (state.ballVel) state.ballVel.x += vxKick;
+            if (p > SWEET_HI && vel.y != null) {
+                vel.y += miss * 2.2;
+                if (state.ballVel) state.ballVel.y += miss * 2.2;
+            }
+        }
+        _kick(vel, power);
+    };
+
+    // WASD aims the reticle (D-pad already sends arrows). Stop the engine
+    // from treating WASD as a one-shot spin nudge while we steer smoothly.
+    const AIM_KEYS = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
+    window.addEventListener('keydown', (e) => {
+        if (!canAim()) return;
+        if (!AIM_KEYS[e.code]) return;
+        if (typeof input !== 'undefined') input.keys[e.code] = true;
+        e.stopPropagation();
+    }, true);
+    window.addEventListener('keyup', (e) => {
+        if (!AIM_KEYS[e.code]) return;
+        if (typeof input !== 'undefined') input.keys[e.code] = false;
+    }, true);
+
+    const _uf = updateFrame;
+    updateFrame = function () {
+        _uf();
+        if (canAim()) {
+            const now = performance.now();
+            const dt = Math.min(0.05, ((now - (AIM._t || now)) / 1000) || 0.016);
+            AIM._t = now;
+            steerAim(dt);
+        }
+    };
+
+
+    // ---------- a clear, player-owned aim cursor on the goal mouth ----------
+    const cursor = new THREE.Group();
+    cursor.name = 'aimCursor';
+    (function buildCursor() {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 1, side: THREE.DoubleSide, depthTest: false });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.34, 28), mat);
+        const ring2 = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.11, 20), mat.clone());
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.045), mat.clone());
+        const bar2 = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.9), mat.clone());
+        ring.renderOrder = ring2.renderOrder = bar.renderOrder = bar2.renderOrder = 20;
+        cursor.add(ring, ring2, bar, bar2);
+        cursor.visible = false;
+        scene.add(cursor);
+    })();
+    const _place = placeReticle;
+    placeReticle = function () {
+        _place();
+        cursor.visible = canAim();
+        if (!cursor.visible) return;
+        cursor.position.set(AIM.x, AIM.y, GOAL_Z + 0.12);
+        const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.07;
+        cursor.scale.set(pulse, pulse, 1);
+        if (typeof aimReticle !== 'undefined' && aimReticle) aimReticle.visible = false; // the new cursor is the one the player steers
+    };
+
+    // ---------- live wall / keeper reactions (wrapper; engine stays byte-identical) ----------
+    // Wall collision in the engine only runs while wallJumpTime >= 0. We keep that
+    // latch on so standing blocks still work, and vary who actually jumps or dives.
+    const PLANS = [
+        { wall: 'none', gk: 'none', label: 'still' },
+        { wall: 'all', gk: 'late', label: 'wall-late-gk' },
+        { wall: 'one', gk: 'early', label: 'one-early-gk' },
+        { wall: 'all', gk: 'none', label: 'wall-still-gk' },
+        { wall: 'none', gk: 'normal', label: 'still-wall-dive' }
+    ];
+    const DEF = { plan: PLANS[0], n: 0, delay: 0, armed: false, jumper: 1, jumpY: 0 };
+    function hasWall() {
+        return game.scene === 'setpiece' || game.scene === 'challenge';
+    }
+    function pickDefense() {
+        DEF.plan = PLANS[DEF.n % PLANS.length];
+        DEF.n += 1;
+        DEF.delay = 0;
+        DEF.armed = hasWall();
+        DEF.jumper = 1 + (DEF.n % 3);
+        DEF.jumpY = 0;
+        if (!DEF.armed) return;
+        const plan = DEF.plan;
+        // Standing wall must still be able to block: keep the engine latch on, but
+        // skip the jump animation by starting past the jump window when nobody jumps.
+        if (plan.wall === 'none' || plan.wall === 'one') {
+            state.wallJumpTime = 0.8;
+        } // 'all' leaves the engine's 0.08 so the whole wall jumps
+        if (plan.gk === 'none') {
+            state.gkState.diveTarget.set(state.gkState.pos.x, 0.9, GOAL_Z + 0.35);
+            state.gkState.diveDir = 0;
+            state.gkState.diveDuration = 8;
+            state.gkState.diveProgress = 0;
+            state.gkState.triggered = true;
+        } else if (plan.gk === 'early') {
+            state.gkState.diveDuration = Math.max(0.28, (state.gkState.diveDuration || 0.6) * 0.52);
+            state.gkState.triggered = true;
+        } else if (plan.gk === 'late') {
+            state.gkState.triggered = false;
+            DEF.delay = 0.28 + (DEF.n % 2) * 0.12;
+            state.gkState.diveDuration = Math.max(0.7, (state.gkState.diveDuration || 0.6) * 1.35);
+        }
+        // 'normal' keeps predictGoalkeeperDive's values
+    }
+    const _release = releaseShot;
+    releaseShot = function () {
+        if (inShot() && (state.phase === 'charging' || state.phase === 'aiming')) {
+            if (state.wind) state.wind.set(0, 0);
+            solveAim(state.power > 0.05 ? state.power : REF_POWER);
+        }
+        _release();
+    };
+    const _exec = executeKick;
+    executeKick = function () {
+        if (inShot()) {
+            if (state.wind) state.wind.set(0, 0);
+            solveAim(state.power > 0.05 ? state.power : REF_POWER);
+        }
+        _exec();
+        pickDefense();
+    };
+
+    const _tmpW = new THREE.Vector3();
+    const _step = stepPhysics;
+    stepPhysics = function (dt) {
+        _step(dt);
+        if (!DEF.armed || !inShot() || (state.phase !== 'flight' && state.phase !== 'result' && state.phase !== 'runup')) {
+            if (state.phase === 'aiming' || state.phase === 'charging') {
+                wallPlayers.forEach((p) => { if (p && p.position) p.position.y = 0; });
+            }
+            return;
+        }
+        const plan = DEF.plan;
+        if (plan.gk === 'late' && DEF.delay > 0) {
+            DEF.delay -= dt;
+            if (DEF.delay <= 0) state.gkState.triggered = true;
+        }
+        if (plan.wall === 'one' && state.phase === 'flight') {
+            const t = state.shotClock || 0;
+            DEF.jumpY = (t > 0.08 && t < 0.08 + 0.65) ? Math.sin(((t - 0.08) / 0.65) * Math.PI) * 0.72 : 0;
+            wallPlayers.forEach((p, idx) => {
+                if (!p) return;
+                p.position.y = (idx === DEF.jumper) ? DEF.jumpY : 0;
+            });
+            if (!state.outcomeRecorded && DEF.jumpY > 0.1) {
+                const jumper = wallPlayers[DEF.jumper];
+                if (jumper) {
+                    jumper.getWorldPosition(_tmpW);
+                    const dx = state.ballPos.x - _tmpW.x, dy = state.ballPos.y - (_tmpW.y + 0.9), dz = state.ballPos.z - _tmpW.z;
+                    if (Math.hypot(dx, dz) < 0.42 && state.ballPos.y < 1.82 + DEF.jumpY + 0.15) {
+                        state.ballVel.z = Math.abs(state.ballVel.z) * 0.42;
+                        state.ballVel.y += 3.2;
+                        state.shakeIntensity = 0.25;
+                        if (audio && audio.playKick) audio.playKick(0.5);
+                        finishShot('BLOCKED!', 'DEFENSIVE WALL BLOCK');
+                    }
+                }
+            }
+        }
+    };
+
+    window.__aim = AIM;
+    window.__defense = DEF;
+    window.__solveAim = solveAim;
 })();
 
 </script>
