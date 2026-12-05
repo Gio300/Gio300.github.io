@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261205T031750 -->
+<!-- FreeKickStadium v0.6 #20261205T040504 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -1235,6 +1235,14 @@ body.side2d:not(.side2d-3d) #cine-caption{top:auto;bottom:calc(env(safe-area-ins
 #eat-hud .eh-done.ready{background:#2ee67a;color:#06210f;animation:ehReady 1s ease-in-out infinite}
 @keyframes ehReady{50%{transform:scale(1.06)}}
 body.eating .toast,body.eating #toasts,body.eating #station-prompt,body.eating #fuel-strip{display:none !important}
+
+#board-panel .bp-fw{margin:6px 0 2px;padding-top:6px;border-top:1px solid rgba(11,16,32,.1)}
+#board-panel .bp-fh{font:900 10px "Segoe UI",sans-serif;letter-spacing:.12em;color:#5a6577;margin-bottom:4px}
+#board-panel .bp-fm{margin:5px 0;font:600 11px/1.3 "Segoe UI",sans-serif;display:grid;grid-template-columns:1fr auto;column-gap:8px}
+#board-panel .bp-fm b{font-weight:900;font-size:12px}
+#board-panel .bp-fm b i{font-style:normal;font-size:9px;letter-spacing:.08em;color:#12a37a;margin-left:4px}
+#board-panel .bp-fm span{font-weight:800;color:#a06a00;font-size:10.5px;align-self:center}
+#board-panel .bp-fm em{grid-column:1/3;font-style:normal;color:#5a6577}
 </style>
 </head>
 <body>
@@ -1619,7 +1627,7 @@ body.eating .toast,body.eating #toasts,body.eating #station-prompt,body.eating #
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261205T031750";
+const BUILD_ID = "FreeKickStadium v0.6 #20261205T040504";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -8035,9 +8043,8 @@ function updateTutorial(dt) {
     if (!cur || !p) return;
     if (cur.id === 'move') { if (readMoveInput().lengthSq() > 0.09) { tut.moveT += dt; if (tut.moveT > 0.5) tutMark('move'); } }
     if (cur.id === 'pass') {
-        const mate = game.players.find((q) => q.team === 0 && q !== p && q.role !== 'gk');
-        if (mate) { mate.pos.set(p.pos.x, 0, p.pos.z - 5); mate.vel.set(0, 0, 0); mate.heading = 0; mate.stun = 2; }
-        if (pb.owner !== p) { pb.pos.set(p.pos.x, BALL_RADIUS, p.pos.z); giveBall(p); }
+        // v0.6n: no teammate is pinned to the player any more. Gio is only a demonstrator (see 51-tutorial.js).
+        if (pb.owner !== p && !(fieldTut && fieldTut.pass) && !(fieldTut && fieldTut.phase.indexOf('demo-') === 0)) { pb.pos.set(p.pos.x, BALL_RADIUS, p.pos.z); giveBall(p); }
     }
     if (cur.id === 'steal' && !tut.stealSet) {
         const o = game.players.find((q) => q.team === 1 && q.role !== 'gk' && !q.erased);
@@ -8156,7 +8163,7 @@ function updateStaminaHud() {
     const el = document.getElementById('stam-fill');
     el.style.width = (c.stamina * 100).toFixed(0) + '%';
     document.getElementById('stam-hud').classList.toggle('low', c.stamina < 0.22);
-    game.players.forEach((q) => { if (q.protectT > 0) q.protectT -= 1 / 60; });
+    game.players.forEach((q) => { if (q.protectT > 0) q.protectT -= 1 / 60; if (q.weaveT > 0) weaveStep(q); });
 }
 
 // ---------- combat only around the ball ----------
@@ -8195,7 +8202,7 @@ function fwPush(d) {
         fw.seq.push({ d, t: now });
         while (fw.seq.length > 4) fw.seq.shift();
         const s = fw.seq.map((e) => e.d).join('');
-        const quick = fw.seq.length === 4 && now - fw.seq[0].t < 1700;
+        const quick = fw.seq.length === 4 && now - fw.seq[0].t < 2400;
         if (quick && (s === 'LRLR' || s === 'RLRL')) { fw.seq.length = 0; footworkWeave(p); }
         else if (quick && (s === 'URUR' || s === 'ULUL')) { fw.seq.length = 0; footworkScissor(p); }
     }
@@ -8204,8 +8211,19 @@ function fwPush(d) {
 function fwHeld() { const k = input.keys; return !!(k.KeyA || k.KeyD || k.KeyW || k.KeyS || k.ArrowLeft || k.ArrowRight || k.ArrowUp || k.ArrowDown) || input.stick.lengthSq() > 0.2; }
 const FW_KEYS = { KeyA: 'L', ArrowLeft: 'L', KeyD: 'R', ArrowRight: 'R', KeyW: 'U', ArrowUp: 'U', KeyS: 'D', ArrowDown: 'D' };
 window.addEventListener('keydown', (e) => { if (!e.repeat && FW_KEYS[e.code]) { fw.last = ''; fwPush(FW_KEYS[e.code]); } });
+// WEAVE: two quick sidesteps with the ball (a real sway left-right on the pitch), tackles slide off for 1.4 s
+function weaveStep(q) {
+    q.weaveT -= 1 / 60;
+    const ph = Math.max(0, 0.7 - q.weaveT) / 0.7;
+    const f = forwardOf(q), side = q.weaveSide || 1;
+    const amp = 0.62 * 6.2832 / 0.7 * Math.cos(ph * 6.2832) / 60 * side;
+    q.pos.x += f.z * amp; q.pos.z += -f.x * amp;
+    if (!q.weave2 && q.weaveT < 0.35) { q.weave2 = true; q.rig.play('shift'); audio.playWhoosh(0.35, 0.1); }
+    if (((q.weaveT * 60) | 0) % 4 === 0) sparks(q.pos.clone().setY(0.25), 3, 2.2, C_WHITE, C_BLUE, 0.05);
+}
 function footworkWeave(p) {
-    p.protectT = 1.4;
+    p.protectT = 1.4; p.weaveT = 0.7; p.weave2 = false; fw.side = -(fw.side || -1); p.weaveSide = fw.side;
+    p.rig.play('shift');
     hitPop(p.pos, 'WEAVE', '#9fe8ff');
     sparks(p.pos.clone().setY(0.4), 30, 4, C_WHITE, C_BLUE, 0.06);
     audio.playWhoosh(0.5, 0.1);
@@ -8214,6 +8232,8 @@ function footworkWeave(p) {
 }
 function footworkScissor(p) {
     hitPop(p.pos, 'SCISSOR KICK', '#ffd36b');
+    p.rig.play('kick');
+    sparks(p.pos.clone().setY(0.5), 22, 5, C_WHITE, C_GOLD, 0.06);
     addHype(12);
     tutMark('scissor');
     const dGoal = Math.hypot(p.pos.x, p.pos.z - GOAL_Z);
@@ -8259,6 +8279,16 @@ function heroMovesText(id) {
     const m = heroMoves(id), order = ['move', 'pass', 'shoot', 'dash', 'jump', 'shift', 'steal', 'switch', 'special', 'ult', 'weave', 'scissor'];
     const have = order.filter((k) => m[k]).map((k) => k.charAt(0).toUpperCase() + k.slice(1));
     return have.length ? have.join(' · ') : 'None yet. Finish the tutorial to fill this list.';
+}
+
+// ---------- the footwork move set (usable by every hero, in matches, duels and the 1v1) ----------
+const FOOTWORK_MOVES = [
+    { id: 'weave', name: 'Weave', pad: 'LEFT, RIGHT, LEFT, RIGHT', keys: 'A, D, A, D', fx: 'Two quick sidesteps with the ball. Tackles slide off.' },
+    { id: 'scissor', name: 'Scissor kick', pad: 'UP, RIGHT, UP, RIGHT', keys: 'W, D, W, D', fx: 'A spinning strike. Near goal it lines up a sweet-spot shot.' }
+];
+function footworkListText() {
+    const m = tutMobile();
+    return FOOTWORK_MOVES.map((f) => f.name + ' (' + (m ? 'D-pad ' + f.pad : f.keys) + ')').join(' · ');
 }
 
 // ---- 47-music.js ----
@@ -9043,6 +9073,14 @@ function startFieldTutorial() {
     skipBtn.classList.remove('hidden');
 }
 
+// Gio is only a demonstrator. He stands off to the side, never in the player's way, and never plays the ball.
+const TUT_GIO_HOME = { x: 5.4, z: 2.6 };
+function tutGioHome() { gioRig.root.position.set(TUT_GIO_HOME.x, 0, TUT_GIO_HOME.z); tutGioFace(); }
+function tutGioFace() {
+    const c = game.controlled, g = gioRig.root.position;
+    if (c) gioRig.root.rotation.y = Math.atan2(c.pos.x - g.x, c.pos.z - g.z);
+}
+
 function placeTutorialActors() {
     const p = game.players.find((q) => q.team === 0 && q.char === save.char) || game.controlled;
     if (p) setControlled(p);
@@ -9067,8 +9105,7 @@ function placeTutorialActors() {
     game.power = [100, 100, 100];
     // Gio in a suit, standing in front of the player
     gioRig.root.visible = true;
-    gioRig.root.position.set(0, 0, 1.4);
-    gioRig.root.rotation.y = 0; // facing the player (player looks toward -z)
+    tutGioHome();
     gioRig.baseScale = gioRig._bs0 || gioRig.baseScale || 1;
     gioRig.setState('announce');
 }
@@ -9107,16 +9144,26 @@ function startTutLesson(id) {
     setCaption('Giovanni', 'Watch: ' + tutT(id));
     // set the pitch for the lesson
     if (c) { c.stun = 0; c.stamina = 1; c.pos.set(0, 0, 6); c.heading = Math.PI; c.vel.set(0, 0, 0); }
-    gioRig.root.position.set(0, 0, 1.2);
-    gioRig.root.rotation.y = 0;
+    tutGioHome();
+    fieldTut.pass = null;
     game.power = [100, 100, 100];
+    // lessons without a prop body: nobody stands near you (no blocker, no mirror)
+    if (c && !(id === 'steal' || id === 'switch' || id === 'special' || id === 'ult')) {
+        let k = 0;
+        game.players.forEach((q) => {
+            if (q === c || q.role === 'gk') return;
+            if (Math.hypot(q.pos.x - c.pos.x, q.pos.z - c.pos.z) < 16) {
+                q._tutSeat = true; q.y = 0; q.vel.set(0, 0, 0); q.stun = 0;
+                q.pos.set((k % 2 ? 1 : -1) * (14 + (k >> 1) * 3), 0, c.pos.z - 22); k++;
+                q.rig.setState('idle');
+            }
+        });
+    }
     if (id === 'pass' || id === 'weave' || id === 'scissor' || id === 'shoot' || id === 'shift') {
         if (c) { pb.pos.set(c.pos.x, BALL_RADIUS, c.pos.z); giveBall(c); }
     }
     if (id === 'pass') {
-        // Gio is the pass target in front of you; also park a teammate as a backup
-        const mate = game.players.find((q) => q.team === 0 && q !== c && q.role !== 'gk');
-        if (mate) { mate._tutSeat = false; mate.y = 0; mate.pos.set(0, 0, -2.5); mate.heading = 0; mate.vel.set(0, 0, 0); mate.rig.setState('ready'); }
+        // Gio is only the demonstrator: nobody stands in front of you
     }
     if (id === 'steal') {
         const o = game.players.find((q) => q.team === 1 && q.role !== 'gk') || game.players.find((q) => q !== c);
@@ -9141,10 +9188,53 @@ function startTutLesson(id) {
     }
 }
 
+// ---------- scripted pass: you pass to Gio, he traps it and passes it back. He never joins play. ----------
+function tutPassStart(p) {
+    if (!p || fieldTut.pass) return;
+    const g = gioRig.root.position;
+    fieldTut.pass = { t: 0, from: new THREE.Vector3(pb.pos.x, 0, pb.pos.z), to: new THREE.Vector3(g.x - 0.5, 0, g.z - 0.3), back: false, kicked: false };
+    pb.owner = null; pb.receiver = null; pb.vel.set(0, 0, 0); pb.shotLive = false;
+    if (p.rig) p.rig.play('kick');
+    gioRig.setState('ready');
+}
+function tutPassTick(dt) {
+    const S = fieldTut.pass; if (!S) return;
+    const c = game.controlled, g = gioRig.root.position;
+    S.t += dt;
+    const OUT = 0.65, HOLD = 0.55, BACK = 0.65;
+    const put = (a, b, u) => {
+        const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        pb.pos.set(a.x + (b.x - a.x) * u, BALL_RADIUS + Math.sin(Math.PI * u) * 0.5, a.z + (b.z - a.z) * u); pb.vel.set(0, 0, 0); pb.owner = null;
+        return e;
+    };
+    // Gio turns to face whoever has the ball
+    if (S.t < OUT) {
+        put(S.from, S.to, S.t / OUT);
+        gioRig.root.rotation.y = Math.atan2(S.from.x - g.x, S.from.z - g.z);
+    } else if (S.t < OUT + HOLD) {
+        pb.pos.set(S.to.x, BALL_RADIUS, S.to.z); pb.vel.set(0, 0, 0); pb.owner = null;
+        if (!S.kicked && S.t > OUT + HOLD * 0.55) { S.kicked = true; gioRig.play('kick'); }
+        if (c) gioRig.root.rotation.y = Math.atan2(c.pos.x - g.x, c.pos.z - g.z);
+    } else if (S.t < OUT + HOLD + BACK) {
+        if (!S.back) { S.back = true; S.from2 = pb.pos.clone(); }
+        const tgt = c ? new THREE.Vector3(c.pos.x, 0, c.pos.z - 0.1) : S.from;
+        put(S.from2, tgt, (S.t - OUT - HOLD) / BACK);
+    } else {
+        fieldTut.pass = null;
+        if (c) { pb.pos.set(c.pos.x, BALL_RADIUS, c.pos.z); giveBall(c); }
+        gioRig.setState('announce');
+    }
+}
+const _doPassTut = doPass;
+doPass = function (p, dirHint) {
+    if (game.tutorial && !game.training && fieldTut.active && fieldTut.phase === 'do-pass' && p === game.controlled && pb.owner === p) { tutPassStart(p); return; }
+    return _doPassTut.apply(this, arguments);
+};
+
 function tutHint(id) {
     const base = {
         move: 'Walk a few steps toward me.',
-        pass: 'You have the ball. A teammate is standing in front of you.',
+        pass: 'You have the ball. Gio is off to your side. Pass it to him and he will trap it and pass it back.',
         shoot: 'Even a short tap counts.',
         dash: 'You will burst forward.',
         jump: 'Leave the ground once.',
@@ -9172,21 +9262,25 @@ function beginTutTurn(id) {
 }
 
 function gioDemoTick(id, t) {
-    const g = gioRig.root.position;
+    const g = gioRig.root.position, H = TUT_GIO_HOME;
     if (id === 'move') {
         gioRig.setState('run'); gioRig.speed = 6;
-        g.x = Math.sin(t * 1.6) * 2.2;
-    } else if (id === 'pass' || id === 'shoot') {
+        g.x = H.x + Math.sin(t * 1.6) * 2.2; g.z = H.z;
+        gioRig.root.rotation.y = Math.cos(t * 1.6) > 0 ? Math.PI / 2 : -Math.PI / 2;
+    } else if (id === 'pass') {
+        if (t < 0.2) fieldTut.passDemoed = false;
+        if (!fieldTut.pass && !fieldTut.passDemoed && t > 0.25) { fieldTut.passDemoed = true; tutPassStart(game.controlled); }
+    } else if (id === 'shoot') {
         if (t < 0.15) gioRig.play('kick');
     } else if (id === 'dash') {
         if (t < 0.1) gioRig.play('dash');
-        g.z = 1.2 - Math.min(3.5, t * 7);
+        g.z = H.z - Math.min(3.5, t * 7);
     } else if (id === 'jump') {
         if (t < 0.1) gioRig.play('jump');
         g.y = Math.max(0, Math.sin(Math.min(1, t) * Math.PI) * 1.3);
     } else if (id === 'shift') {
         if (t < 0.1) gioRig.play('shift');
-        g.x = Math.min(2.2, t * 5);
+        g.x = H.x - Math.min(2.2, t * 5);
     } else if (id === 'steal') {
         if (t < 0.1) gioRig.play('slide');
     } else if (id === 'switch') {
@@ -9196,7 +9290,7 @@ function gioDemoTick(id, t) {
         if (t > 0.15 && t < 0.2) shockwave(new THREE.Vector3(g.x, 0.05, g.z), null, 3.5, 0.35, 0xffffff, true);
     } else if (id === 'weave' || id === 'scissor') {
         if (t < 0.1) gioRig.play(id === 'scissor' ? 'kick' : 'shift');
-        g.x = Math.sin(t * 10) * 0.55;
+        g.x = H.x + Math.sin(t * 10) * 0.55;
         // the player's own ghost run through the combo, so the move is clear before you try
         const pc = game.controlled;
         if (pc) {
@@ -9216,6 +9310,7 @@ function updateFieldTutorial(dt) {
     if (!fieldTut.active || !game.tutorial || game.training) return;
     fieldTut.t += dt;
     gioRig.update(dt);
+    tutPassTick(dt);
     updateTutGhost(performance.now() / 1000);
     const c = game.controlled;
     // keep seated teammates parked
@@ -9231,9 +9326,8 @@ function updateFieldTutorial(dt) {
     if (fieldTut.phase.indexOf('demo-') === 0) {
         const id = fieldTut.phase.slice(5);
         gioDemoTick(id, fieldTut.t);
-        if (fieldTut.t > 2.1) {
-            gioRig.root.position.set(0, 0, 1.2);
-            gioRig.root.rotation.y = 0;
+        if (fieldTut.t > 2.1 && !fieldTut.pass) {
+            tutGioHome();
             gioRig.setState('announce');
             beginTutTurn(id);
         }
@@ -9243,6 +9337,7 @@ function updateFieldTutorial(dt) {
         const id = fieldTut.phase.slice(3);
         const cur = curTutStep();
         if (!cur) { finishFieldTutorial(); return; }
+        if (fieldTut.pass) return; // let Gio finish trapping and passing it back
         if (cur.id !== id && tut.done[id]) {
             tutLearn(id);
             const next = curTutStep();
@@ -10229,7 +10324,7 @@ function renderSelect() {
     nm.innerHTML = `<b>${ROSTER[sel.pick].name}</b><small>${k.role}</small>`;
     nm.classList.remove('pop'); void nm.offsetWidth; nm.classList.add('pop');
     document.getElementById('sel-detail').innerHTML =
-        `<div class="sel-bars">${Object.entries(k.bars).map(([n, v]) => `<div class="bar"><span>${n}<b>${Math.round(v * 10)}</b></span><i><em style="width:0%" data-w="${Math.round(v * 100)}"></em></i></div>`).join('')}<div class="mv">${k.move}</div><div class="sel-lv">Levels: ${heroLevelsText(sel.pick)}</div>${PASSIVES[sel.pick] ? `<div class="sel-pass"><b>Passive: ${PASSIVES[sel.pick].name}</b> ${PASSIVES[sel.pick].text}</div>` : ''}${`<div class="sel-pass"><b>Moves</b> ${heroMovesText(sel.pick)}</div>`}</div>` +
+        `<div class="sel-bars">${Object.entries(k.bars).map(([n, v]) => `<div class="bar"><span>${n}<b>${Math.round(v * 10)}</b></span><i><em style="width:0%" data-w="${Math.round(v * 100)}"></em></i></div>`).join('')}<div class="mv">${k.move}</div><div class="sel-lv">Levels: ${heroLevelsText(sel.pick)}</div>${PASSIVES[sel.pick] ? `<div class="sel-pass"><b>Passive: ${PASSIVES[sel.pick].name}</b> ${PASSIVES[sel.pick].text}</div>` : ''}${`<div class="sel-pass"><b>Moves</b> ${heroMovesText(sel.pick)}</div>`}${`<div class="sel-pass"><b>Footwork moves</b> ${footworkListText()}</div>`}</div>` +
         `<div class="sel-ab">${abilityHTML(k.s1, 'Special 1 &middot; key 1', false)}${abilityHTML(k.s2, 'Special 2 &middot; key 2', false)}${abilityHTML(k.ult, 'Ultimate &middot; key 3', true)}</div>`;
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#sel-detail .sel-bars em').forEach((e) => { e.style.width = e.dataset.w + '%'; })));
 }
@@ -11771,6 +11866,7 @@ syncMusicChips();
         gioSaid: 0
     };
     const W0 = 0, W1 = 76;
+    const KICK_P = 53.4, KICK_B = 55.8, GOAL_X = 62.2;
     const TREAD_X = 28.3, TREAD2_X = 30.1, JUG_X = 44.9, LAD_X0 = 33.95, LAD_CELL = 0.55;
     const FUEL_COST = { tread: 10, foot: 6, juggle: 5, kick: 6 };
     const GIO_LINE = 'This is the training arena. It is where all the athletes train and practice their skills.';
@@ -11844,8 +11940,8 @@ syncMusicChips();
     }
 
     function groundY() { return S2.h * 0.79; }
-    function pxPerM() { return Math.min(120, (groundY() * 0.40) / 1.8); }
-    function sx(x) { return (x - S2.cam) * pxPerM() + S2.w * 0.42; }
+    function pxPerM() { return Math.min(120, (groundY() * 0.40) / 1.8) * (S2.zoom || 1); }
+    function sx(x) { return (x - S2.cam) * pxPerM() + S2.w * (S2.anchor == null ? 0.42 : S2.anchor); }
     function sy(y) { return groundY() - y * pxPerM(); }
 
     function mkActor(id, x, kind) {
@@ -11862,7 +11958,7 @@ syncMusicChips();
         S2.player.face = 1;
         S2.npcs = [];
         const chals = ['ikear', 'alfredo', 'jerry'].filter((c) => c !== hid);
-        const spots = { ikear: 23, alfredo: 41, jerry: 58 };
+        const spots = { ikear: 23, alfredo: 41, jerry: 68 };
         chals.forEach((c) => S2.npcs.push(mkActor(c, spots[c] || 30, 'chal')));
         const gio = mkActor('gio', 11, 'gio');
         gio.walkTo = 14;
@@ -11872,7 +11968,7 @@ syncMusicChips();
         S2.ball = { x: 53.4, y: 0.22, vx: 0, vy: 0, on: false };
         S2.parts = [];
         S2.pops = []; S2.result = null; S2.eat = null;
-        S2.cam = 4;
+        S2.cam = 4; S2.zoom = 1; S2.anchor = 0.42; S2.net = null;
         S2.t = 0;
         S2.gioSaid = 0;
         S2.drill = null;
@@ -12009,6 +12105,11 @@ syncMusicChips();
         p.anim = 'dash'; p.animT = 0;
         puff(p.x, 0.2, 8);
     }
+    function spawn(o) { S2.parts.push(Object.assign({ x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 0.6, r: 0.05, col: '#ffe7c2', g: 2, kind: 'dot', rot: 0, vr: 0 }, o)); }
+    function burst(x, y, n, cols) {
+        cols = cols || ['#ffd23a', '#ff6a1a', '#3cf28f', '#7ab0ff', '#ff5a8a'];
+        for (let i = 0; i < n; i++) spawn({ x: x, y: y, vx: (Math.random() - 0.5) * 5.5, vy: 2 + Math.random() * 3.6, life: 0.9 + Math.random() * 0.7, r: 0.06, col: cols[i % cols.length], g: 7, kind: 'conf', rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14 });
+    }
     function puff(x, y, n) {
         for (let i = 0; i < n; i++) {
             S2.parts.push({ x: x, y: y, vx: (Math.random() - 0.5) * 2, vy: Math.random() * 1.4, t: 0, life: 0.35 + Math.random() * 0.25, r: 0.04 + Math.random() * 0.05 });
@@ -12089,16 +12190,21 @@ syncMusicChips();
         const p = S2.player;
         const lowFuel = window.__fuel && window.__fuel.get() <= 5;
         const d = { id: id, t: 0, score: 0, done: false, lockMove: id === 'tread' || id === 'foot' || id === 'juggle', mul: lowFuel ? 0.5 : 1, leave: 0 };
-        if (id === 'tread') { Object.assign(d, { v: 0, fill: 0, combo: 0, best: 0, taps: 0, lastTap: -9, belt: 0, flash: 0 }); p.x = TREAD_X; p.face = 1; p.y = 0.3; p.vx = 0; p.vy = 0; }
-        if (id === 'foot') { Object.assign(d, { seq: ['L', 'R', 'L', 'R', 'L', 'R'], i: 0, hits: 0, miss: 0, flash: 0, flashBad: 0, held: false, prints: [], tx: LAD_X0 - 0.3 }); p.x = LAD_X0 - 0.3; p.face = 1; p.vx = 0; }
+        if (id === 'tread') { Object.assign(d, { v: 0, fill: 0, combo: 0, best: 0, taps: 0, lastTap: -9, belt: 0, flash: 0 }); p.x = TREAD_X; p.face = 1; p.y = 0.3; p.vx = 0; p.vy = 0; p.onBelt = true; p.cyc = null; d.fxT = 0; d.sweatT = 0; }
+        if (id === 'foot') { Object.assign(d, { seq: ['L', 'R', 'L', 'R', 'L', 'R'], i: 0, hits: 0, miss: 0, flash: 0, flashBad: 0, held: false, prints: [], tx: LAD_X0 - 0.3 }); p.x = LAD_X0 - 0.3; p.face = 1; p.vx = 0; p.anim = 'ready'; p.stepT = null; }
         if (id === 'juggle') {
             Object.assign(d, { streak: 0, best: (save.juggleBest || 0), sessionBest: 0, perfects: 0, lives: 3, goal: 12, state: 'air', t: 0, v0: 4.0, T: 0.6, wait: 0, flash: '', flashT: 0, y0: 0.55 });
             p.x = JUG_X; p.face = 1; p.vx = 0; p.anim = 'juggle';
             d.T = 2 * d.v0 / 13; S2.ball.on = true; S2.ball.owned = false; S2.ball.x = p.x + 0.34; S2.ball.y = d.y0; S2.ball.vx = 0; S2.ball.vy = 0;
         }
-        if (id === 'kick') { d.power = 0; d.held = false; d.lockMove = false; S2.ball.on = true; S2.ball.x = p.x + 0.45 * p.face; S2.ball.y = 0.22; S2.ball.vx = 0; S2.ball.vy = 0; S2.ball.owned = true; document.body.classList.add('s2-kick'); }
+        if (id === 'kick') {
+            Object.assign(d, { power: 0, held: false, lockMove: true, state: 'ready', pow: 0, flyT: 0, wait: 0, runV: 0, launched: false });
+            p.x = KICK_P; p.face = 1; p.vx = 0; p.y = 0;
+            const b = S2.ball; b.on = true; b.x = KICK_B; b.y = 0.22; b.vx = 0; b.vy = 0; b.owned = true; b.rot = 0; b.spin = 0; b.trail = null; S2.net = null;
+            document.body.classList.add('s2-kick');
+        }
         S2.drill = d; S2.result = null;
-        p.anim = id === 'tread' ? 'run' : (id === 'juggle' ? 'juggle' : 'idle');
+        p.anim = id === 'tread' ? 'run' : (id === 'juggle' ? 'juggle' : ((id === 'kick' || id === 'foot') ? 'ready' : 'idle'));
         S2.capUntil = 0; if (typeof setCaption === 'function') setCaption(null);
         const cap = $id('cine-caption'); if (cap) cap.classList.add('hidden');
         if (typeof audio !== 'undefined' && audio.playClick) audio.playClick();
@@ -12108,7 +12214,8 @@ syncMusicChips();
         const id = heroId();
         const mul = d.mul || 1;
         document.body.classList.remove('s2-kick');
-        if (d.id === 'juggle' || d.id === 'kick') { S2.ball.on = false; S2.ball.owned = false; }
+        if (d.id === 'juggle' || d.id === 'kick') { S2.ball.on = false; S2.ball.owned = false; S2.ball.trail = null; }
+        S2.player.cyc = null; S2.player.onBelt = false; S2.player.stepT = null; S2.player.stumbleT = 0;
         const lines = []; let title = '';
         const give = (cr, xp, fit) => {
             cr = Math.round(cr * mul);
@@ -12145,10 +12252,12 @@ syncMusicChips();
             save.energy = Math.max(0, (save.energy || 0) - 3);
             if (typeof persist === 'function') persist();
         }
+        if (doneIt && d.id !== 'juggle') burst(S2.player.x, 1.5, 22);
+        if (d.id === 'juggle' && d.sessionBest >= d.goal) burst(S2.player.x, 1.5, 22);
         if (title) S2.result = { title: title, lines: lines, t: 0, ok: !!doneIt };
         S2.drill = null;
         if (S2.player.anim !== 'celebrate') S2.player.anim = 'idle';
-        S2.player.vx = 0;
+        S2.player.vx = 0; S2.player.visSpd = null;
         if (window.__fuel && window.__fuel.refresh) window.__fuel.refresh();
     }
     function pay(n) { if (n && window.__fin && window.__fin.addCredits) window.__fin.addCredits(n); }
@@ -12159,12 +12268,12 @@ syncMusicChips();
         if (d.seq[d.i] === dir) {
             d.prints.push({ cell: cell, foot: dir, ok: true });
             d.i++; d.hits++; d.flash = 0.35; d.tx = LAD_X0 + LAD_CELL * (d.i - 0.5);
-            S2.player.anim = 'run'; S2.player.animT = 0; d.runT = 0.22;
+            S2.player.anim = 'step'; S2.player.stepT = 0; S2.player.stepLead = d.i % 2; S2.player.stumbleT = 0;
             popAt(LAD_X0 + LAD_CELL * (cell + 0.5), 0.2, 'HIT', '#2ee67a');
             puff(LAD_X0 + LAD_CELL * (cell + 0.5), 0, 3);
             if (d.i >= d.seq.length) { d.done = true; setTimeout(() => { if (S2.drill === d) endDrill(true); }, 450); }
         } else {
-            d.miss++; d.flashBad = 0.4;
+            d.miss++; d.flashBad = 0.4; S2.player.stumbleT = 0.5; S2.player.anim = 'stumble'; S2.player.animT = 0;
             d.prints.push({ cell: Math.min(d.seq.length - 1, d.i), foot: dir, ok: false });
             popAt(LAD_X0 + LAD_CELL * (cell + 0.5), 0.2, 'MISS', '#ff5a4a');
         }
@@ -12194,7 +12303,7 @@ syncMusicChips();
         d.sessionBest = Math.max(d.sessionBest, d.streak);
         d.flash = perfect ? 'PERFECT' : 'GOOD'; d.flashT = 0.6;
         popAt(fx, 1.5, perfect ? 'PERFECT +1' : 'GOOD +1', perfect ? '#ffd23a' : '#9fe8ff');
-        S2.player.anim = 'juggle'; S2.player.animT = 0; puff(fx, d.y0, perfect ? 6 : 3);
+        S2.player.anim = 'juggle'; S2.player.animT = 0; S2.player.touchT = 0; b.sq = 1; b.spin = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 6); puff(fx, d.y0, perfect ? 6 : 3); if (perfect) burst(fx, d.y0 + 0.2, 7, ['#ffd23a', '#fff6c0']);
         if (typeof audio !== 'undefined' && audio.playClick) audio.playClick();
         if (d.streak >= d.goal) { d.done = true; setTimeout(() => { if (S2.drill === d) endDrill(true); }, 500); return; }
         juggleLaunch(d);
@@ -12213,15 +12322,41 @@ syncMusicChips();
     }
     function kickRelease() {
         const d = S2.drill, b = S2.ball, p = S2.player;
-        if (!d || !b || !b.owned) return;
-        const pow = Math.max(0.35, d.power || 0.7);
-        b.owned = false; b.on = true;
-        b.x = p.x + 0.5 * p.face; b.y = 0.45;
-        b.vx = p.face * (8 + 10 * pow); b.vy = 2.2 + 3.4 * pow;
-        p.anim = 'kick'; p.animT = 0; d.power = 0; d.held = false; S2.shake = 0.12;
-        puff(b.x, 0.2, 6);
+        if (!d || d.id !== 'kick' || d.state !== 'ready' || !b || !b.owned) return;
+        d.pow = Math.max(0.15, d.power || 0.1);
+        d.state = 'runup'; d.runV = 0; d.held = false; d.power = 0; d.launched = false;
+        S2.shake = 0;
     }
-
+    function kickLaunch() {
+        const d = S2.drill, b = S2.ball, p = S2.player; if (!d) return;
+        const pow = d.pow;
+        b.owned = false; b.on = true; b.x = p.x + 0.58; b.y = 0.3;
+        b.vx = 6 + 12 * pow; b.vy = pow <= 0.92 ? 2.0 + 3.6 * pow : 5.3 + (pow - 0.92) * 40;
+        b.spin = b.vx * 1.6; b.sq = 0.6; b.trail = [];
+        d.state = 'fly'; d.flyT = 0; d.launched = true; S2.shake = 0.16;
+        puff(b.x, 0.15, 7);
+        for (let i = 0; i < 6; i++) spawn({ x: b.x, y: 0.3, vx: 1 + Math.random() * 3, vy: Math.random() * 2.5, life: 0.35, r: 0.03, col: '#fff6c0', g: 4 });
+        if (typeof audio !== 'undefined' && audio.playClick) audio.playClick();
+    }
+    function kickGoal(b) {
+        const d = S2.drill, p = S2.player;
+        d.state = 'goal'; d.wait = 1.7; d.done = true;
+        S2.net = { t: 0, y: b.y, amp: 1 };
+        burst(61.2, 1.5, 30); popAt(60.0, 3.3, 'GOAL!', '#ffd23a');
+        S2.shake = 0.3; p.anim = 'celebrate'; p.animT = 0; p.mood = 'happy';
+    }
+    function kickMiss(why) {
+        const d = S2.drill, p = S2.player, b = S2.ball; if (!d || d.state === 'miss' || d.state === 'goal') return;
+        d.state = 'miss'; d.wait = 1.5; d.misses = (d.misses || 0) + 1;
+        popAt(Math.min(b.x, 60.5), 3.0, why, '#ff5a4a');
+        p.anim = 'despair'; p.animT = 0; p.mood = 'sad'; p.moodT = 0;
+    }
+    function kickReset() {
+        const d = S2.drill, p = S2.player, b = S2.ball; if (!d) return;
+        d.state = 'ready'; d.power = 0; d.held = false;
+        p.x = KICK_P; p.anim = 'ready'; p.mood = null; p._m = null;
+        b.owned = true; b.on = true; b.x = KICK_B; b.y = 0.22; b.vx = 0; b.vy = 0; b.trail = null; b.spin = 0;
+    }
     const STEP = 1 / 120;
     function stepSim(realDt) {
         fit();
@@ -12256,8 +12391,18 @@ syncMusicChips();
             if (g && Math.abs(g.x - p.x) < 8) { sayGio(GIO_NUDGE[(Math.random() * GIO_NUDGE.length) | 0]); S2.capUntil = S2.t + 3.6; }
         }
         S2.look = (S2.look || 0) + ((S2.intro ? 0 : p.vx * 0.32) - (S2.look || 0)) * (1 - Math.exp(-2.4 * dt));
-        const targetCam = S2.intro && S2.intro.phase === 'talk' ? 10 : p.x + S2.look;
+        let targetCam = S2.intro && S2.intro.phase === 'talk' ? 10 : p.x + S2.look;
+        let zT = 1, aT = 0.42;
+        const kd = S2.drill;
+        if (kd && kd.id === 'kick') {
+            zT = 0.5; aT = 0.25;
+            targetCam = (kd.state === 'fly' || kd.state === 'goal') ? Math.max(55.3, Math.min(56.2, S2.ball.x - 1.6)) : 55.3;
+        }
+        if (kd && kd.id === 'foot') { zT = 0.85; targetCam = 35.4; }
+        S2.zoom = ease(S2.zoom || 1, zT, 3.4, dt); S2.anchor = ease(S2.anchor == null ? 0.42 : S2.anchor, aT, 3.4, dt);
         S2.cam += (targetCam - S2.cam) * (1 - Math.exp(-3.4 * dt));
+        if (S2.net) { S2.net.t += dt; if (S2.net.t > 3) S2.net = null; }
+        updateBallFx(dt);
         const span = (S2.w / pxPerM()) * 0.7;
         S2.cam = Math.max(W0 + 2, Math.min(W1 - span * 0.4, S2.cam));
         if (p.mood) { if (p._m !== p.mood) { p._m = p.mood; p.moodT = 0; } p.moodT += dt; if (p.moodT > 2.6 && !S2.eat) { p.mood = null; p._m = null; } }
@@ -12276,7 +12421,15 @@ syncMusicChips();
             d.fill = Math.min(1, d.fill + d.v * dt * 0.1);
             d.belt += d.v * dt * 5.2;
             p.x = TREAD_X; p.y = 0.3; p.vy = 0; p.vx = 0; p.face = 1;
-            p.visSpd = d.v < 0.03 ? 0 : 1.2 + 5.2 * d.v; p.anim = d.v < 0.03 ? 'idle' : 'run'; p.animT += dt * (0.4 + 1.6 * d.v);
+            p.cyc = d.v < 0.03 ? null : d.v; p.visSpd = 0; p.anim = d.v < 0.03 ? 'idle' : 'run'; p.animT += dt;
+            // effects follow the pace: sweat first, then dust, then speed lines at a high combo
+            d.fxT -= dt; d.sweatT -= dt;
+            if (d.v > 0.4 && d.sweatT <= 0) { d.sweatT = 0.34 - 0.2 * d.v; spawn({ x: p.x + 0.2, y: 1.72, vx: -0.5 - Math.random() * 1.6, vy: 1.1 + Math.random() * 1.2, life: 0.75, r: 0.04, col: '#8fd6ff', g: 7, kind: 'drop' }); }
+            if (d.v > 0.5 && d.fxT <= 0) {
+                d.fxT = 0.07;
+                spawn({ x: p.x - 0.55, y: 0.34, vx: -1.2 - Math.random() * 1.5, vy: 0.4 + Math.random() * 0.5, life: 0.5, r: 0.07, col: '#e9ddc6', g: 0.6 });
+                if (d.v > 0.72 || d.combo >= 8) spawn({ x: p.x - 0.6 - Math.random() * 0.5, y: 0.5 + Math.random() * 1.3, vx: -7 - Math.random() * 3, vy: 0, life: 0.28, r: 0.04, col: 'rgba(255,255,255,.9)', g: 0, kind: 'line' });
+            }
             if (d.fill >= 1 && !d.done) { d.done = true; endDrill(true); return; }
             if (ax < -0.5) { d.leave += dt; if (d.leave > 0.6) { endDrill(false); return; } } else d.leave = 0;
         } else if (d.id === 'foot') {
@@ -12286,7 +12439,10 @@ syncMusicChips();
             if (Math.abs(ax) < 0.25) d.held = false;
             const dx = d.tx - p.x;
             p.x += dx * (1 - Math.exp(-14 * dt));
-            if (d.runT > 0) { d.runT -= dt; p.visSpd = 3.2; p.anim = 'run'; p.animT += dt * 1.6; } else { p.visSpd = 0; if (p.anim === 'run') p.anim = 'idle'; }
+            p.visSpd = 0; p.vx = 0;
+            if (p.stumbleT > 0) { p.anim = 'stumble'; p.animT += dt; }
+            else if (p.stepT != null && p.stepT < 0.32) p.anim = 'step';
+            else { p.anim = 'ready'; p.animT += dt; }
             p.face = 1;
         } else if (d.id === 'juggle') {
             if (d.flashT > 0) d.flashT -= dt;
@@ -12307,6 +12463,28 @@ syncMusicChips();
                 }
             }
             if (ax < -0.5) { d.leave += dt; if (d.leave > 0.6) { endDrill(false); return; } } else d.leave = 0;
+        } else if (d.id === 'kick') {
+            const b = S2.ball;
+            p.face = 1; p.vy = 0; p.y = 0;
+            if (d.state === 'ready') {
+                p.x = KICK_P; p.vx = 0; p.visSpd = 0; p.anim = 'ready'; p.animT += dt;
+                if (d.held) d.power = Math.min(1, (d.power || 0) + dt * 0.85);
+            } else if (d.state === 'runup') {
+                d.runV = ease(d.runV, 5.4, 7, dt); p.x += d.runV * dt; p.vx = 0; p.visSpd = d.runV; p.anim = 'run'; p.animT += dt;
+                if (p.x >= b.x - 0.66) { p.x = b.x - 0.66; d.state = 'strike'; p.anim = 'kick'; p.animT = 0; p.visSpd = 0; }
+            } else if (d.state === 'strike') {
+                p.visSpd = 0; p.animT += dt;
+                if (!d.launched && p.animT >= 0.2) kickLaunch();
+            } else if (d.state === 'fly') {
+                p.visSpd = 0; p.animT += dt; if (p.anim === 'kick' && p.animT > 0.62) p.anim = 'ready';
+            } else if (d.state === 'goal') {
+                p.animT += dt; d.wait -= dt;
+                if (d.wait <= 0) { endDrill(true); return; }
+            } else if (d.state === 'miss') {
+                p.animT += dt; d.wait -= dt;
+                if (d.wait <= 0) kickReset();
+            }
+            if (ax < -0.5 && d.state === 'ready') { d.leave += dt; if (d.leave > 0.6) { endDrill(false); return; } } else d.leave = 0;
         }
     }
     function updateIntro(dt) {
@@ -12324,7 +12502,7 @@ syncMusicChips();
     }
     function updatePlayer(dt) {
         const p = S2.player, d = S2.drill;
-        if (d && (d.id === 'tread' || d.id === 'foot' || d.id === 'juggle')) {
+        if (d && (d.id === 'tread' || d.id === 'foot' || d.id === 'juggle' || d.id === 'kick')) {
             if (p.anim === 'celebrate') { p.animT += dt; }
             return;
         }
@@ -12385,11 +12563,23 @@ syncMusicChips();
                     n.x += n.vx * dt; n.anim = 'walk';
                 }
             }
-        } else if (n.kind === 'tread') { n.anim = 'run'; n.face = 1; n.visSpd = 5.2; n.y = 0.3; n.belt = (n.belt || 0) + dt * 4.6; }
-        else if (n.kind === 'jig') { n.anim = 'juggle'; n.visSpd = 0; n.x = 49.4; }
+        } else if (n.kind === 'tread') {
+            // runs at its own pace, speeding up and easing off
+            n.anim = 'run'; n.face = 1; n.visSpd = 0; n.y = 0.3; n.onBelt = true;
+            n.cyc = 0.52 + 0.24 * Math.sin(S2.t * 0.55 + 1.3) + 0.08 * Math.sin(S2.t * 1.7);
+            n.belt = (n.belt || 0) + dt * n.cyc * 5.2;
+            n._sw = (n._sw || 0) - dt;
+            if (n._sw <= 0 && Math.abs(n.x - S2.cam) < 8) { n._sw = 0.5 + Math.random() * 0.4; spawn({ x: n.x + 0.2, y: 1.72, vx: -0.4 - Math.random(), vy: 1 + Math.random(), life: 0.7, r: 0.035, col: '#8fd6ff', g: 7, kind: 'drop' }); }
+        }
+        else if (n.kind === 'jig') { n.anim = 'juggle'; n.visSpd = 0; n.x = 49.4; n.touchT = ((S2.t * 1.15) % 1) * 0.9; }
         else if (n.kind === 'chal') {
             n.face = (S2.player.x < n.x) ? -1 : 1;
-            if (n.anim !== 'idle' && n.anim !== 'celebrate') n.anim = 'idle';
+            // idle, with a stretch now and then
+            if (n._st == null) n._st = 2 + Math.random() * 7;
+            n._st -= dt;
+            if (n.anim === 'stretch') { if (n.animT > 2.7) n.anim = 'idle'; }
+            else if (n._st <= 0) { n.anim = 'stretch'; n.animT = 0; n._st = 7 + Math.random() * 6; }
+            else if (n.anim !== 'idle' && n.anim !== 'celebrate') n.anim = 'idle';
         }
     }
     function updateBall(dt) {
@@ -12403,19 +12593,21 @@ syncMusicChips();
         }
         const d = S2.drill;
         if (d && d.id === 'kick' && !b.owned) {
-            // goal mouth at x ~ 62, height 2.2
-            if (b.x > 61.2 && b.x < 64.2 && b.y > 0.15 && b.y < 2.25 && b.vx > 0) {
-                d.done = true; endDrill(true);
-                b.vx *= 0.2; b.vy = Math.abs(b.vy) * 0.3;
-            } else if (b.x > 66 || b.x < W0 || (Math.abs(b.vx) < 0.2 && b.y <= 0.2 && d.t > 0.8)) {
-                // miss: reset ball to player
-                b.owned = true; b.x = S2.player.x + 0.45 * S2.player.face; b.y = 0.22; b.vx = 0; b.vy = 0;
+            if (d.state === 'fly') {
+                d.flyT += dt;
+                if (b.x > 60.8 && b.x < 62.3 && b.y > 0.12 && b.y < 2.2 && b.vx > 0) kickGoal(b);
+                else if (b.x > 60.8 && b.y >= 2.2) kickMiss('OVER THE BAR');
+                else if (b.y <= 0.22 && d.flyT > 0.2 && b.x < 60.7) kickMiss(d.pow < 0.3 ? 'TOO WEAK' : 'SHORT');
+                else if (b.x > 62.4) kickMiss('WIDE');
+            } else if (d.state === 'goal') {
+                if (b.x > 61.9) { b.x = 61.9; b.vx = -Math.abs(b.vx) * 0.15; }
+                b.vx *= 0.99;
             }
         }
-        d && (d.t += dt);
+        if (d && d.id !== 'kick') d.t += dt;
     }
     function updateParts(dt) {
-        S2.parts = S2.parts.filter((q) => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy -= 2 * dt; return q.t < q.life; });
+        S2.parts = S2.parts.filter((q) => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy -= (q.g == null ? 2 : q.g) * dt; q.rot += (q.vr || 0) * dt; if (q.kind === 'drop' && q.y < 0.02) return false; return q.t < q.life; });
     }
     function updateNear() {
         if (S2.intro || S2.drill) { S2.near = S2.drill ? { id: S2.drill.id, kind: 'drill' } : null; return; }
@@ -12477,7 +12669,7 @@ syncMusicChips();
         drawJuggleRing(ctx);
         drawPops(ctx);
         drawDrillHud(ctx);
-        if (S2.drill && S2.drill.id === 'kick' && S2.drill.held) drawPower(ctx);
+        if (S2.drill && S2.drill.id === 'kick' && S2.drill.state === 'ready' && S2.drill.held) drawPower(ctx);
         drawResult(ctx);
         ctx.restore();
         // vignette + grain
@@ -12612,12 +12804,14 @@ syncMusicChips();
         ctx.restore();
     }
     function drawBanners(ctx, gy) {
-        sign(ctx, 12.2, 3.15, 'CAFE');
-        sign(ctx, 18.6, 3.15, 'STATS');
-        sign(ctx, 28.4, 3.15, 'TREADMILL');
-        sign(ctx, 35.6, 3.15, 'FOOTWORK');
-        sign(ctx, 45.8, 3.15, 'JUGGLE');
-        sign(ctx, 54.8, 3.15, 'KICK RANGE');
+        const skip = S2.drill ? S2.drill.id : (S2.near && S2.near.id);
+        const sg = (id, x, text) => { if (id !== skip) sign(ctx, x, 3.15, text); };
+        sg('cafe', 12.2, 'CAFE');
+        sg('board', 18.6, 'STATS');
+        sg('tread', 28.4, 'TREADMILL');
+        sg('foot', 35.6, 'FOOTWORK');
+        sg('juggle', 45.8, 'JUGGLE');
+        sg('kick', 54.8, 'KICK RANGE');
         const s = pxPerM(), px = sx(38);
         ctx.save();
         ctx.font = 'italic 900 ' + Math.round(s * 0.38) + 'px "Segoe UI",system-ui,sans-serif';
@@ -12740,16 +12934,54 @@ syncMusicChips();
     }
     function drawGoals(ctx, gy) {
         const s = pxPerM();
-        [[4.5, 1], [62.2, -1]].forEach((g) => {
+        [[4.5, 1], [GOAL_X, -1]].forEach((g, gi) => {
             const x = sx(g[0]), f = g[1];
-            if (x < -120 || x > S2.w + 120) return;
+            if (x < -160 || x > S2.w + 160) return;
+            const dep = 1.45 * s, hh = 2.15 * s;
+            const front = x + f * dep;
+            // net mesh (ripples where the ball hit)
+            const net = gi === 1 ? S2.net : null;
+            const N = 8, M = 6;
+            const disp = (px, py) => {
+                if (!net) return 0;
+                const r = Math.hypot((px - sx(61.6)) / s, (py - sy(net.y)) / s);
+                return Math.exp(-net.t * 2.2) * Math.cos(net.t * 17 - r * 3.2) * Math.exp(-r * 0.55) * s * 0.2 * net.amp;
+            };
+            ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1;
+            for (let i = 0; i <= N; i++) {
+                ctx.beginPath();
+                for (let j = 0; j <= M; j++) {
+                    const px = front + (x - front) * i / N, py = gy - hh * j / M;
+                    const dx = disp(px, py) * f * -1 * (i === 0 ? 0 : 1);
+                    if (j === 0) ctx.moveTo(px + dx, py); else ctx.lineTo(px + dx, py);
+                }
+                ctx.stroke();
+            }
+            for (let j = 0; j <= M; j++) {
+                ctx.beginPath();
+                for (let i = 0; i <= N; i++) {
+                    const px = front + (x - front) * i / N, py = gy - hh * j / M;
+                    const dx = disp(px, py) * f * -1 * (i === 0 ? 0 : 1);
+                    if (i === 0) ctx.moveTo(px + dx, py); else ctx.lineTo(px + dx, py);
+                }
+                ctx.stroke();
+            }
             ctx.strokeStyle = '#f4f6fa'; ctx.lineWidth = Math.max(3, s * 0.07); ctx.lineJoin = 'round';
             ctx.beginPath();
-            ctx.moveTo(x, gy); ctx.lineTo(x, gy - s * 2.15);
-            ctx.lineTo(x + f * s * 1.45, gy - s * 2.15); ctx.lineTo(x + f * s * 1.45, gy); ctx.stroke();
-            ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1;
-            for (let i = 1; i < 6; i++) {
-                ctx.beginPath(); ctx.moveTo(x, gy - s * 2.15 * i / 6); ctx.lineTo(x + f * s * 1.45, gy - s * 2.15 * i / 6); ctx.stroke();
+            ctx.moveTo(x, gy); ctx.lineTo(x, gy - hh);
+            ctx.lineTo(front, gy - hh); ctx.lineTo(front, gy); ctx.stroke();
+            // target on the kick goal while a kick drill runs
+            const kd = S2.drill && S2.drill.id === 'kick' ? S2.drill : null;
+            if (gi === 1 && kd) {
+                const pulse = 0.5 + 0.5 * Math.sin(S2.t * 6);
+                const cx = (front + x) / 2, cy = gy - 1.15 * s;
+                [1, 0.66, 0.34].forEach((k, i) => {
+                    ctx.beginPath(); ctx.arc(cx, cy, s * 0.62 * k, 0, Math.PI * 2);
+                    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.55)' : 'rgba(255,106,26,' + (0.5 + 0.25 * pulse) + ')'; ctx.fill();
+                });
+                ctx.font = '900 ' + Math.max(10, Math.round(s * 0.2)) + 'px "Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(11,16,32,.8)'; ctx.fillStyle = '#fff';
+                ctx.strokeText('GOAL', cx, gy - hh - s * 0.22); ctx.fillText('GOAL', cx, gy - hh - s * 0.22);
             }
         });
         [26, 33, 40, 49, 56].forEach((cx) => {
@@ -12857,10 +13089,23 @@ syncMusicChips();
         ctx.restore();
     }
     function drawPower(ctx) {
-        const d = S2.drill; const w = 160, h = 10, x = S2.w / 2 - w / 2, y = hudY() + 2;
-        ctx.fillStyle = 'rgba(11,16,32,.7)'; roundRect(ctx, x, y, w, h, 5); ctx.fill();
+        const d = S2.drill; const w = 170, h = 12, x = S2.w / 2 - w / 2, y = hudY() + 2;
+        ctx.fillStyle = 'rgba(11,16,32,.78)'; roundRect(ctx, x, y, w, h, 6); ctx.fill();
+        ctx.fillStyle = 'rgba(61,204,138,.45)'; ctx.fillRect(x + 2 + (w - 4) * 0.72, y + 2, (w - 4) * 0.2, h - 4);
         ctx.fillStyle = d.power > 0.72 && d.power < 0.92 ? '#3dcc8a' : '#ff6a1a';
         ctx.fillRect(x + 2, y + 2, (w - 4) * d.power, h - 4);
+        ctx.fillStyle = '#fff'; ctx.font = '900 9px "Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('POWER', x + w / 2, y + h + 8);
+        // dotted preview of the flight
+        const pow = Math.max(0.15, d.power);
+        const vx = 6 + 12 * pow, vy = pow <= 0.92 ? 2.0 + 3.6 * pow : 5.3 + (pow - 0.92) * 40;
+        const x0 = KICK_B + 0.1, y0 = 0.3;
+        ctx.fillStyle = pow > 0.72 && pow < 0.92 ? 'rgba(61,204,138,.95)' : 'rgba(255,255,255,.9)';
+        for (let tt = 0.05; tt < 1.3; tt += 0.045) {
+            const px = x0 + vx * tt, py = y0 + vy * tt - 6.5 * tt * tt;
+            if (py < 0.05 || px > 64) break;
+            ctx.beginPath(); ctx.arc(sx(px), sy(py), 2.4, 0, Math.PI * 2); ctx.fill();
+        }
     }
     function drawStationLabels() {}
     function drawShadow(ctx, a) {
@@ -12877,19 +13122,59 @@ syncMusicChips();
     function drawBall(ctx, b) {
         const x = sx(b.x), y = sy(b.y);
         const r = Math.max(6, pxPerM() * 0.22);
-        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 1, x, y, r);
+        // motion trail
+        if (b.trail && b.trail.length > 2) {
+            ctx.save();
+            for (let i = 0; i < b.trail.length; i++) {
+                const q = b.trail[i], k = (i + 1) / b.trail.length;
+                ctx.globalAlpha = k * 0.5; ctx.fillStyle = k > 0.6 ? '#ffd88a' : '#ff9a3a';
+                ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), r * (0.25 + 0.6 * k), 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+        const sq = b.sq || 0;
+        ctx.save(); ctx.translate(x, y + sq * r * 0.18); ctx.scale(1 + 0.32 * sq, 1 - 0.28 * sq);
+        const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r);
         g.addColorStop(0, '#fff'); g.addColorStop(1, '#d8dce3');
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
-        ctx.strokeStyle = '#12141c'; ctx.lineWidth = 1.8; ctx.stroke();
-        ctx.strokeStyle = '#e8402a'; ctx.lineWidth = 1.3;
-        ctx.beginPath(); ctx.arc(x, y, r * 0.5, 0.3, 2.4); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+        ctx.save(); ctx.rotate(b.rot || 0);
+        ctx.fillStyle = '#1b1f2a';
+        for (let i = 0; i < 5; i++) { const an = i * Math.PI * 2 / 5; ctx.beginPath(); ctx.arc(Math.cos(an) * r * 0.62, Math.sin(an) * r * 0.62, r * 0.2, 0, Math.PI * 2); ctx.fill(); }
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = '#12141c'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+    }
+    function updateBallFx(dt) {
+        const b = S2.ball; if (!b) return;
+        if (!b.on) { b.trail = null; return; }
+        const d = S2.drill;
+        b.rot = (b.rot || 0) + (b.spin || 0) * dt;
+        b.sq = Math.max(0, (b.sq || 0) - dt * 7);
+        if (d && d.id === 'juggle') b.spin = (b.spin || 0) * Math.exp(-0.8 * dt);
+        else if (!b.owned) { b.spin = (b.y <= 0.22 ? b.vx * 4.2 : (b.spin || 0)); }
+        else b.spin = 0;
+        const fly = d && d.id === 'kick' && (d.state === 'fly' || d.state === 'goal' || d.state === 'miss') && !b.owned;
+        if (fly) { (b.trail || (b.trail = [])).push({ x: b.x, y: b.y }); if (b.trail.length > 16) b.trail.shift(); }
+        else if (b.trail) { b.trail.shift(); if (!b.trail.length) b.trail = null; }
     }
     function drawParts(ctx) {
         S2.parts.forEach((q) => {
-            const a = 1 - q.t / q.life;
-            ctx.globalAlpha = a * 0.55;
-            ctx.fillStyle = '#ffe7c2';
-            ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), q.r * pxPerM() * 2.2, 0, Math.PI * 2); ctx.fill();
+            const a = Math.max(0, 1 - q.t / q.life);
+            const X = sx(q.x), Y = sy(q.y), R = Math.max(1.6, q.r * pxPerM() * 2.2);
+            if (q.kind === 'conf') {
+                ctx.globalAlpha = Math.min(1, a * 1.8); ctx.save(); ctx.translate(X, Y); ctx.rotate(q.rot);
+                ctx.fillStyle = q.col; ctx.fillRect(-R * 0.8, -R * 0.4, R * 1.6, R * 0.8); ctx.restore();
+            } else if (q.kind === 'drop') {
+                ctx.globalAlpha = Math.min(0.95, a * 1.4); ctx.fillStyle = q.col;
+                ctx.beginPath(); ctx.arc(X, Y, R * 0.7, 0, Math.PI * 2); ctx.moveTo(X - R * 0.6, Y - R * 0.3); ctx.lineTo(X, Y - R * 1.7); ctx.lineTo(X + R * 0.6, Y - R * 0.3); ctx.fill();
+            } else if (q.kind === 'line') {
+                ctx.globalAlpha = a * 0.8; ctx.strokeStyle = q.col; ctx.lineWidth = Math.max(1.5, R * 0.5); ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X - q.vx * pxPerM() * 0.07, Y + q.vy * pxPerM() * 0.07); ctx.stroke();
+            } else {
+                ctx.globalAlpha = a * 0.55; ctx.fillStyle = q.col;
+                ctx.beginPath(); ctx.arc(X, Y, R, 0, Math.PI * 2); ctx.fill();
+            }
         });
         ctx.globalAlpha = 1;
     }
@@ -12908,13 +13193,21 @@ syncMusicChips();
     // Each actor keeps continuous phase accumulators and smoothed pose values;
     // the walk/run cycle is sin-based, so there are no stepped frames.
     function ease(cur, tgt, k, dt) { return cur + (tgt - cur) * (1 - Math.exp(-k * dt)); }
+    function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+    function sm01(v) { v = clamp01(v); return v * v * (3 - 2 * v); }
     function poseStep(a, dt) {
-        const P = a.pose || (a.pose = { ph: Math.random() * 6.283, br: Math.random() * 6.283, mv: 0, lean: 0, bob: 0, legA: 0, legB: 0, knA: 0, knB: 0, armA: 0, armB: 0, elA: 0, elB: 0, fx: a.face || 1, sq: 0, air: 0, hop: Math.random() * 6 });
-        const v = a.visSpd != null ? a.visSpd : Math.abs(a.vx || 0);
+        const P = a.pose || (a.pose = { ph: Math.random() * 6.283, br: Math.random() * 6.283, mv: 0, lean: 0, bob: 0, legA: 0, legB: 0, knA: 0, knB: 0, armA: 0, armB: 0, elA: 0, elB: 0, fx: a.face || 1, sq: 0, air: 0, hop: Math.random() * 6, tilt: 0, chew: 0 });
+        if (a.kind !== 'jig') a.touchT = (a.touchT == null ? 9 : a.touchT + dt);
+        if (a.stepT != null && a.stepT < 5) a.stepT += dt;
+        if (a.stumbleT > 0) a.stumbleT -= dt;
+        const cyc = a.cyc != null && a.cyc > 0.03 ? a.cyc : null;
+        let v = a.visSpd != null ? a.visSpd : Math.abs(a.vx || 0);
+        if (cyc != null) v = 2.2 + 4.6 * cyc;
         const mvT = Math.min(1, v / 0.9);
         P.mv = ease(P.mv, mvT, 12, dt);
         const run = Math.max(0, Math.min(1, (v - 2.2) / 3.4));
-        const f = 0.85 + 0.2 * v;
+        let f = 0.85 + 0.2 * v;
+        if (cyc != null) f = 1.5 + 2.7 * cyc; // run cadence follows the tap rate
         P.ph += dt * 6.2832 * f * Math.min(1, 0.25 + P.mv);
         P.br += dt * 2.1; P.hop += dt * 2.6;
         P.fx = ease(P.fx, a.face || 1, 13, dt);
@@ -12922,7 +13215,17 @@ syncMusicChips();
         const amp = (0.28 + 0.72 * run + 0.18 * (1 - run)) * P.mv;
         let T = { legA: sn * 0.62 * amp, legB: -sn * 0.62 * amp, knA: Math.max(0, cs) * (0.35 + 0.9 * run) * P.mv, knB: Math.max(0, -cs) * (0.35 + 0.9 * run) * P.mv,
             armA: -sn * (0.45 + 0.65 * run) * P.mv, armB: sn * (0.45 + 0.65 * run) * P.mv, elA: 0.25 + 0.7 * run * P.mv, elB: 0.25 + 0.7 * run * P.mv,
-            bob: Math.abs(sn) * (0.012 + 0.07 * run) * P.mv, lean: Math.min(1, v / 6.2) * 0.3 + (a.dashT > 0 ? 0.16 : 0) };
+            bob: Math.abs(sn) * (0.012 + 0.07 * run) * P.mv, lean: Math.min(1, v / 6.2) * 0.3 + (a.dashT > 0 ? 0.16 : 0), tilt: Math.sin(P.ph * 2) * 0.03 * run * P.mv };
+        if (cyc != null) {
+            // in-place run cycle: alternating legs with knee bend, opposite arm swing, body bob and head tilt
+            const amp2 = 0.6 + 0.5 * cyc, kn = 0.6 + 0.9 * cyc;
+            T.legA = sn * amp2; T.legB = -sn * amp2;
+            T.knA = kn * Math.max(0, cs); T.knB = kn * Math.max(0, -cs);
+            T.armA = -sn * (0.8 + 0.6 * cyc); T.armB = sn * (0.8 + 0.6 * cyc);
+            T.elA = 1.0 + 0.5 * cyc; T.elB = 1.0 + 0.5 * cyc;
+            T.bob = Math.abs(sn) * (0.03 + 0.08 * cyc); T.lean = 0.16 + 0.3 * cyc;
+            T.tilt = Math.sin(P.ph) * 0.05 * (0.5 + cyc) + 0.05;
+        }
         const idle = 1 - P.mv;
         const br = Math.sin(P.br);
         T.bob += br * 0.012 * idle;
@@ -12931,23 +13234,81 @@ syncMusicChips();
         if (a.kind === 'chal' && idle > 0.5) { T.bob += Math.max(0, Math.sin(P.hop)) * 0.03; T.legB += Math.max(0, Math.sin(P.hop)) * 0.12; }
         let k = 26;
         const an = a.anim, t = a.animT || 0;
-        if (an === 'jump' || (a.y || 0) > 0.05) {
+        let chew = 0;
+        a.hold = null;
+        if (an === 'jump' || ((a.y || 0) > 0.05 && !a.onBelt)) {
             const up = Math.max(-1, Math.min(1, (a.vy || 0) / 6));
             T.legA = -0.35 - 0.35 * up; T.legB = 0.25 - 0.25 * up; T.knA = 0.9 - 0.3 * up; T.knB = 0.5 - 0.2 * up;
             T.armA = -1.1 - 0.6 * up; T.armB = -0.9 - 0.5 * up; T.elA = 0.3; T.elB = 0.3; T.bob = 0; T.lean = T.lean * 0.6; k = 16;
+        } else if (an === 'ready') {
+            // athletic stance: knees soft, forearms up, little bounce on the toes
+            const bn = Math.max(0, Math.sin(P.hop * 2.3));
+            T.legA = 0.2; T.legB = -0.16; T.knA = 0.4 + bn * 0.1; T.knB = 0.32;
+            T.armA = 0.55 + Math.sin(P.hop * 2.3) * 0.25; T.armB = 0.5 - Math.sin(P.hop * 2.3) * 0.25; T.elA = 1.25; T.elB = 1.25;
+            T.bob = bn * 0.04 - 0.01; T.lean = 0.1; T.tilt = 0.02; k = 14;
         } else if (an === 'kick') {
-            const u = Math.min(1, t / 0.3), sw = u < 0.35 ? -u / 0.35 * 0.5 : -0.5 + (u - 0.35) / 0.65 * 1.9;
-            T.legA = sw; T.knA = u < 0.35 ? 0.9 * u / 0.35 : 0.9 * (1 - (u - 0.35) / 0.65); T.legB = -0.1; T.knB = 0.1;
-            T.armA = 0.6; T.armB = -0.7; T.lean = 0.2; T.bob = 0; k = 22;
+            // plant foot, wind-up, whip through and follow through
+            const u = Math.min(1, t / 0.55);
+            let lg, kn;
+            if (u < 0.3) { const w = u / 0.3; lg = -0.9 * w; kn = 1.25 * w; }
+            else if (u < 0.46) { const w = (u - 0.3) / 0.16; lg = -0.9 + 2.7 * w; kn = 1.25 - 1.1 * w; }
+            else { const w = (u - 0.46) / 0.54; lg = 1.8 - 0.5 * w; kn = 0.15 + 0.35 * w; }
+            T.legA = lg; T.knA = kn; T.legB = 0.1 + (u > 0.3 ? 0.12 : 0); T.knB = 0.3;
+            const sw = u < 0.3 ? 0.7 * (u / 0.3) : 0.7 - 2.3 * clamp01((u - 0.3) / 0.22);
+            T.armA = sw; T.armB = -sw * 0.8; T.elA = 0.8; T.elB = 0.8;
+            T.lean = u < 0.3 ? -0.12 : (u < 0.5 ? 0.3 : 0.15); T.bob = u > 0.3 && u < 0.5 ? 0.05 : 0; T.tilt = 0.08; k = 34;
+        } else if (an === 'despair') {
+            // head in hands after a miss
+            const sh = Math.sin(t * 4.5) * 0.02;
+            T.armA = 2.1; T.elA = 1.7; T.armB = 2.1; T.elB = 1.7;
+            T.legA = 0.18; T.legB = -0.1; T.knA = 0.2; T.knB = 0.12;
+            T.lean = 0.35 + sh * 4; T.bob = -0.05 + sh; T.tilt = 0.32; k = 10;
+        } else if (an === 'step') {
+            // footwork: lift one foot into the next rung with a little hop
+            const u = Math.min(1, (a.stepT == null ? 0.3 : a.stepT) / 0.3), hop = Math.sin(Math.PI * u);
+            const lead = a.stepLead ? 1 : 0;
+            const L1 = 1.15 * hop, K1 = 1.4 * hop, L2 = -0.35 * hop, K2 = 0.35 * hop;
+            T.legA = lead ? L2 : L1; T.knA = lead ? K2 : K1; T.legB = lead ? L1 : L2; T.knB = lead ? K1 : K2;
+            T.armA = (lead ? 0.9 : -0.6) * hop + 0.3; T.armB = (lead ? -0.6 : 0.9) * hop + 0.3; T.elA = 1.0; T.elB = 1.0;
+            T.bob = 0.14 * hop; T.lean = 0.1 + 0.16 * hop; T.tilt = 0.04; k = 30;
+        } else if (an === 'stumble') {
+            const w = Math.sin(t * 26);
+            T.legA = 0.5 * w; T.legB = -0.5 * w; T.knA = 0.5 + 0.2 * w; T.knB = 0.5 - 0.2 * w;
+            T.armA = -1.6 + 0.5 * w; T.armB = -1.3 - 0.5 * w; T.elA = 0.6; T.elB = 0.6;
+            T.lean = -0.28; T.bob = 0.03; T.tilt = -0.12; k = 20;
+        } else if (an === 'stretch') {
+            const s2 = Math.sin(t * 2.4);
+            T.armA = -2.55; T.armB = -2.35; T.elA = 0.15; T.elB = 0.15; T.lean = s2 * 0.34; T.bob = 0.03 + Math.abs(s2) * 0.02; T.legA = 0.05; T.legB = -0.05; T.tilt = s2 * 0.1; k = 8;
         } else if (an === 'juggle') {
-            const w = Math.sin(P.ph * 0.9 + 0.5) * 0.5 + 0.5;
-            T.legA = 0.5 + w * 0.5; T.knA = 0.4 + w * 0.7; T.legB = 0.05; T.knB = 0; T.armA = -0.5 + Math.sin(P.ph * 0.9) * 0.2; T.armB = 0.4 - Math.sin(P.ph * 0.9) * 0.2; T.bob = w * 0.02; T.lean = 0.04; k = 14;
-        } else if (an === 'eat') {
-            T.armA = -1.7 + Math.sin(P.ph * 2) * 0.08; T.armB = 0.2; T.elA = 1.0; T.bob = -0.1 + Math.sin(P.ph * 2) * 0.01; T.legA = 0; T.legB = 0; k = 12;
+            // knee and foot lift on every touch, arms out for balance
+            const tt = a.touchT == null ? 9 : a.touchT;
+            const pulse = tt < 0.32 ? Math.sin(Math.PI * tt / 0.32) : 0;
+            let ready = 0;
+            if (a === S2.player && S2.drill && S2.drill.id === 'juggle' && S2.drill.state === 'air') ready = clamp01((S2.drill.t - S2.drill.T * 0.5) / (S2.drill.T * 0.5));
+            const lift = Math.max(pulse, ready * 0.5);
+            T.legA = 0.3 + 0.95 * lift; T.knA = 0.5 + 1.0 * lift; T.legB = 0.0; T.knB = 0.15 + 0.2 * lift;
+            T.armA = -0.7 - 0.7 * pulse; T.armB = 0.9 + 0.5 * pulse; T.elA = 0.4; T.elB = 0.4;
+            T.bob = 0.03 * pulse + Math.abs(Math.sin(P.hop * 1.6)) * 0.016; T.lean = 0.05 + 0.1 * pulse; T.tilt = -0.04 * pulse; k = 22;
         } else if (an === 'sit') {
             T.legA = 1.5; T.legB = 1.5; T.knA = 1.5; T.knB = 1.5; T.bob = -0.31; T.lean = 0;
-            const bite = Math.max(0, Math.sin(t * 5.2));
-            T.armA = -0.5 - bite * 1.5; T.elA = 1.2 + bite * 0.4; T.armB = -1.0; T.elB = 0.5; k = 12;
+            const mode = a.sitMode || 'eat';
+            if (mode === 'cheer') {
+                const bn = Math.abs(Math.sin(t * 9));
+                T.bob = -0.31 + bn * 0.1; T.armA = -2.3 + Math.sin(t * 9) * 0.25; T.armB = -2.1 - Math.sin(t * 9) * 0.25; T.elA = 0.35; T.elB = 0.35; T.tilt = Math.sin(t * 9) * 0.08; k = 16;
+            } else {
+                const per = mode === 'drink' ? 2.4 : 2.0, c = (t % per) / per;
+                let raise = 0, tl = 0;
+                if (mode === 'eat') {
+                    raise = c < 0.28 ? sm01(c / 0.28) : (c < 0.5 ? 1 : (c < 0.74 ? 1 - sm01((c - 0.5) / 0.24) : 0));
+                    chew = c > 0.34 && c < 0.96 ? 1 : 0; tl = chew * Math.sin(t * 15) * 0.04 + raise * 0.05;
+                } else {
+                    raise = c < 0.3 ? sm01(c / 0.3) : (c < 0.62 ? 1 : (c < 0.85 ? 1 - sm01((c - 0.62) / 0.23) : 0));
+                    tl = -0.22 * (raise > 0.85 ? 1 : raise);
+                }
+                T.armB = 1.0 + 1.0 * raise; T.elB = 0.9 + 0.6 * raise; T.armA = 0.75; T.elA = 0.8; T.tilt = tl; T.lean = 0.02;
+                a.hold = { kind: mode === 'drink' ? 'cup' : 'fork', raise: raise };
+                k = 18;
+            }
         } else if (an === 'celebrate') {
             T.armA = -2.15 + Math.sin(P.hop * 3.2) * 0.25; T.armB = -2.0 - Math.sin(P.hop * 3.2) * 0.25; T.bob = Math.abs(Math.sin(P.hop * 3.2)) * 0.2; T.legA = 0.15; T.legB = -0.15; T.lean = 0; k = 14;
         } else if (an === 'talk') {
@@ -12959,6 +13320,8 @@ syncMusicChips();
         P.elA = ease(P.elA, T.elA, k, dt); P.elB = ease(P.elB, T.elB, k, dt);
         P.bob = ease(P.bob, T.bob, k, dt);
         P.lean = ease(P.lean, T.lean, 9, dt);
+        P.tilt = ease(P.tilt || 0, T.tilt || 0, 14, dt);
+        P.chew = chew;
     }
 
     function drawActor(ctx, a) {
@@ -13025,8 +13388,11 @@ syncMusicChips();
         }
         // arms
         stickArm(ctx, -s * 0.22, shY + s * 0.08, armA, P.elA, s * 0.62);
-        stickArm(ctx, s * 0.22, shY + s * 0.08, armB, P.elB, s * 0.62);
-        // head
+        const hand = stickArm(ctx, s * 0.22, shY + s * 0.08, armB, P.elB, s * 0.62);
+        if (a.hold && hand) drawHold(ctx, a, s, hand, P);
+        // head (tilts on the neck)
+        ctx.save();
+        ctx.translate(0, shY); ctx.rotate(P.tilt || 0); ctx.translate(0, -shY);
         const hx = lean * s * 0.04, hy = headY;
         const skin = (L.stick && L.id === 'jerry') ? '#f7f4ee' : L.skin;
         const hg = ctx.createRadialGradient(hx - s * 0.06, hy - s * 0.08, 2, hx, hy, s * 0.26);
@@ -13034,14 +13400,30 @@ syncMusicChips();
         ctx.fillStyle = hg;
         ctx.beginPath(); ctx.ellipse(hx, hy, s * 0.23, s * 0.255, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         drawHair(ctx, L, hx, hy, s);
-        // eyes — two clear dots, facing forward (+x after flip)
-        ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.arc(hx + s * 0.06, hy - s * 0.02, s * 0.048, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(hx + s * 0.16, hy - s * 0.02, s * 0.048, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = ink;
-        ctx.beginPath(); ctx.arc(hx + s * 0.08, hy - s * 0.02, s * 0.026, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(hx + s * 0.18, hy - s * 0.02, s * 0.026, 0, Math.PI * 2); ctx.fill();
-        if (a.mood === 'happy') {
+        // eyes — two clear dots, facing forward (+x after flip); they blink every few seconds
+        if (a._bs == null) a._bs = Math.random() * 4000;
+        const blink = ((S2.t * 1000 + a._bs) % 3500) < 140 || (a.anim === 'despair');
+        if (blink) {
+            ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.6, s * 0.035);
+            ctx.beginPath(); ctx.moveTo(hx + s * 0.02, hy - s * 0.02); ctx.lineTo(hx + s * 0.1, hy - s * 0.02); ctx.moveTo(hx + s * 0.12, hy - s * 0.02); ctx.lineTo(hx + s * 0.2, hy - s * 0.02); ctx.stroke();
+        } else {
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(hx + s * 0.06, hy - s * 0.02, s * 0.048, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(hx + s * 0.16, hy - s * 0.02, s * 0.048, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = ink;
+            ctx.beginPath(); ctx.arc(hx + s * 0.08, hy - s * 0.02, s * 0.026, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(hx + s * 0.18, hy - s * 0.02, s * 0.026, 0, Math.PI * 2); ctx.fill();
+        }
+        if (P.chew > 0.5) {
+            // chewing: the mouth opens and closes
+            const op = 0.5 + 0.5 * Math.sin(S2.t * 15);
+            ctx.fillStyle = '#5a1f1a';
+            ctx.beginPath(); ctx.ellipse(hx + s * 0.1, hy + s * 0.11, s * 0.05, s * (0.012 + 0.04 * op), 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.4, s * 0.03); ctx.stroke();
+        } else if (a.mood === 'sad' || a.anim === 'despair') {
+            ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2, s * 0.045); ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(hx + s * 0.1, hy + s * 0.2, s * 0.09, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+        } else if (a.mood === 'happy') {
             ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2.2, s * 0.05); ctx.lineCap = 'round';
             ctx.beginPath(); ctx.arc(hx + s * 0.1, hy + s * 0.035, s * 0.11, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
         }
@@ -13052,6 +13434,7 @@ syncMusicChips();
             ctx.moveTo(hx + s * 0.0, hy - s * 0.02); ctx.lineTo(hx - s * 0.16, hy - s * 0.04);
             ctx.stroke();
         }
+        ctx.restore();
         if (L.mic) {
             ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2, s * 0.04);
             ctx.beginPath(); ctx.moveTo(s * 0.3, shY + s * 0.55); ctx.lineTo(s * 0.26, hy + s * 0.16); ctx.stroke();
@@ -13066,12 +13449,15 @@ syncMusicChips();
             ctx.textAlign = 'center';
             const beaten = a.kind === 'chal' && save.beaten && save.beaten[a.id];
             const label = (L.name || '').toUpperCase() + (beaten ? '  BEATEN' : '');
+            const lw = ctx.measureText(label).width;
+            if (x < -lw / 2 - 20 || x > S2.w + lw / 2 + 20) { ctx.restore(); return; }
+            const lx = Math.max(lw / 2 + 8, Math.min(S2.w - lw / 2 - 8, x));
             ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(11,16,32,.85)'; ctx.fillStyle = '#fff';
-            ctx.strokeText(label, x, y - s * 1.88); ctx.fillText(label, x, y - s * 1.88);
+            ctx.strokeText(label, lx, y - s * 1.88); ctx.fillText(label, lx, y - s * 1.88);
             if (a.kind === 'chal') {
                 ctx.font = 'italic 800 ' + Math.max(9, Math.round(s * 0.14)) + 'px "Segoe UI",system-ui,sans-serif';
                 ctx.fillStyle = '#ff6a1a'; ctx.strokeStyle = 'rgba(11,16,32,.85)';
-                ctx.strokeText('1V1', x, y - s * 1.88 - 13); ctx.fillText('1V1', x, y - s * 1.88 - 13);
+                ctx.strokeText('1V1', lx, y - s * 1.88 - 13); ctx.fillText('1V1', lx, y - s * 1.88 - 13);
             }
             ctx.restore();
         }
@@ -13089,7 +13475,27 @@ syncMusicChips();
         const h = len * 0.5;
         const ex = x0 + Math.sin(ang) * h, ey = y0 + Math.cos(ang) * h;
         const fa = ang + bend;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(ex, ey); ctx.lineTo(ex + Math.sin(fa) * h, ey + Math.cos(fa) * h); ctx.stroke();
+        const hx = ex + Math.sin(fa) * h, hy = ey + Math.cos(fa) * h;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy); ctx.stroke();
+        return { x: hx, y: hy, a: fa };
+    }
+    const FOOD_COL = { bowl: '#f4f1ea', fruit: '#ff4a5a', burger: '#d99a55', cake: '#ffd9e6', water: '#8fd6ff', juice: '#ff9a2a' };
+    function drawHold(ctx, a, s, hand, P) {
+        const it = S2.eat && S2.eat.item ? S2.eat.item.id : 'bowl';
+        const col = FOOD_COL[it] || '#ffd36b';
+        ctx.save(); ctx.translate(hand.x, hand.y);
+        if (a.hold.kind === 'cup') {
+            ctx.rotate(-0.3 - a.hold.raise * 0.5);
+            ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.strokeStyle = '#223'; ctx.lineWidth = 1.6;
+            roundRect(ctx, -s * 0.06, -s * 0.2, s * 0.12, s * 0.2, 3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = col; ctx.fillRect(-s * 0.05, -s * 0.12 - a.hold.raise * s * 0.02, s * 0.1, s * 0.1);
+        } else {
+            ctx.strokeStyle = '#8a8f99'; ctx.lineWidth = Math.max(1.6, s * 0.03);
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(hand.a) * s * 0.16, Math.cos(hand.a) * s * 0.16); ctx.stroke();
+            ctx.fillStyle = col; ctx.beginPath(); ctx.arc(Math.sin(hand.a) * s * 0.19, Math.cos(hand.a) * s * 0.19, s * 0.05, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#12141c'; ctx.lineWidth = 1.2; ctx.stroke();
+        }
+        ctx.restore();
     }
     function shade(col, k) {
         let h = (col || '#888888').replace('#', '');
@@ -13281,7 +13687,7 @@ syncMusicChips();
         S2.eat = { item: item, fx: fx, t: 0, dur: 3.4, f0: f0, f1: f1, e0: e0, e1: e1, popped: 0, got: { fuel: f1 - f0, stam: e1 - e0 } };
         S2.drill = null; S2.near = null; S2.result = null;
         const p = S2.player;
-        p.x = 12.2; p.vx = 0; p.vy = 0; p.y = 0; p.face = 1; p.anim = 'sit'; p.animT = 0; p.mood = 'happy'; p.moodT = 0;
+        p.x = 12.2; p.vx = 0; p.vy = 0; p.y = 0; p.face = 1; p.anim = 'sit'; p.animT = 0; p.mood = 'happy'; p.moodT = 0; p.sitMode = fx.drink ? 'drink' : 'eat'; p.onBelt = false;
         S2.cam = p.x - 0.08 * S2.w / pxPerM();
         document.body.classList.add('eating');
         const el = eatHud(); el.classList.remove('hidden');
@@ -13304,6 +13710,7 @@ syncMusicChips();
         const e = S2.eat; if (!e) return;
         const p = S2.player;
         e.t += dt; p.animT += dt; p.mood = 'happy'; p.moodT = 0; p.anim = 'sit'; p.vx = 0; p.visSpd = 0;
+        p.sitMode = e.finished ? 'cheer' : (e.fx.drink ? 'drink' : 'eat');
         S2.cam = p.x - 0.08 * S2.w / pxPerM();
         // +N popups over the bars, one every ~0.5 s
         const total = 5, due = Math.min(total, Math.floor(e.t / 0.5));
@@ -13315,12 +13722,12 @@ syncMusicChips();
             for (let i = 0; i < 3; i++) S2.parts.push({ x: p.x + 0.55, y: 1.45, vx: (Math.random() - 0.3) * 0.7, vy: 0.6 + Math.random() * 0.8, t: 0, life: 0.9, r: 0.05 });
         }
         paintEat();
-        if (e.t >= e.dur && !e.finished) { e.finished = true; const b = $id('eh-done'); if (b) b.classList.add('ready'); }
+        if (e.t >= e.dur && !e.finished) { e.finished = true; p.animT = 0; burst(p.x + 0.3, 1.9, 24); const b = $id('eh-done'); if (b) b.classList.add('ready'); }
     }
     function endEat() {
         const e = S2.eat; if (!e) return;
         const u = 1; $id('eh-fuel').style.width = e.f1 + '%'; $id('eh-stam').style.width = e.e1 + '%';
-        S2.eat = null;
+        S2.eat = null; S2.player.sitMode = null;
         document.body.classList.remove('eating');
         const el = $id('eat-hud'); if (el) el.classList.add('hidden');
         const p = S2.player; p.anim = 'idle'; p.animT = 0; p.x = 12.2; S2.cam = 12.2 + 1;
@@ -13356,8 +13763,8 @@ syncMusicChips();
         // actor
         drawActor(ctx, p);
         // table in front
-        const tx = px + s * 0.85, ty = gy - s * 0.82;
-        ctx.fillStyle = '#7a4a22'; ctx.fillRect(tx - s * 0.05, ty, s * 0.1, s * 0.82);
+        const tx = px + s * 0.85, ty = gy - s * 0.66;
+        ctx.fillStyle = '#7a4a22'; ctx.fillRect(tx - s * 0.05, ty, s * 0.1, s * 0.66);
         ctx.fillStyle = '#5a3416'; ctx.beginPath(); ctx.ellipse(tx, gy - s * 0.02, s * 0.38, s * 0.07, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#d99a55'; ctx.beginPath(); ctx.ellipse(tx, ty, s * 0.78, s * 0.14, 0, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#8a5222'; ctx.lineWidth = 2; ctx.stroke();
@@ -13405,7 +13812,7 @@ syncMusicChips();
 
     S2.back2D = back2D;
     window.__s2 = S2;
-    window.__s2api = { startEat: startEat, endEat: endEat, FOOD_FX: FOOD_FX };
+    window.__s2api = { startEat: startEat, endEat: endEat, FOOD_FX: FOOD_FX, kickRelease: kickRelease, endDrill: endDrill };
 })();
 
 // ---- 78-duel.js ----
@@ -14880,7 +15287,7 @@ syncMusicChips();
             m.innerHTML = '<div class="bp-card"><div class="bp-h"><b id="bp-name"></b><span id="bp-cr"></span></div>' +
                 '<div class="bp-bars"><div class="bp-r"><span>STAMINA</span><div class="bp-b"><i id="bp-s"></i></div><b id="bp-sv"></b></div>' +
                 '<div class="bp-r fuel"><span>FUEL</span><div class="bp-b"><i id="bp-f"></i></div><b id="bp-fv"></b></div></div>' +
-                '<div id="bp-lv"></div><div class="bp-note" id="bp-note"></div><button id="bp-x">CLOSE</button></div>';
+                '<div id="bp-lv"></div><div class="bp-fw" id="bp-fw"></div><div class="bp-note" id="bp-note"></div><button id="bp-x">CLOSE</button></div>';
             (document.getElementById('fk-screen') || document.body).appendChild(m);
             m.addEventListener('click', (e) => { if (e.target === m || e.target.id === 'bp-x') m.classList.add('hidden'); });
         }
@@ -14894,6 +15301,8 @@ syncMusicChips();
             const lv = h[k] || 0, mx = (typeof HERO_MAX !== 'undefined' ? HERO_MAX : 20);
             return '<div class="bp-r"><span>' + k.toUpperCase() + '</span><div class="bp-b lv"><i style="width:' + (lv / mx * 100) + '%"></i></div><b>' + lv + '/' + mx + '</b></div>';
         }).join('');
+        const mv = (typeof heroMoves === 'function') ? heroMoves(id) : {};
+        $id('bp-fw').innerHTML = '<div class="bp-fh">FOOTWORK MOVES</div>' + (typeof FOOTWORK_MOVES !== 'undefined' ? FOOTWORK_MOVES : []).map((f) => '<div class="bp-fm"><b>' + f.name + (mv[f.id] ? ' <i>learned</i>' : '') + '</b><span>' + (tutMobile() ? 'D-pad ' + f.pad : 'Keys ' + f.keys) + '</span><em>' + f.fx + '</em></div>').join('');
         $id('bp-note').textContent = f < 25 ? 'Fuel is low. Stamina recovers slower. Eat or drink at the cafe.' : 'Training and matches burn fuel. The cafe refills it.';
         m.classList.remove('hidden');
     };
