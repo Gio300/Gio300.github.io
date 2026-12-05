@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261205T042904 -->
+<!-- FreeKickStadium v0.6 #20261205T052816 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -1243,6 +1243,29 @@ body.eating .toast,body.eating #toasts,body.eating #station-prompt,body.eating #
 #board-panel .bp-fm b i{font-style:normal;font-size:9px;letter-spacing:.08em;color:#12a37a;margin-left:4px}
 #board-panel .bp-fm span{font-weight:800;color:#a06a00;font-size:10.5px;align-self:center}
 #board-panel .bp-fm em{grid-column:1/3;font-style:normal;color:#5a6577}
+
+/* v0.6p: Gio's caption sits above the stamina bar, never on top of it */
+body.tut-on:not(.training) #stam-hud{bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:32}
+body.tut-on:not(.training) #cine-caption{bottom:calc(env(safe-area-inset-bottom) + 78px) !important;z-index:33}
+body.fk-on.tut-on:not(.training) #stam-hud{bottom:8px}
+body.fk-on.tut-on:not(.training) #cine-caption{bottom:78px !important;width:calc(100% - 16px)}
+
+/* v0.6p: footwork combo reminder pills, in the controls area below the screen */
+body.fk-on #fk-pad{flex-wrap:wrap;align-content:center}
+#fk-fw{display:none;width:100%;justify-content:center;align-items:flex-start;flex-wrap:wrap;gap:6px;order:-1;pointer-events:none;z-index:6;min-height:0;padding:0 2px 4px}
+body.fk-on #fk-fw:not(.hidden){display:flex}
+.fk-fwb{pointer-events:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none;border:0;border-radius:999px;background:#1b2440;color:#fff;padding:6px 10px;font:900 9px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;box-shadow:0 3px 0 rgba(0,0,0,.18);display:inline-flex;align-items:center;gap:0;max-width:100%}
+.fk-fwb b{font:inherit;letter-spacing:.14em}
+.fk-fwb .fw-seq{display:none;align-items:center;gap:3px;margin-left:8px}
+.fk-fwb.open{border-radius:14px;background:#151b2e}
+.fk-fwb.open .fw-seq{display:inline-flex}
+.fw-arr{display:inline-flex;width:16px;height:16px;border-radius:4px;background:#2a3350;position:relative;flex:0 0 16px}
+.fw-arr::before{content:"";position:absolute;left:50%;top:50%;width:0;height:0;border:4px solid transparent}
+.fw-arr.L::before{border-right-color:#ffd36b;border-left-width:0;margin:-4px 0 0 -5px}
+.fw-arr.R::before{border-left-color:#ffd36b;border-right-width:0;margin:-4px 0 0 -3px}
+.fw-arr.U::before{border-bottom-color:#ffd36b;border-top-width:0;margin:-5px 0 0 -4px}
+.fw-arr.D::before{border-top-color:#ffd36b;border-bottom-width:0;margin:-3px 0 0 -4px}
+@media (orientation:landscape){body.fk-on #fk-fw{display:none !important}}
 </style>
 </head>
 <body>
@@ -1627,7 +1650,7 @@ body.eating .toast,body.eating #toasts,body.eating #station-prompt,body.eating #
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261205T042904";
+const BUILD_ID = "FreeKickStadium v0.6 #20261205T052816";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -6079,8 +6102,12 @@ function updateMatch(dt) {
         if (game.freeze <= 0 && game.pendingRestart) { const f = game.pendingRestart; game.pendingRestart = null; f(); }
         return;
     }
-    game.clock += dt;
-    if (game.clock >= game.matchLen) { endMatch(); return; }
+    if (!quietPlay() || game.duel) {
+        if (!(game.tutorial && !game.training)) {
+            game.clock += dt;
+            if (game.clock >= game.matchLen) { endMatch(); return; }
+        }
+    }
     // passive power charge
     chargePowers(dt * 2.2, dt * 0.9);
     const diff = DIFF[save.settings.difficulty];
@@ -6541,6 +6568,7 @@ function checkGoalsAndBounds(prevZ) {
 }
 
 function cpuGoal() {
+    if (game.tutorial && !game.training) { pb.shotLive = false; pb.vel.set(0, 0, 0); return; }
     game.score[1]++;
     pb.shotLive = false;
     updateScoreHud();
@@ -6559,6 +6587,7 @@ function cpuGoal() {
     setMatchPill('GOAL');
 }
 function openPlayUserGoal() {
+    if (game.tutorial && !game.training) { pb.shotLive = false; pb.vel.set(0, 0, 0); return; }
     game.score[0]++;
     updateScoreHud();
     pb.shotLive = false;
@@ -6568,8 +6597,14 @@ function openPlayUserGoal() {
     auraOutcomeOpenPlay();
     celebrateTeam(0);
     replay.snap = replay.buf.slice(-240);
+    if (quietPlay()) {
+        game.restart = null;
+        scheduleRestart('kickoff', 1, null, 'GOAL');
+        if (game.restart) game.restart.t = 0.4;
+        return;
+    }
     game.restart = { type: 'hold', team: 1, pos: null, t: 999 };
-    setTimeoutGame(2.0, () => startGoalCutscene(() => { game.scene = 'play'; showPlayHud(); game.restart = null; scheduleRestart('kickoff', 1, null, 'KICK OFF'); }));
+    setTimeoutGame(1.0, () => startGoalCutscene(() => { game.scene = 'play'; showPlayHud(); game.restart = null; scheduleRestart('kickoff', 1, null, 'KICK OFF'); }));
 }
 function auraOutcomeOpenPlay() {
     screenFlash(0.5);
@@ -6676,6 +6711,9 @@ function switchPlayer() {
 }
 
 // ---------- match flow ----------
+function quietPlay() {
+    return !!(game.duel || (game.tutorial && !game.training));
+}
 function startMatch() {
     const menu = document.getElementById('menu');
     if (menu) menu.classList.add('hidden');
@@ -7710,7 +7748,7 @@ function updateGhost(dt, t) {
 
 // ---- open-play ball close-up camera (special shots) ----
 function startBallCam(kind) {
-    if (!save.settings.cine) return;
+    if (!save.settings.cine || quietPlay()) return;
     POW.ballCam = { kind, t: 0, side: Math.random() < 0.5 ? -1 : 1, pos: camera.position.clone(), look: pb.pos.clone(), cutAt: 0.55 };
     setCineBars(true);
     setSlowMo(0.3, 0.32);
@@ -7724,6 +7762,7 @@ const _bc1 = new THREE.Vector3(), _bc2 = new THREE.Vector3(), _bcT = new THREE.V
 function updateBallCam(dt) {
     const bc = POW.ballCam;
     if (!bc) return false;
+    if (quietPlay()) { endBallCam(); return false; }
     bc.t += dt;
     if (game.scene !== 'play' || bc.t > 3.4 || (pb.owner && bc.t > 0.3) || (game.restart && game.restart.type !== 'hold')) { endBallCam(); return false; }
     const bp = pb.pos, bv = pb.vel;
@@ -8669,10 +8708,11 @@ function onEngineKick(vel, power) {
     gr.setState(state.gkState.diveDir !== 0 ? 'gkDive' : 'gkReady');
     document.getElementById('shot-hud').classList.add('flying');
     shotHudFlying(true);
-    if (save.settings.cine) startCine();
+    if (save.settings.cine && !quietPlay()) startCine();
 }
 
 function startCine() {
+    if (quietPlay()) return;
     cine.active = true; cine.t = 0; cine.after = -1; cine.goal = false; cine.stage = undefined; cine.variant = undefined;
     cine.pos.copy(camera.position);
     cine.look.copy(state.ballPos);
@@ -8773,7 +8813,7 @@ function onShotResolved(outcomeType, isGoal, subtitle, speedKmh) {
         game.players.forEach((p) => { if (p.team === 0 && p.rig.root.visible && p.role !== 'gk') p.rig.play('celebrate', (Math.random() * 4) | 0); });
         if (game.mode === 'match') { game.score[0]++; updateScoreHud(); }
         setTimeoutGame(1.5, () => { replay.snap = replay.buf.slice(-300); });
-        setTimeoutGame(2.7, () => startGoalCutscene(() => {
+        setTimeoutGame(quietPlay() ? 0.2 : 1.6, () => startGoalCutscene(() => {
             if (game.mode === 'match') leaveEngineShot('goal');
             else nextChallengeShot();
         }));
@@ -8833,6 +8873,7 @@ function prepEngineVisuals(withWall) {
 
 // ---- Goal cutscene: sideline fans brawl, then jumbotron replay ----
 function startGoalCutscene(onDone) {
+    if (quietPlay()) { endCine(); if (onDone) onDone(); return; }
     endCine();
     cut.prevScene = game.scene;
     game.scene = 'cutscene';
@@ -8857,12 +8898,12 @@ function updateGoalCutscene(realDt, t) {
     if (!cut.active) return;
     cut.t += realDt;
     const T = cut.t;
-    if (T < 4.3) {
+    if (T < 1.8) {
         // close-up handheld on the sideline fans
         const hand = new THREE.Vector3(Math.sin(t * 1.3) * 0.05, Math.sin(t * 1.9) * 0.04, Math.sin(t * 0.8) * 0.12 + T * 0.12);
         camera.position.copy(cut.camPos).add(hand);
         camera.lookAt(26.25, 1.35, -0.2 + T * 0.12);
-        if (T >= 1.0) {
+        if (T >= 0.35) {
             for (let j = 0; j < 4; j++) {
                 const home = sidelineFans[j * 2], away = sidelineFans[j * 2 + 1];
                 // face each other
@@ -8886,14 +8927,14 @@ function updateGoalCutscene(realDt, t) {
                 [home, away].forEach((f) => { f.root.position.x += (f.baseX - f.root.position.x) * realDt * 1.5; f.root.position.z += (f.baseZ - f.root.position.z) * realDt * 1.5; });
             }
         }
-    } else if (T < 10.4) {
+    } else if (T < 4.8) {
         if (jumbo.mode !== 'replay') {
             jumbo.mode = 'replay'; jumboBadge.visible = true;
             setCaption('Replay', game.mode === 'match' ? game.teams[0].name : 'Free kick');
             jumboCam.position.set(ballMesh.position.x + 6, 3, ballMesh.position.z + 8);
             sidelineFans.forEach((f) => { f.root.position.set(f.baseX, 0, f.baseZ); f.root.rotation.set(0, -Math.PI / 2, 0); f.play(f.home ? 'cheer' : 'angry'); });
         }
-        const u = (T - 4.3) / 6.1;
+        const u = (T - 1.8) / 3.0;
         camera.position.set(Math.sin(u * 1.2) * 1.5, 5 + u * 2.5, -15 - u * 9);
         camera.lookAt(0, 15, -46.5);
         // play the recorded frames at half speed on the jumbotron
@@ -8938,6 +8979,7 @@ const INTRO_LOOK = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0, 6), new THREE.Vector3(0, 0, 2), new THREE.Vector3(0, 0.8, -2)
 ]);
 function startIntroCutscene(onDone) {
+    if (game.tutorial && !game.training) { if (onDone) onDone(); return; }
     game.scene = 'intro';
     intro.active = true; intro.t = 0; intro.onDone = onDone; intro.stage = -1;
     setCineBars(true);
@@ -9339,6 +9381,10 @@ function gioDemoTick(id, t) {
 function updateFieldTutorial(dt) {
     if (!fieldTut.active || !game.tutorial || game.training) return;
     fieldTut.t += dt;
+    // never let a match cinematic, replay or ball-cam steal the overhead view
+    if (typeof cut !== 'undefined' && cut.active) endGoalCutscene();
+    if (typeof cine !== 'undefined' && cine.active) endCine();
+    if (typeof POW !== 'undefined' && POW.ballCam) endBallCam();
     gioRig.update(dt);
     tutPassTick(dt);
     updateTutGhost(performance.now() / 1000);
@@ -11228,7 +11274,7 @@ function frame(now) {
             case 'intro': updateIntro(realDt); break;
             case 'play':
                 updateMatch(simDt);
-                if (game.scene === 'play') { if (!updateBallCam(realDt)) updatePlayCamera(realDt); drawMinimap(realDt); updatePlayHud(realDt); }
+                if (game.scene === 'play') { if (quietPlay() && game.tutorial) { if (POW && POW.ballCam) endBallCam(); updatePlayCamera(realDt); } else if (!updateBallCam(realDt)) updatePlayCamera(realDt); drawMinimap(realDt); updatePlayHud(realDt); }
                 recordReplayFrame(simDt);
                 bVel = pb.vel;
                 break;
@@ -11339,6 +11385,7 @@ function buildFrame() {
     const dev = document.createElement('div'); dev.id = 'fk-device';
     dev.innerHTML = `<div id="fk-bezel"><div class="fk-led"><i></i><span>FREE KICK</span></div><div id="fk-screen"></div><div class="fk-label"><b>FREE KICK</b><span>STADIUM</span></div></div>
 <div id="fk-pad">
+  <div id="fk-fw" class="hidden" aria-label="Footwork moves"></div>
   <div class="fk-left">
     <div class="fk-pills"><button class="fk-pill" id="fk-pause">PAUSE</button><button class="fk-pill" id="fk-start">START</button></div>
     <div class="fk-dpad" id="fk-dpad"><div class="fk-cross"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i></div><div class="fk-hub" id="fk-hub"></div></div>
@@ -11475,7 +11522,42 @@ function updateFrame() {
         const l = c && game.scene === 'play' ? (stealTarget(c) ? 'STEAL' : 'TACKLE') : 'TACKLE';
         if (fb.textContent !== l) { fb.textContent = l; fb.parentNode.classList.toggle('hot', l !== 'TACKLE'); }
         document.body.classList.toggle('fk-live', game.scene === 'play' || game.scene === 'train2d');
+        syncFwPills();
     }
+}
+function syncFwPills() {
+    const el = document.getElementById('fk-fw');
+    if (!el) return;
+    const arena = !!(window.__s2 && window.__s2.active && !window.__s2.in3d);
+    const inPlay = game.scene === 'play' || (game.tutorial && !game.training);
+    const show = !!(fkf.on && inPlay && !game.training && !arena && typeof fwSetOf === 'function');
+    const hid = (game.controlled && game.controlled.char) || ((typeof activeChar === 'function') ? activeChar() : (save.char || 'nason'));
+    const ids = show ? fwSetOf(hid) : [];
+    const key = (show && ids.length) ? hid + ':' + ids.join(',') : '';
+    el.classList.toggle('hidden', !key);
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    el.innerHTML = '';
+    if (!key) return;
+    ids.forEach((id) => {
+        const d = FW_DEFS[id];
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'fk-fwb';
+        b.dataset.fw = id;
+        b.innerHTML = '<b>' + d.name + '</b><span class="fw-seq">' + d.seqs[0].split('').map((c) => '<i class="fw-arr ' + c + '"></i>').join('') + '</span>';
+        const tog = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+            if (e.type !== 'pointerdown') return;
+            const open = b.classList.contains('open');
+            el.querySelectorAll('.fk-fwb.open').forEach((x) => x.classList.remove('open'));
+            if (!open) b.classList.add('open');
+        };
+        ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend'].forEach((ev) => b.addEventListener(ev, tog, true));
+        el.appendChild(b);
+    });
 }
 window.addEventListener('orientationchange', () => setTimeout(handleResize, 250));
 
@@ -12406,6 +12488,7 @@ syncMusicChips();
         if (S2.result) { S2.result.t += dt; if (S2.result.t > 4.5) S2.result = null; }
         if (S2.pops) S2.pops = S2.pops.filter((q) => { q.t += dt; return q.t < 1.0; });
         if (!S2.walkOut) S2.npcs.forEach((n) => updateNpc(n, dt));
+        keepNpcsClear();
         updateBall(dt);
         updateParts(dt);
         updateNear();
@@ -12570,12 +12653,27 @@ syncMusicChips();
         }
         if (d && d.id === 'kick' && d.held) d.power = Math.min(1, (d.power || 0) + dt * 0.85);
     }
+
+    function keepNpcsClear() {
+        const p = S2.player; if (!p) return;
+        const minD = (S2.result || S2.drill) ? 3.8 : 2.4;
+        S2.npcs.forEach((n) => {
+            if (n.kind === 'tread' || n.kind === 'jig') return;
+            const d = n.x - p.x;
+            if (Math.abs(d) < minD) {
+                const dir = d > 0 || (d === 0 && n.home >= p.x) ? 1 : -1;
+                n.x = p.x + dir * minD; n.vx = 0;
+                if (n.kind === 'gio') { n.walkTo = n.x + dir * 2; n.wait = 1.2; }
+            }
+        });
+    }
     function updateNpc(n, dt) {
         n.animT += dt;
         if (n.kind === 'gio' && !S2.intro) {
             const dpx = n.x - S2.player.x;
-            if (!S2.eat && Math.abs(dpx) < (S2.drill ? 3.0 : 1.5)) {
-                n.walkTo = Math.max(10, Math.min(58, S2.player.x + (dpx >= 0 ? 1 : -1) * 3.6));
+            const clear = (S2.result || S2.drill) ? 4.2 : 2.4;
+            if (!S2.eat && Math.abs(dpx) < clear) {
+                n.walkTo = Math.max(10, Math.min(58, S2.player.x + (dpx >= 0 ? 1 : -1) * Math.max(4.2, clear)));
                 if (n.walkTo === 58 || n.walkTo === 10) n.walkTo = S2.player.x + (dpx >= 0 ? -3.6 : 3.6);
                 n.wait = 0;
             }
@@ -12604,6 +12702,11 @@ syncMusicChips();
         else if (n.kind === 'jig') { n.anim = 'juggle'; n.visSpd = 0; n.x = 49.4; n.touchT = ((S2.t * 1.15) % 1) * 0.9; }
         else if (n.kind === 'chal') {
             n.face = (S2.player.x < n.x) ? -1 : 1;
+            const minD = (S2.result || S2.drill) ? 3.8 : 2.6;
+            if (Math.abs(n.x - S2.player.x) < minD) {
+                const dir = (n.x >= S2.player.x) ? 1 : -1;
+                n.x = S2.player.x + dir * minD;
+            }
             // idle, with a stretch now and then
             if (n._st == null) n._st = 2 + Math.random() * 7;
             n._st -= dt;
