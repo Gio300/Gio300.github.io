@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261205T040504 -->
+<!-- FreeKickStadium v0.6 #20261205T042904 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -1627,7 +1627,7 @@ body.eating .toast,body.eating #toasts,body.eating #station-prompt,body.eating #
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261205T040504";
+const BUILD_ID = "FreeKickStadium v0.6 #20261205T042904";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -7866,7 +7866,7 @@ function doAction(p, mv) {
         if (L > 1.0) p.pos.addScaledVector(d.normalize(), L - 0.9);
         p.heading = Math.atan2(c.pos.x - p.pos.x, c.pos.z - p.pos.z);
         p.rig.play('sweep');
-        if (c.protectT > 0) { hitPop(c.pos, 'BLOCKED', '#9fe8ff'); p.stun = 0.3; p.kickCD = 0.6; return; }
+        if (c.protectT > 0) { hitPop(c.pos, c.weaveT > 0 ? 'MISSED' : 'BLOCKED', '#9fe8ff'); p.stun = c.weaveT > 0 ? 0.8 : 0.3; if (c.weaveT > 0) p.rig.play('stagger'); p.kickCD = 0.6; return; }
         if (passiveBlocks(c, null)) { p.kickCD = 0.6; addHype(6); return; }
         const perfect = isPerfectSteal(c);
         if (hitPlayer(p, c, { power: 5, stun: perfect ? 1.4 : 1.0, steal: true, color: C_GOLD, word: perfect ? 'PERFECT' : 'STOLEN', big: perfect })) {
@@ -8053,7 +8053,7 @@ function updateTutorial(dt) {
     if (cur.id === 'special' || cur.id === 'ult') game.power = [100, 100, 100];
     if (cur.id === 'shoot' && pb.owner !== p && !pb.owner && dist2D(pb.pos, p.pos) > 3) { pb.pos.set(p.pos.x, BALL_RADIUS, p.pos.z); giveBall(p); }
     if ((cur.id === 'weave' || cur.id === 'scissor') && game.scene === 'play' && pb.owner !== p && !(pb.owner && pb.owner.team === 0)) {
-        if (cur.id === 'scissor') p.pos.set(0, 0, -15);
+        if (fwSlotDef(cur.id, p.char).kind === 'shot') p.pos.set(0, 0, -15);
         pb.pos.set(p.pos.x, BALL_RADIUS, p.pos.z); giveBall(p);
     }
 }
@@ -8163,7 +8163,7 @@ function updateStaminaHud() {
     const el = document.getElementById('stam-fill');
     el.style.width = (c.stamina * 100).toFixed(0) + '%';
     document.getElementById('stam-hud').classList.toggle('low', c.stamina < 0.22);
-    game.players.forEach((q) => { if (q.protectT > 0) q.protectT -= 1 / 60; if (q.weaveT > 0) weaveStep(q); });
+    game.players.forEach((q) => { if (q.protectT > 0) q.protectT -= 1 / 60; if (q.weaveT > 0) weaveStep(q); if (q.fwCd) for (const k in q.fwCd) if (q.fwCd[k] > 0) q.fwCd[k] -= 1 / 60; });
 }
 
 // ---------- combat only around the ball ----------
@@ -8203,50 +8203,75 @@ function fwPush(d) {
         while (fw.seq.length > 4) fw.seq.shift();
         const s = fw.seq.map((e) => e.d).join('');
         const quick = fw.seq.length === 4 && now - fw.seq[0].t < 2400;
-        if (quick && (s === 'LRLR' || s === 'RLRL')) { fw.seq.length = 0; footworkWeave(p); }
-        else if (quick && (s === 'URUR' || s === 'ULUL')) { fw.seq.length = 0; footworkScissor(p); }
+        if (quick) {
+            const mid = fwSetOf(p.char).find((id) => FW_DEFS[id].seqs.indexOf(s) >= 0);
+            if (mid) { fw.seq.length = 0; footworkMove(p, mid); }
+        }
     }
     if (d || !fwHeld()) fw.last = d;
 }
 function fwHeld() { const k = input.keys; return !!(k.KeyA || k.KeyD || k.KeyW || k.KeyS || k.ArrowLeft || k.ArrowRight || k.ArrowUp || k.ArrowDown) || input.stick.lengthSq() > 0.2; }
 const FW_KEYS = { KeyA: 'L', ArrowLeft: 'L', KeyD: 'R', ArrowRight: 'R', KeyW: 'U', ArrowUp: 'U', KeyS: 'D', ArrowDown: 'D' };
 window.addEventListener('keydown', (e) => { if (!e.repeat && FW_KEYS[e.code]) { fw.last = ''; fwPush(FW_KEYS[e.code]); } });
-// WEAVE: two quick sidesteps with the ball (a real sway left-right on the pitch), tackles slide off for 1.4 s
+// ---------- per-hero footwork move set ----------
+// Each move: a 4-tap D-pad combo (either mirrored direction), an animation, a dribble push and an evasion effect.
+const FW_DEFS = {
+    weave:    { name: 'WEAVE', label: 'Weave', seqs: ['LRLR', 'RLRL'], anim: 'shift', anim2: 'shift', dur: 0.7, amp: 0.62, cyc: 1, lin: 0, col: '#9fe8ff', hype: 10, fx: 'Two quick sidesteps at full speed. Tackles whiff.' },
+    elastico: { name: 'ELASTICO', label: 'Elastico', seqs: ['RLDR', 'LRDL'], anim: 'dash', dur: 0.5, amp: 1.0, cyc: 0.5, lin: 0.4, col: '#ff9f5a', hype: 11, fx: 'A sharp flick out and across, back onto your line.' },
+    scissor:  { name: 'SCISSOR KICK', label: 'Scissor kick', seqs: ['URUR', 'ULUL'], anim: 'kick', anim2: 'shift', dur: 0.6, amp: 0.8, cyc: 1, lin: 0.6, col: '#ffd36b', hype: 12, fx: 'A scissor step over the ball and past the defender.' },
+    chop:     { name: 'STEPOVER CHOP', label: 'Stepover chop', seqs: ['DLDR', 'DRDL'], anim: 'sweep', anim2: 'dash', dur: 0.5, amp: 0.55, cyc: 1, lin: 0.8, col: '#c9ff7a', hype: 11, fx: 'Fake one way, chop past with a burst of pace.' },
+    roulette: { name: 'ROULETTE', label: 'Roulette', seqs: ['LDRU', 'RDLU'], anim: 'tornado', dur: 0.65, amp: 0.6, cyc: 1, lin: 0.6, col: '#ff7ad9', hype: 12, fx: 'A full spin with the ball. Slips out of a tackle.' },
+    dragback: { name: 'DRAG-BACK', label: 'Drag-back', seqs: ['UDUD', 'DUDU'], anim: 'shift', anim2: 'dash', dur: 0.5, amp: 0.45, cyc: 1, lin: 0.5, col: '#8fd0ff', hype: 10, fx: 'A quick shake and turn. Pursuers overrun.' },
+    rainbow:  { name: 'RAINBOW FLICK', label: 'Rainbow flick', seqs: ['UDRU', 'UDLU'], anim: 'jump', dur: 0.6, amp: 0.3, cyc: 1, lin: 1.2, col: '#ffe14a', hype: 13, arc: true, fx: 'Flick it over the defender and run onto it.' },
+    feint:    { name: 'BODY FEINT', label: 'Body feint', seqs: ['LRDU', 'RLDU'], anim: 'shift', dur: 0.55, amp: 0.35, cyc: 1.5, lin: 0.3, col: '#9aa8ff', hype: 10, shock: 2.4, fx: 'Sells the move. Nearby rivals stumble.' }
+};
+const FW_COOLDOWN = 1.6; // seconds before the same move can fire again
+const HERO_FW = {
+    nason: ['weave', 'elastico'],
+    ikear: ['scissor', 'chop'],
+    alfredo: ['roulette', 'dragback'],
+    jerry: ['rainbow', 'feint'],
+    custom: ['weave', 'scissor']
+};
+const FW_SLOTS = ['weave', 'scissor'];
+function fwSetOf(hid) { return HERO_FW[hid] || HERO_FW.nason; }
+function fwHeroId() { return (game.controlled && game.controlled.char) || ((typeof activeChar === 'function') ? activeChar() : 'nason'); }
+function fwSlotDef(slot, hid) { return FW_DEFS[fwSetOf(hid || fwHeroId())[FW_SLOTS.indexOf(slot)]]; }
+const FW_KEYMAP = { L: 'A', R: 'D', U: 'W', D: 'S' }, FW_WORD = { L: 'LEFT', R: 'RIGHT', U: 'UP', D: 'DOWN' };
+function fwPadText(d) { return d.seqs[0].split('').map((c) => FW_WORD[c]).join(', '); }
+function fwKeyText(d) { return d.seqs[0].split('').map((c) => FW_KEYMAP[c]).join(', '); }
+
 function weaveStep(q) {
+    const d = q.fwDef || FW_DEFS.weave;
     q.weaveT -= 1 / 60;
-    const ph = Math.max(0, 0.7 - q.weaveT) / 0.7;
+    const ph = Math.min(1, Math.max(0, d.dur - q.weaveT) / d.dur), TAU = 6.2832;
     const f = forwardOf(q), side = q.weaveSide || 1;
-    const amp = 0.62 * 6.2832 / 0.7 * Math.cos(ph * 6.2832) / 60 * side;
-    q.pos.x += f.z * amp; q.pos.z += -f.x * amp;
-    if (!q.weave2 && q.weaveT < 0.35) { q.weave2 = true; q.rig.play('shift'); audio.playWhoosh(0.35, 0.1); }
-    if (((q.weaveT * 60) | 0) % 4 === 0) sparks(q.pos.clone().setY(0.25), 3, 2.2, C_WHITE, C_BLUE, 0.05);
+    const lat = d.amp ? d.amp * TAU * d.cyc * Math.cos(TAU * d.cyc * ph) / d.dur / 60 * side : 0;
+    const fwd = (d.lin || 0) / d.dur / 60 + (d.fa ? d.fa * TAU * (d.fcyc || 1) * Math.cos(TAU * (d.fcyc || 1) * ph) / d.dur / 60 : 0);
+    q.pos.x += f.z * lat + f.x * fwd; q.pos.z += -f.x * lat + f.z * fwd;
+    if (d.anim2 && !q.weave2 && ph > 0.5) { q.weave2 = true; q.rig.play(d.anim2); audio.playWhoosh(0.35, 0.1); }
+    if (((q.weaveT * 60) | 0) % 4 === 0) sparks(q.pos.clone().setY(d.arc ? 0.9 : 0.25), 3, 2.2, C_WHITE, C_BLUE, 0.05);
 }
-function footworkWeave(p) {
-    p.protectT = 1.4; p.weaveT = 0.7; p.weave2 = false; fw.side = -(fw.side || -1); p.weaveSide = fw.side;
-    p.rig.play('shift');
-    hitPop(p.pos, 'WEAVE', '#9fe8ff');
-    sparks(p.pos.clone().setY(0.4), 30, 4, C_WHITE, C_BLUE, 0.06);
+// fire one of the hero's footwork moves (any hero, any mode where the player holds the ball)
+function footworkMove(p, id) {
+    const d = FW_DEFS[id]; if (!d) return;
+    if (!p.fwCd) p.fwCd = {};
+    if (p.fwCd[id] > 0 || p.weaveT > 0) return; // cooldown, and no stacking while one is running
+    p.fwCd[id] = FW_COOLDOWN;
+    p.protectT = d.dur + 0.1; p.weaveT = d.dur; p.weave2 = false; p.fwDef = d;
+    fw.side = -(fw.side || -1); p.weaveSide = fw.side;
+    p.rig.play(d.anim);
+    hitPop(p.pos, d.name, d.col);
+    sparks(p.pos.clone().setY(0.4), 30, 4, C_WHITE, d.arc ? C_GOLD : C_BLUE, 0.06);
     audio.playWhoosh(0.5, 0.1);
-    addHype(10);
-    tutMark('weave');
+    if (d.shock) game.players.forEach((o) => { if (o.team !== p.team && o.role !== 'gk' && Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < d.shock) { o.stun = Math.max(o.stun || 0, 0.7); o.rig.play('stagger'); } });
+    addHype(d.hype);
+    fwMarkTut(p, id);
 }
-function footworkScissor(p) {
-    hitPop(p.pos, 'SCISSOR KICK', '#ffd36b');
-    p.rig.play('kick');
-    sparks(p.pos.clone().setY(0.5), 22, 5, C_WHITE, C_GOLD, 0.06);
-    addHype(12);
-    tutMark('scissor');
-    const dGoal = Math.hypot(p.pos.x, p.pos.z - GOAL_Z);
-    if (p.pos.z < -2 && dGoal <= 36 && p.pos.z > GOAL_Z + 2) {
-        rc.autoFire = 0.76; // the engine's own sweet spot (0.68 to 0.84)
-        setSlowMo(0.3, 0.3);
-        enterEngineShot('shotlock', pb.pos.clone());
-    } else {
-        const f = forwardOf(p), v = f.multiplyScalar(26 * Math.pow(statMult('power'), 0.3)); v.y = 6;
-        p.rig.play('kick'); p.action = 'pass'; p.actT = 0;
-        looseBall(v, p.team); audio.playKick(0.9); fx.ballHeat = 1;
-    }
-}
+function fwMarkTut(p, id) { const si = fwSetOf(p.char).indexOf(id); if (si >= 0) tutMark(FW_SLOTS[si]); }
+function footworkWeave(p) { footworkMove(p, 'weave'); }
+function footworkScissor(p) { footworkMove(p, 'scissor'); }
+
 // PASS button: pass when you have it, ask a teammate for it when they have it
 function doPassButton(p, mv) {
     if (pb.owner === p) { doPass(p, new THREE.Vector3(mv.x, 0, mv.y)); tutMark('pass'); return; }
@@ -8277,19 +8302,23 @@ function tutLearn(id) {
 }
 function heroMovesText(id) {
     const m = heroMoves(id), order = ['move', 'pass', 'shoot', 'dash', 'jump', 'shift', 'steal', 'switch', 'special', 'ult', 'weave', 'scissor'];
-    const have = order.filter((k) => m[k]).map((k) => k.charAt(0).toUpperCase() + k.slice(1));
+    const have = order.filter((k) => m[k]).map((k) => (k === 'weave' || k === 'scissor') ? fwSlotDef(k, id).label : k.charAt(0).toUpperCase() + k.slice(1));
     return have.length ? have.join(' · ') : 'None yet. Finish the tutorial to fill this list.';
 }
 
-// ---------- the footwork move set (usable by every hero, in matches, duels and the 1v1) ----------
-const FOOTWORK_MOVES = [
-    { id: 'weave', name: 'Weave', pad: 'LEFT, RIGHT, LEFT, RIGHT', keys: 'A, D, A, D', fx: 'Two quick sidesteps with the ball. Tackles slide off.' },
-    { id: 'scissor', name: 'Scissor kick', pad: 'UP, RIGHT, UP, RIGHT', keys: 'W, D, W, D', fx: 'A spinning strike. Near goal it lines up a sweet-spot shot.' }
-];
-function footworkListText() {
+// ---------- the footwork move list for a hero (stats board, character select) ----------
+function fwHeroList(hid) { const m = heroMoves(hid); return fwSetOf(hid).map((id, i) => ({ id, def: FW_DEFS[id], learned: !!m[FW_SLOTS[i]] })); }
+function footworkListText(hid) {
     const m = tutMobile();
-    return FOOTWORK_MOVES.map((f) => f.name + ' (' + (m ? 'D-pad ' + f.pad : f.keys) + ')').join(' · ');
+    return fwHeroList(hid || fwHeroId()).map((f) => f.def.label + ' (' + (m ? 'D-pad ' + fwPadText(f.def) : fwKeyText(f.def)) + ')').join(' · ');
 }
+
+// a steal that lands on a dribbler mid-move whiffs: the defender loses his balance
+const _hpFw = hitPlayer;
+hitPlayer = function (att, tgt, o) {
+    if (tgt && tgt.weaveT > 0 && o && o.steal) { hitPop(tgt.pos, 'MISSED', '#9fe8ff'); if (att) { att.stun = Math.max(att.stun || 0, 0.8); att.rig.play('stagger'); } return false; }
+    return _hpFw.apply(this, arguments);
+};
 
 // ---- 47-music.js ----
 
@@ -9032,6 +9061,7 @@ function tutT(id) {
     const kit = tutKit();
     if (m && id === 'special') return 'Tap ' + (kit ? kit.s1.name.toUpperCase() : 'a special') + ' or ' + (kit ? kit.s2.name.toUpperCase() : 'the second special') + ', even while running';
     if (m && id === 'ult') return 'Tap ' + (kit ? kit.ult.name.toUpperCase() : 'your ultimate') + ', even while running';
+    if (id === 'weave' || id === 'scissor') { const d = fwSlotDef(id); return d.label.toUpperCase() + ': with the ball, ' + (m ? 'D-pad ' + fwPadText(d) : 'press ' + fwKeyText(d) + ' (or the arrows)'); }
     const r = TUT_TXT[id];
     return r ? r[m ? 0 : 1] : id;
 }
@@ -9289,7 +9319,7 @@ function gioDemoTick(id, t) {
         if (t < 0.1) gioRig.play('cast');
         if (t > 0.15 && t < 0.2) shockwave(new THREE.Vector3(g.x, 0.05, g.z), null, 3.5, 0.35, 0xffffff, true);
     } else if (id === 'weave' || id === 'scissor') {
-        if (t < 0.1) gioRig.play(id === 'scissor' ? 'kick' : 'shift');
+        if (t < 0.1) gioRig.play(fwSlotDef(id).anim === 'tornado' ? 'shift' : fwSlotDef(id).anim);
         g.x = H.x + Math.sin(t * 10) * 0.55;
         // the player's own ghost run through the combo, so the move is clear before you try
         const pc = game.controlled;
@@ -9394,7 +9424,7 @@ function tutRecap() {
         { a: 'Giovanni', b: m ? 'DASH and JUMP for bursts. SHIFT is a short shielded step.' : 'X dashes and J jumps. C is a short shielded step.' },
         { a: 'Giovanni', b: m ? 'Near a rival with the ball, tap TACKLE to steal it.' : 'Near a rival with the ball, press F to steal it.' },
         { a: 'Giovanni', b: m ? 'Specials and your ultimate are the round buttons. They fire while you run, dash, or jump.' : 'Specials are 1 and 2. Your ultimate is 3. All of them fire while you run, dash, or jump.' },
-        { a: 'Giovanni', b: m ? 'Footwork: WEAVE is D-pad left, right, left, right. SCISSOR KICK is up, right, up, right.' : 'Footwork: WEAVE is A, D, A, D. SCISSOR KICK is W, D, W, D.' },
+        { a: 'Giovanni', b: 'Footwork: ' + fwSetOf(fwHeroId()).map((id) => FW_DEFS[id].name + ' is ' + (m ? fwPadText(FW_DEFS[id]).toLowerCase() : fwKeyText(FW_DEFS[id]))).join('. ') + '.' },
         { a: 'Giovanni', b: 'Your learned moves are on the roster and the stats board. Now try the Training Center, then win a match.' }
     ];
 }
@@ -9428,8 +9458,8 @@ tutMark = function (id) {
 
 // ---------- footwork combo coaching: strip at the top + ghost footprints/arrows around the ball ----------
 const TUT_COMBOS = {
-    weave: { seq: ['L', 'R', 'L', 'R'], name: 'WEAVE' },
-    scissor: { seq: ['U', 'R', 'U', 'R'], name: 'SCISSOR KICK' }
+    get weave() { const d = fwSlotDef('weave'); return { seq: d.seqs[0].split(''), name: d.name }; },
+    get scissor() { const d = fwSlotDef('scissor'); return { seq: d.seqs[0].split(''), name: d.name }; }
 };
 const TUT_ARROW = { L: '\u25C0', R: '\u25B6', U: '\u25B2', D: '\u25BC' };
 const TUT_KEY = { L: 'A', R: 'D', U: 'W', D: 'S' };
@@ -9512,7 +9542,7 @@ function tutComboInput(d) {
     if (tutCombo.i >= c.seq.length) {
         tutCombo.i = 0;
         const p = game.controlled;
-        if (p) { fw.seq.length = 0; if (tutCombo.id === 'weave') footworkWeave(p); else footworkScissor(p); }
+        if (p) { fw.seq.length = 0; footworkMove(p, fwSetOf(p.char)[FW_SLOTS.indexOf(tutCombo.id)]); }
         setCaption('Giovanni', 'That is it. Clean footwork.');
         return true;
     }
@@ -10324,7 +10354,7 @@ function renderSelect() {
     nm.innerHTML = `<b>${ROSTER[sel.pick].name}</b><small>${k.role}</small>`;
     nm.classList.remove('pop'); void nm.offsetWidth; nm.classList.add('pop');
     document.getElementById('sel-detail').innerHTML =
-        `<div class="sel-bars">${Object.entries(k.bars).map(([n, v]) => `<div class="bar"><span>${n}<b>${Math.round(v * 10)}</b></span><i><em style="width:0%" data-w="${Math.round(v * 100)}"></em></i></div>`).join('')}<div class="mv">${k.move}</div><div class="sel-lv">Levels: ${heroLevelsText(sel.pick)}</div>${PASSIVES[sel.pick] ? `<div class="sel-pass"><b>Passive: ${PASSIVES[sel.pick].name}</b> ${PASSIVES[sel.pick].text}</div>` : ''}${`<div class="sel-pass"><b>Moves</b> ${heroMovesText(sel.pick)}</div>`}${`<div class="sel-pass"><b>Footwork moves</b> ${footworkListText()}</div>`}</div>` +
+        `<div class="sel-bars">${Object.entries(k.bars).map(([n, v]) => `<div class="bar"><span>${n}<b>${Math.round(v * 10)}</b></span><i><em style="width:0%" data-w="${Math.round(v * 100)}"></em></i></div>`).join('')}<div class="mv">${k.move}</div><div class="sel-lv">Levels: ${heroLevelsText(sel.pick)}</div>${PASSIVES[sel.pick] ? `<div class="sel-pass"><b>Passive: ${PASSIVES[sel.pick].name}</b> ${PASSIVES[sel.pick].text}</div>` : ''}${`<div class="sel-pass"><b>Moves</b> ${heroMovesText(sel.pick)}</div>`}${`<div class="sel-pass"><b>Footwork moves</b> ${footworkListText(sel.pick)}</div>`}</div>` +
         `<div class="sel-ab">${abilityHTML(k.s1, 'Special 1 &middot; key 1', false)}${abilityHTML(k.s2, 'Special 2 &middot; key 2', false)}${abilityHTML(k.ult, 'Ultimate &middot; key 3', true)}</div>`;
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#sel-detail .sel-bars em').forEach((e) => { e.style.width = e.dataset.w + '%'; })));
 }
@@ -13536,11 +13566,11 @@ syncMusicChips();
             ctx.beginPath(); ctx.ellipse(hx - s * 0.02, hy - s * 0.14, s * 0.22, s * 0.14, 0, Math.PI * 1.1, -0.1); ctx.fill(); ctx.stroke();
             ctx.beginPath(); ctx.arc(hx - s * 0.16, hy - s * 0.26, s * 0.11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         } else if (L.hair === 'afro') {
-            ctx.beginPath(); ctx.arc(hx, hy - s * 0.1, s * 0.28, 0, Math.PI * 2); ctx.fill();
-            for (let i = 0; i < 10; i++) {
-                const a = -0.2 + i * 0.38;
-                ctx.beginPath(); ctx.arc(hx + Math.cos(a) * s * 0.2, hy - s * 0.12 + Math.sin(a) * s * 0.16, s * 0.11, 0, Math.PI * 2); ctx.fill();
-            }
+            // a rounded volume on top of the head and slightly around the crown; face and forehead stay clear
+            ctx.beginPath(); ctx.ellipse(hx, hy - s * 0.34, s * 0.27, s * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+            [[-0.2, -0.27], [0.2, -0.27], [-0.13, -0.46], [0.13, -0.46], [0, -0.5]].forEach((o) => {
+                ctx.beginPath(); ctx.arc(hx + o[0] * s, hy + o[1] * s, s * 0.1, 0, Math.PI * 2); ctx.fill();
+            });
         } else {
             ctx.beginPath(); ctx.ellipse(hx - s * 0.04, hy - s * 0.14, s * 0.25, s * 0.17, -0.25, 0, Math.PI * 2); ctx.fill();
             if (L.hair2) {
@@ -14761,13 +14791,14 @@ syncMusicChips();
         ]);
     }
     function buildAfro() {
+        // sits on top of the head: a rounded crown above and slightly around it. Face and forehead stay clear.
         const geos = [
-            new THREE.SphereGeometry(0.24, 12, 10).translate(0, 0.1, -0.01),
-            new THREE.SphereGeometry(0.2, 10, 8).translate(0, 0.14, -0.04)
+            new THREE.SphereGeometry(0.2, 14, 10).scale(1, 0.85, 1).translate(0, 0.23, -0.05),
+            new THREE.SphereGeometry(0.13, 10, 8).translate(0, 0.33, -0.06)
         ];
-        for (let i = 0; i < 18; i++) {
-            const a = i * 0.35, y = 0.1 + Math.sin(i * 1.7) * 0.06, r = 0.2;
-            geos.push(new THREE.SphereGeometry(0.08, 8, 6).translate(Math.cos(a) * r, y, Math.sin(a) * r * 0.85 - 0.02));
+        for (let i = 0; i < 12; i++) {
+            const th = -2.0 + i * (4.0 / 11), y = 0.19 + Math.sin(i * 1.7) * 0.025;
+            geos.push(new THREE.SphereGeometry(0.075, 8, 6).translate(Math.sin(th) * 0.19, y, -Math.cos(th) * 0.17));
         }
         return makeMerged(geos);
     }
@@ -15301,8 +15332,7 @@ syncMusicChips();
             const lv = h[k] || 0, mx = (typeof HERO_MAX !== 'undefined' ? HERO_MAX : 20);
             return '<div class="bp-r"><span>' + k.toUpperCase() + '</span><div class="bp-b lv"><i style="width:' + (lv / mx * 100) + '%"></i></div><b>' + lv + '/' + mx + '</b></div>';
         }).join('');
-        const mv = (typeof heroMoves === 'function') ? heroMoves(id) : {};
-        $id('bp-fw').innerHTML = '<div class="bp-fh">FOOTWORK MOVES</div>' + (typeof FOOTWORK_MOVES !== 'undefined' ? FOOTWORK_MOVES : []).map((f) => '<div class="bp-fm"><b>' + f.name + (mv[f.id] ? ' <i>learned</i>' : '') + '</b><span>' + (tutMobile() ? 'D-pad ' + f.pad : 'Keys ' + f.keys) + '</span><em>' + f.fx + '</em></div>').join('');
+        $id('bp-fw').innerHTML = '<div class="bp-fh">FOOTWORK MOVES</div>' + fwHeroList(id).map((f) => '<div class="bp-fm"><b>' + f.def.label + (f.learned ? ' <i>learned</i>' : '') + '</b><span>' + (tutMobile() ? 'D-pad ' + fwPadText(f.def) : 'Keys ' + fwKeyText(f.def)) + '</span><em>' + f.def.fx + '</em></div>').join('');
         $id('bp-note').textContent = f < 25 ? 'Fuel is low. Stamina recovers slower. Eat or drink at the cafe.' : 'Training and matches burn fuel. The cafe refills it.';
         m.classList.remove('hidden');
     };
