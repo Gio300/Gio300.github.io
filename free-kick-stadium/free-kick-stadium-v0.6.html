@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261205T002842 -->
+<!-- FreeKickStadium v0.6 #20261205T004507 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -986,6 +986,35 @@ body.side2d #station-prompt{bottom:16px;font-size:12px;letter-spacing:.04em;z-in
 body.fk-on.side2d #station-prompt{bottom:12px}
 body.training #train-hud .eyebrow{max-width:72px;overflow:hidden;text-overflow:ellipsis}
 
+
+/* v0.6j: 2D arena shows only D-pad, PAUSE, START, JUMP, DASH */
+body.fk-on.side2d:not(.side2d-3d) .fk-b2.ps,
+body.fk-on.side2d:not(.side2d-3d) .fk-b2.swt,
+body.fk-on.side2d:not(.side2d-3d) .fk-b2.sh,
+body.fk-on.side2d:not(.side2d-3d) .fk-b2.tk,
+body.fk-on.side2d:not(.side2d-3d) .fk-b2.sm[data-code="KeyC"],
+body.fk-on.side2d:not(.side2d-3d) #fk-pws{display:none !important}
+
+/* Screen-space aim cursor + path, always on top of the 3D view */
+#aim-overlay{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:90;display:none}
+#aim-overlay.on{display:block}
+body.fk-on #fk-screen #aim-overlay{position:absolute}
+#aim-overlay canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#aim-reticle{
+  position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;
+  border-radius:50%;box-sizing:border-box;border:5px solid #fff;
+  box-shadow:0 0 0 3px #ff7a1a, 0 0 14px 4px rgba(255,150,40,.9), 0 0 28px 8px rgba(255,210,80,.5);
+  background:transparent;animation:aimPulse 1.05s ease-in-out infinite;
+}
+#aim-reticle:after{
+  content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;
+  border-radius:50%;background:#fff;box-shadow:0 0 0 2px #ff7a1a, 0 0 8px #ffb04a;
+}
+@keyframes aimPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.12);opacity:.92}}
+@media (min-width:900px){
+  #aim-reticle{width:50px;height:50px;margin:-25px 0 0 -25px;border-width:6px}
+  #aim-reticle:after{width:9px;height:9px;margin:-4.5px 0 0 -4.5px}
+}
 </style>
 </head>
 <body>
@@ -1368,7 +1397,7 @@ body.training #train-hud .eyebrow{max-width:72px;overflow:hidden;text-overflow:e
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261205T002842";
+const BUILD_ID = "FreeKickStadium v0.6 #20261205T004507";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -11143,11 +11172,17 @@ syncMusicChips();
             hide('.fk-b2.sm[data-code="KeyC"]', !K('shift'));
             hide('#fk-pws', !(K('special') || K('ult')));
         }
-        // 2D arena: START, Jump and Dash are always available, even if this hero has not learned them yet
+        // 2D arena: only D-pad, PAUSE, START, JUMP and DASH. Match buttons come back in 3D.
         const arena2d = !!(window.__s2 && window.__s2.active && !window.__s2.in3d);
         if (arena2d) {
             hide('.fk-b2.sm[data-code="KeyX"]', false);
             hide('.fk-b2.sm[data-code="KeyJ"]', false);
+            hide('.fk-b2.ps', true);
+            hide('.fk-b2.swt', true);
+            hide('.fk-b2.sh', true);
+            hide('.fk-b2.tk', true);
+            hide('.fk-b2.sm[data-code="KeyC"]', true);
+            hide('#fk-pws', true);
         }
         // cafe sit-and-eat: hide action cluster except leave (exit is in the modal)
         const cafeOpen = document.getElementById('cafe-modal') && !document.getElementById('cafe-modal').classList.contains('hidden');
@@ -11539,6 +11574,7 @@ syncMusicChips();
     }
 
     function axisX() {
+        if (S2.walkOut) return 0;
         if (S2.intro) return 0;
         if (S2.drill && S2.drill.lockMove && S2.drill.id !== 'tread' && S2.drill.id !== 'foot') return 0;
         const k = (typeof input !== 'undefined' && input.keys) || {};
@@ -11571,6 +11607,7 @@ syncMusicChips();
     }
 
     function interact2d() {
+        if (S2.walkOut) { skipWalkOut(); return; }
         if (S2.intro) { skipIntro(); return; }
         if (S2.drill) { endDrill(false); return; }
         const near = S2.near; if (!near) return;
@@ -11588,9 +11625,58 @@ syncMusicChips();
     }
 
     function startChallenge2d(npc) {
-        if (!window.__duel) return;
+        if (!window.__duel || S2.walkOut) return;
+        const p = S2.player;
+        const doorX = Math.max(p.x, npc.x) + 5.2;
+        S2.walkOut = { npc: npc, doorX: doorX, t: 0, dur: 1.75 };
         S2.pendingDuel = npc.id;
+        p.anim = 'run'; p.face = 1; p.vx = 5;
+        npc.anim = 'run'; npc.face = 1; npc.vx = 5; npc.walkTo = doorX; npc.wait = 99;
+        if (typeof setCaption === 'function') setCaption('', 'Taking you to the pitch');
+        const cap = $id('cine-caption'); if (cap) cap.classList.remove('hidden');
+        const skip = $id('btn-skip'); if (skip) skip.classList.remove('hidden');
+        S2.capUntil = (S2.t || 0) + 99;
+    }
+    function finishWalkOut() {
+        if (!S2.walkOut) return;
+        S2.walkOut = null;
+        S2.capUntil = 0;
+        const skip = $id('btn-skip'); if (skip && !(game.duel && window.__duel && window.__duel.coach && window.__duel.coach.active)) skip.classList.add('hidden');
         go3D();
+    }
+    function skipWalkOut() {
+        if (!S2.walkOut) return false;
+        finishWalkOut();
+        S2.fade = 0.999; S2.fadeTo = 1;
+        return true;
+    }
+    function updateWalkOut(dt) {
+        const w = S2.walkOut; if (!w) return;
+        w.t += dt;
+        const spd = 5.4;
+        const p = S2.player, n = w.npc;
+        [p, n].forEach((a) => {
+            if (!a) return;
+            a.face = 1; a.vx = spd; a.x += spd * dt; a.anim = 'run'; a.animT = (a.animT || 0) + dt;
+        });
+        if ((p && p.x >= w.doorX - 0.35) || w.t >= w.dur) finishWalkOut();
+    }
+    function drawPitchTunnel(ctx, gy) {
+        const w = S2.walkOut; if (!w) return;
+        const s = pxPerM();
+        const x = sx(w.doorX);
+        if (x < -80 || x > S2.w + 80) return;
+        const h = s * 3.2, dw = s * 1.7;
+        ctx.fillStyle = '#2a3348'; ctx.fillRect(x - dw * 0.55, gy - h - 10, dw * 1.1, h + 10);
+        ctx.fillStyle = '#0b1020'; ctx.fillRect(x - dw * 0.38, gy - h + 6, dw * 0.76, h - 6);
+        const glow = ctx.createLinearGradient(x, gy - h, x, gy);
+        glow.addColorStop(0, 'rgba(255,211,107,.35)'); glow.addColorStop(1, 'rgba(255,211,107,.05)');
+        ctx.fillStyle = glow; ctx.fillRect(x - dw * 0.38, gy - h + 6, dw * 0.76, h - 6);
+        ctx.fillStyle = '#ff7a1a'; ctx.fillRect(x - dw * 0.55, gy - h - 16, dw * 1.1, 10);
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 ' + Math.round(s * 0.16) + 'px "Segoe UI",sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('TO THE PITCH', x, gy - h - 11);
     }
     function startDrill(id) {
         const p = S2.player;
@@ -11673,14 +11759,15 @@ syncMusicChips();
         S2.t += dt;
         if (S2.shake > 0) S2.shake = Math.max(0, S2.shake - dt);
         const p = S2.player;
-        if (S2.intro) updateIntro(dt);
+        if (S2.walkOut) updateWalkOut(dt);
+        else if (S2.intro) updateIntro(dt);
         else updatePlayer(dt);
-        S2.npcs.forEach((n) => updateNpc(n, dt));
+        if (!S2.walkOut) S2.npcs.forEach((n) => updateNpc(n, dt));
         updateBall(dt);
         updateParts(dt);
         updateNear();
         updatePrompt();
-        if (!S2.intro && S2.capUntil && S2.t > S2.capUntil) {
+        if (!S2.intro && !S2.walkOut && S2.capUntil && S2.t > S2.capUntil) {
             S2.capUntil = 0;
             if (typeof setCaption === 'function') setCaption(null);
             const cap = $id('cine-caption'); if (cap) cap.classList.add('hidden');
@@ -11944,6 +12031,7 @@ syncMusicChips();
         ctx.fillStyle = 'rgba(10, 70, 30, .18)'; ctx.fillRect(0, h - 10, w, 10);
 
         drawDoors(ctx, gy);
+        drawPitchTunnel(ctx, gy);
         drawCafe(ctx, gy);
         drawBoard(ctx, gy);
         drawTreads(ctx, gy);
@@ -12227,9 +12315,6 @@ syncMusicChips();
         // legs
         stickLeg(ctx, -s * 0.11, hipY, legA, P.knA, s * 0.70);
         stickLeg(ctx, s * 0.11, hipY, legB, P.knB, s * 0.70);
-        // shorts
-        ctx.fillStyle = L.suit ? '#1a1c24' : L.shorts;
-        ctx.beginPath(); ctx.ellipse(0, hipY - s * 0.02, s * 0.24, s * 0.17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         // torso
         if (L.suit) {
             ctx.fillStyle = '#1c2028';
@@ -12243,8 +12328,6 @@ syncMusicChips();
             ctx.beginPath(); ctx.moveTo(0, shY + s * 0.04); ctx.lineTo(s * 0.05, shY + s * 0.36); ctx.lineTo(0, shY + s * 0.5); ctx.lineTo(-s * 0.05, shY + s * 0.36); ctx.closePath(); ctx.fill();
         } else if (L.stick && L.id === 'jerry') {
             ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(0, shY); ctx.stroke();
-            ctx.fillStyle = L.shorts;
-            ctx.beginPath(); ctx.ellipse(0, hipY - s * 0.02, s * 0.2, s * 0.14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         } else {
             const tg = ctx.createLinearGradient(-s * 0.22, shY, s * 0.22, hipY);
             tg.addColorStop(0, shade(L.shirt, 1.08)); tg.addColorStop(1, shade(L.shirt, 0.82));
@@ -12260,6 +12343,18 @@ syncMusicChips();
             const num = (L.id === heroId()) ? String((save.kit && save.kit.num) || 10) : '';
             if (num) ctx.fillText(num, 0, (hipY + shY) / 2 + s * 0.02);
             ctx.restore();
+        }
+        // slim shorts: a small trapezoid on the hip line, about torso width (no oval blob)
+        if (!L.suit) {
+            ctx.fillStyle = L.shorts;
+            const slim = !!(L.stick && L.id === 'jerry');
+            const topW = slim ? s * 0.11 : s * 0.195;
+            const botW = slim ? s * 0.10 : s * 0.17;
+            const top = hipY - s * 0.02;
+            const bot = hipY + (slim ? s * 0.10 : s * 0.11);
+            ctx.beginPath();
+            ctx.moveTo(-topW, top); ctx.lineTo(-botW, bot); ctx.lineTo(botW, bot); ctx.lineTo(topW, top);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
         }
         // arms
         stickArm(ctx, -s * 0.22, shY + s * 0.08, armA, P.elA, s * 0.62);
@@ -12402,6 +12497,7 @@ syncMusicChips();
         startSide2D();
     };
     // the main loop calls this while the scene is the 2D arena
+    window.__skipWalkOut = skipWalkOut;
     window.__s2tick = function (realDt) {
         if (!S2.active) return;
         tickFade(realDt);
@@ -12525,8 +12621,14 @@ syncMusicChips();
         const a = $id('m-home-abbr'), b = $id('m-away-abbr');
         if (a) a.textContent = (oppName(save.char) || 'YOU').slice(0, 3).toUpperCase();
         if (b) b.textContent = nm.slice(0, 3).toUpperCase();
-        if (!save.duelCoached) beginCoach();
-        else setTimeout(() => { if (game.duel && !game.duel.done) bigCallout('1v1', nm + '  \u00b7  first to ' + GOALS); }, 400);
+        if (typeof window.setDuelCrowd === 'function') window.setDuelCrowd(true);
+        const afterEnter = function () {
+            if (!game.duel || game.duel.done) return;
+            if (!save.duelCoached) beginCoach();
+            else setTimeout(() => { if (game.duel && !game.duel.done) bigCallout('1v1', nm + '  \u00b7  first to ' + GOALS); }, 200);
+        };
+        if (typeof window.beginDuelWalkOn === 'function') window.beginDuelWalkOn(afterEnter);
+        else afterEnter();
     }
 
     // ---------- Gio coaching ----------
@@ -12565,6 +12667,8 @@ syncMusicChips();
     }
     const _sc = skipCinematic;
     skipCinematic = function () {
+        if (window.__skipWalkOut && window.__skipWalkOut()) return true;
+        if (game.duel && game.duel.walkOn && typeof window.skipDuelWalkOn === 'function') { window.skipDuelWalkOn(); return true; }
         if (co.active) { endCoach(); return true; }
         return _sc();
     };
@@ -12636,6 +12740,7 @@ syncMusicChips();
     }
     function clearDuel() {
         co.active = false;
+        if (typeof window.setDuelCrowd === 'function' && game.duel) window.setDuelCrowd(false);
         game.duel = null;
         if (game._matchLen0 != null) { game.matchLen = game._matchLen0; game._matchLen0 = null; }
         document.body.classList.remove('duel');
@@ -12649,6 +12754,7 @@ syncMusicChips();
         game.players.forEach((p) => { if (p.rig.root !== gkMesh) p.rig.root.visible = false; });
         gkMesh.position.set(0, 0, GOAL_Z + 0.35); gkMesh.rotation.set(0, 0, 0); gkMesh.userData.rig.setState('gkReady');
         setCrowdMood('idle', 'idle', 0.1);
+        if (typeof window.setDuelCrowd === 'function') window.setDuelCrowd(false);
         clearDuel();
         game.training = true; game.ended = false; game.paused = false;
         game.scene = 'train2d';
@@ -12888,29 +12994,117 @@ syncMusicChips();
     };
 
 
-    // ---------- a clear, player-owned aim cursor on the goal mouth ----------
-    const cursor = new THREE.Group();
-    cursor.name = 'aimCursor';
-    (function buildCursor() {
-        const mat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 1, side: THREE.DoubleSide, depthTest: false });
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.34, 28), mat);
-        const ring2 = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.11, 20), mat.clone());
-        const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.045), mat.clone());
-        const bar2 = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.9), mat.clone());
-        ring.renderOrder = ring2.renderOrder = bar.renderOrder = bar2.renderOrder = 20;
-        cursor.add(ring, ring2, bar, bar2);
-        cursor.visible = false;
-        scene.add(cursor);
+    // ---------- screen-space aim cursor + solid path, always on top ----------
+    const DEFAULT_FOV = (typeof camera !== 'undefined' && camera.fov) || 54;
+    const _prj = new THREE.Vector3();
+    const overlay = document.createElement('div');
+    overlay.id = 'aim-overlay';
+    overlay.innerHTML = '<canvas></canvas><div id="aim-reticle"></div>';
+    (function mountOverlay() {
+        const host = document.getElementById('fk-screen') || document.body;
+        host.appendChild(overlay);
     })();
+    const pathCv = overlay.querySelector('canvas');
+    const retEl = overlay.querySelector('#aim-reticle');
+    const pathCtx = pathCv.getContext('2d');
+
+    function hostForOverlay() {
+        const screen = document.getElementById('fk-screen');
+        if (screen && document.body.classList.contains('fk-on') && overlay.parentNode !== screen) screen.appendChild(overlay);
+        return overlay.parentNode || document.body;
+    }
+    function projectToOverlay(wx, wy, wz, canvasRect, hostRect) {
+        _prj.set(wx, wy, wz).project(camera);
+        if (_prj.z > 1 || _prj.z < -1) return null;
+        return {
+            x: canvasRect.left + (_prj.x * 0.5 + 0.5) * canvasRect.width - hostRect.left,
+            y: canvasRect.top + (-_prj.y * 0.5 + 0.5) * canvasRect.height - hostRect.top
+        };
+    }
+    function hideAimOverlay() {
+        overlay.classList.remove('on');
+        if (camera && camera.fov !== DEFAULT_FOV && !canAim()) {
+            camera.fov = DEFAULT_FOV;
+            camera.updateProjectionMatrix();
+        }
+    }
+    function frameAimCamera() {
+        const o = state.ballOrigin;
+        const to = new THREE.Vector3(AIM.x - o.x, 0, GOAL_Z - o.z);
+        const dist = Math.max(8, to.length());
+        to.multiplyScalar(1 / dist);
+        const back = 2.9;
+        camera.position.set(o.x - to.x * back, 1.78, o.z - to.z * back);
+        camera.lookAt(AIM.x, Math.max(1.15, AIM.y * 0.88), GOAL_Z);
+        camera.fov = (typeof fkf !== 'undefined' && fkf.on) ? 34 : 38;
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+    }
+    function syncAimOverlay() {
+        if (!canAim()) { hideAimOverlay(); return; }
+        const host = hostForOverlay();
+        overlay.classList.add('on');
+        const canvas = renderer.domElement;
+        const canvasRect = canvas.getBoundingClientRect();
+        const hostRect = host.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(1, Math.round(hostRect.width * dpr));
+        const h = Math.max(1, Math.round(hostRect.height * dpr));
+        if (pathCv.width !== w || pathCv.height !== h) { pathCv.width = w; pathCv.height = h; }
+        pathCtx.clearRect(0, 0, w, h);
+        // Solid, bright aim path from the ball to the reticle
+        const pts = [];
+        if (typeof trajGeo !== 'undefined' && trajGeo && trajGeo.attributes && trajGeo.attributes.position) {
+            const arr = trajGeo.attributes.position.array;
+            const n = arr.length / 3;
+            for (let i = 0; i < n; i++) {
+                const p = projectToOverlay(arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2], canvasRect, hostRect);
+                if (p) pts.push(p);
+            }
+        }
+        if (pts.length > 1) {
+            pathCtx.save();
+            pathCtx.scale(dpr, dpr);
+            pathCtx.lineJoin = 'round'; pathCtx.lineCap = 'round';
+            const stroke = function (color, width) {
+                pathCtx.beginPath();
+                pathCtx.moveTo(pts[0].x, pts[0].y);
+                for (let i = 1; i < pts.length; i++) pathCtx.lineTo(pts[i].x, pts[i].y);
+                pathCtx.strokeStyle = color; pathCtx.lineWidth = width; pathCtx.stroke();
+            };
+            stroke('rgba(255,122,26,0.45)', 12);
+            stroke('#ff8a1a', 6);
+            stroke('#fff4d0', 2.5);
+            pathCtx.restore();
+        }
+        if (typeof trajLine !== 'undefined' && trajLine) {
+            trajLine.visible = true;
+            if (trajLine.material) {
+                trajLine.material.color.setHex(0xff9a2a);
+                trajLine.material.opacity = 1;
+                if (trajLine.material.gapSize != null) { trajLine.material.dashSize = 80; trajLine.material.gapSize = 0; }
+            }
+        }
+        const hit = projectToOverlay(AIM.x, AIM.y, GOAL_Z + 0.12, canvasRect, hostRect);
+        if (hit) {
+            retEl.style.display = 'block';
+            retEl.style.left = hit.x + 'px';
+            retEl.style.top = hit.y + 'px';
+        } else retEl.style.display = 'none';
+        if (typeof aimReticle !== 'undefined' && aimReticle) aimReticle.visible = false;
+    }
     const _place = placeReticle;
     placeReticle = function () {
         _place();
-        cursor.visible = canAim();
-        if (!cursor.visible) return;
-        cursor.position.set(AIM.x, AIM.y, GOAL_Z + 0.12);
-        const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.07;
-        cursor.scale.set(pulse, pulse, 1);
-        if (typeof aimReticle !== 'undefined' && aimReticle) aimReticle.visible = false; // the new cursor is the one the player steers
+        if (typeof aimReticle !== 'undefined' && aimReticle) aimReticle.visible = false;
+        if (canAim()) syncAimOverlay();
+        else hideAimOverlay();
+    };
+    const _uc = updateCamera;
+    updateCamera = function () {
+        _uc();
+        if (canAim()) { frameAimCamera(); syncAimOverlay(); }
+        else hideAimOverlay();
     };
 
     // ---------- live wall / keeper reactions (wrapper; engine stays byte-identical) ----------
@@ -13017,6 +13211,189 @@ syncMusicChips();
     window.__aim = AIM;
     window.__defense = DEF;
     window.__solveAim = solveAim;
+})();
+
+// ---- 80-v46.js ----
+// ==========================================
+// v0.6j: empty stands for a 1v1 (seats stay, crowd figures and crowd
+// audio go away) and a short, skippable walk-out onto the pitch.
+// Wrapper only; 20-engine.js is untouched.
+// ==========================================
+(function () {
+    let emptyTex = null;
+    let savedUpper = null;
+    let crowdOff = false;
+
+    function makeEmptySeatTex() {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#151b2c';
+        ctx.fillRect(0, 0, 1024, 512);
+        for (let y = 6; y < 512; y += 10) {
+            ctx.fillStyle = '#0f1422';
+            ctx.fillRect(0, y + 6, 1024, 2);
+            for (let x = 2; x < 1024; x += 7) {
+                ctx.fillStyle = ((x / 7 + y / 10) | 0) % 2 ? '#252e47' : '#1e2740';
+                ctx.fillRect(x, y, 5, 6);
+                ctx.fillStyle = '#12182a';
+                ctx.fillRect(x, y + 5, 5, 2);
+            }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(14, 2);
+        tex.needsUpdate = true;
+        tex.anisotropy = 4;
+        return tex;
+    }
+
+    function setCrowdMeshes(on) {
+        if (typeof crowdBody !== 'undefined') crowdBody.visible = on;
+        if (typeof crowdHead !== 'undefined') crowdHead.visible = on;
+        if (typeof crowdArmL !== 'undefined') crowdArmL.visible = on;
+        if (typeof crowdArmR !== 'undefined') crowdArmR.visible = on;
+        if (typeof sidelineFans !== 'undefined') {
+            sidelineFans.forEach((f) => {
+                const r = f.root || f;
+                if (r && r.visible !== undefined) r.visible = on;
+            });
+        }
+    }
+
+    function setDuelCrowd(empty) {
+        crowdOff = !!empty;
+        if (empty) {
+            if (!emptyTex) emptyTex = makeEmptySeatTex();
+            if (typeof upperMat !== 'undefined' && upperMat) {
+                if (!savedUpper) savedUpper = upperMat.map;
+                upperMat.map = emptyTex;
+                upperMat.color.setHex(0xffffff);
+                upperMat.needsUpdate = true;
+            }
+            setCrowdMeshes(false);
+            if (typeof audio !== 'undefined' && audio.setAmbience) audio.setAmbience(0);
+        } else {
+            if (typeof upperMat !== 'undefined' && upperMat) {
+                if (savedUpper) upperMat.map = savedUpper;
+                upperMat.needsUpdate = true;
+            }
+            setCrowdMeshes(true);
+        }
+    }
+    window.setDuelCrowd = setDuelCrowd;
+    if (typeof startMatch === 'function') {
+        const _sm = startMatch;
+        startMatch = function () {
+            if (!game.duel) setDuelCrowd(false);
+            return _sm.apply(this, arguments);
+        };
+    }
+
+    // Mute crowd reactions / stadium murmur while a 1v1 is on. Normal matches are unchanged.
+    if (typeof StadiumAudio !== 'undefined') {
+        const _erupt = StadiumAudio.prototype.playCrowdErupt;
+        StadiumAudio.prototype.playCrowdErupt = function () {
+            if (game.duel) return;
+            return _erupt.apply(this, arguments);
+        };
+        const _amb = StadiumAudio.prototype.setAmbience;
+        StadiumAudio.prototype.setAmbience = function (level, freq) {
+            if (game.duel) return _amb.call(this, 0, freq);
+            return _amb.apply(this, arguments);
+        };
+    }
+    if (typeof audio !== 'undefined' && audio.playCrowdReaction) {
+        const _reac = audio.playCrowdReaction.bind(audio);
+        audio.playCrowdReaction = function () {
+            if (game.duel) return;
+            return _reac.apply(audio, arguments);
+        };
+    }
+
+    // ---- brief 3D establishing shot: walk out onto the empty stadium pitch ----
+    function beginDuelWalkOn(done) {
+        if (!game.duel) { if (done) done(); return; }
+        const w = { t0: performance.now(), dur: 1250, done: done || function () {} };
+        game.duel.walkOn = w;
+        game.duel.hold = true;
+        game.freeze = Math.max(game.freeze || 0, 2);
+        if (typeof skipBtn !== 'undefined' && skipBtn) skipBtn.classList.remove('hidden');
+        if (typeof setCineBars === 'function') setCineBars(true);
+        applyWalkCam(0);
+    }
+    function applyWalkCam(u) {
+        // Elevated corner looking across the pitch into the bowl so empty stands read clearly.
+        const x = 6 - u * 2;
+        const y = 18 - u * 3;
+        const z = 38 - u * 8;
+        camera.position.set(x, y, z);
+        camera.lookAt(0, 7, -18);
+        camera.updateMatrixWorld();
+    }
+    function finishDuelWalkOn() {
+        const d = game.duel;
+        if (!d || !d.walkOn) return;
+        const cb = d.walkOn.done;
+        d.walkOn = null;
+        d.hold = false;
+        if (game.freeze >= 2) game.freeze = 0;
+        if (typeof setCineBars === 'function') setCineBars(false);
+        if (typeof skipBtn !== 'undefined' && skipBtn && !(window.__duel && window.__duel.coach && window.__duel.coach.active)) {
+            skipBtn.classList.add('hidden');
+        }
+        if (cb) cb();
+    }
+    function skipDuelWalkOn() {
+        if (!(game.duel && game.duel.walkOn)) return false;
+        finishDuelWalkOn();
+        return true;
+    }
+    window.beginDuelWalkOn = beginDuelWalkOn;
+    window.skipDuelWalkOn = skipDuelWalkOn;
+
+    if (typeof updatePlayCamera === 'function') {
+        const _upc = updatePlayCamera;
+        updatePlayCamera = function (dt) {
+            if (game.duel && game.duel.walkOn) {
+                const u = Math.min(1, (performance.now() - game.duel.walkOn.t0) / game.duel.walkOn.dur);
+                applyWalkCam(u);
+                return;
+            }
+            return _upc(dt);
+        };
+    }
+    if (typeof updateBallCam === 'function') {
+        const _ubc = updateBallCam;
+        updateBallCam = function (dt) {
+            if (game.duel && game.duel.walkOn) {
+                const u = Math.min(1, (performance.now() - game.duel.walkOn.t0) / game.duel.walkOn.dur);
+                applyWalkCam(u);
+                return true;
+            }
+            return _ubc(dt);
+        };
+    }
+    const _uf = updateFrame;
+    updateFrame = function () {
+        _uf();
+        const d = game.duel;
+        if (d && d.walkOn) {
+            const u = Math.min(1, (performance.now() - d.walkOn.t0) / d.walkOn.dur);
+            applyWalkCam(u);
+            if (u >= 1) finishDuelWalkOn();
+        }
+        if (d && crowdOff) {
+            setCrowdMeshes(false);
+            if (typeof audio !== 'undefined' && audio.setAmbience) audio.setAmbience(0);
+        }
+    };
+
+    // A tap anywhere skips the 2D walk or the 3D walk-on (coaching keeps its own skip).
+    window.addEventListener('pointerdown', function (e) {
+        if (window.__skipWalkOut && window.__skipWalkOut()) { e.preventDefault(); return; }
+        if (skipDuelWalkOn()) { e.preventDefault(); }
+    }, true);
 })();
 
 </script>
