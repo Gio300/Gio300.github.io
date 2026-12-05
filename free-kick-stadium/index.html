@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261205T052816 -->
+<!-- FreeKickStadium v0.6 #20261205T061831 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -1266,6 +1266,9 @@ body.fk-on #fk-fw:not(.hidden){display:flex}
 .fw-arr.U::before{border-bottom-color:#ffd36b;border-top-width:0;margin:-5px 0 0 -4px}
 .fw-arr.D::before{border-top-color:#ffd36b;border-bottom-width:0;margin:-3px 0 0 -4px}
 @media (orientation:landscape){body.fk-on #fk-fw{display:none !important}}
+
+/* v0.6q: keep Confirm / Enter training pinned at the bottom of the roster card on a phone */
+#select-modal .sel-actions{position:sticky;bottom:0;z-index:3;margin-top:12px;padding-top:10px;padding-bottom:2px;background:linear-gradient(180deg,rgba(246,248,252,0) 0%,rgba(246,248,252,.94) 28%,rgba(246,248,252,.98) 100%)}
 </style>
 </head>
 <body>
@@ -1650,7 +1653,7 @@ body.fk-on #fk-fw:not(.hidden){display:flex}
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261205T052816";
+const BUILD_ID = "FreeKickStadium v0.6 #20261205T061831";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -10371,6 +10374,10 @@ function openSelect(cb, from) {
     wallGroup.visible = false;
     renderSelect();
     selSetStep(false);
+    if (sel.from === 'training') {
+        const go = document.getElementById('sel-go');
+        if (go) go.innerHTML = '<svg class="ico fill"><use href="#i-play"/></svg>Enter training';
+    }
     selW.revealT = 0;
     document.getElementById('select-modal').classList.remove('hidden');
 }
@@ -10455,7 +10462,7 @@ function closeSelect(go) {
         if (cb) cb();
     } else {
         if (save.char) rebuildHeroRigs(save.char);
-        if (sel.from === 'menu') { game.scene = 'menu'; showcaseRig.root.visible = true; gymRig.root.visible = true; document.getElementById('menu').classList.remove('hidden'); }
+        if (sel.from === 'menu' || sel.from === 'training') { game.scene = 'menu'; showcaseRig.root.visible = true; gymRig.root.visible = true; document.getElementById('menu').classList.remove('hidden'); }
         else goToMenu();
     }
 }
@@ -10467,7 +10474,7 @@ function selSetStep(team) {
     const tt = document.querySelector('#select-modal .sel-top .display, #select-modal .sel-top h2'); if (tt) tt.textContent = team ? 'Pick your team' : 'Choose your hero';
     if (team) renderTeamSetup();
 }
-function selGo() { audio.playClick(); if (!document.getElementById('select-modal').classList.contains('step-team')) selSetStep(true); else closeSelect(true); }
+function selGo() { audio.playClick(); if (sel.from === 'training') { closeSelect(true); return; } if (!document.getElementById('select-modal').classList.contains('step-team')) selSetStep(true); else closeSelect(true); }
 document.getElementById('sel-go').addEventListener('click', selGo);
 document.getElementById('sel-back').addEventListener('click', () => { if (document.getElementById('select-modal').classList.contains('step-team')) selSetStep(false); else closeSelect(false); });
 document.getElementById('sel-close').addEventListener('click', () => closeSelect(false));
@@ -10981,7 +10988,7 @@ document.querySelectorAll('#menu .mi').forEach((b) => b.addEventListener('click'
     else if (act === 'freekick') { $('menu').classList.add('hidden'); closePanelsQuiet(); startChallenge(); }
     else if (act === 'team') openPanel('panel-team');
     else if (act === 'gym') { $('menu').classList.add('hidden'); openPanel('panel-gym'); enterGym(); }
-    else if (act === 'training') startTraining(false);
+    else if (act === 'training') openSelect(() => startTraining(), 'training');
     else if (act === 'tutorial') startFieldTutorial();
     else if (act === 'powers') { renderRosterPanel(); openPanel('panel-powers'); }
     else if (act === 'settings') openPanel('panel-settings');
@@ -12488,7 +12495,6 @@ syncMusicChips();
         if (S2.result) { S2.result.t += dt; if (S2.result.t > 4.5) S2.result = null; }
         if (S2.pops) S2.pops = S2.pops.filter((q) => { q.t += dt; return q.t < 1.0; });
         if (!S2.walkOut) S2.npcs.forEach((n) => updateNpc(n, dt));
-        keepNpcsClear();
         updateBall(dt);
         updateParts(dt);
         updateNear();
@@ -12654,34 +12660,33 @@ syncMusicChips();
         if (d && d.id === 'kick' && d.held) d.power = Math.min(1, (d.power || 0) + dt * 0.85);
     }
 
-    function keepNpcsClear() {
-        const p = S2.player; if (!p) return;
-        const minD = (S2.result || S2.drill) ? 3.8 : 2.4;
-        S2.npcs.forEach((n) => {
-            if (n.kind === 'tread' || n.kind === 'jig') return;
-            const d = n.x - p.x;
-            if (Math.abs(d) < minD) {
-                const dir = d > 0 || (d === 0 && n.home >= p.x) ? 1 : -1;
-                n.x = p.x + dir * minD; n.vx = 0;
-                if (n.kind === 'gio') { n.walkTo = n.x + dir * 2; n.wait = 1.2; }
-            }
-        });
+    // NPCs hold their own spots. The player can walk behind them (draw order
+    // puts the player in the back). Nobody is shoved, and one body never
+    // pushes another. During a result card, a body that is right on the
+    // player eases a short step aside and comes back.
+    function takenSpots() {
+        const spots = [];
+        S2.npcs.forEach((n) => { if (n.kind === 'chal' || n.kind === 'tread' || n.kind === 'jig') spots.push(n.home != null ? n.home : n.x); });
+        STATIONS.forEach((s) => spots.push(s.x));
+        return spots;
+    }
+    function gioPickWalk() {
+        const spots = takenSpots();
+        for (let k = 0; k < 8; k++) {
+            const x = 10 + Math.random() * 48;
+            if (spots.every((s) => Math.abs(s - x) > 1.6)) return x;
+        }
+        return 14;
     }
     function updateNpc(n, dt) {
         n.animT += dt;
         if (n.kind === 'gio' && !S2.intro) {
-            const dpx = n.x - S2.player.x;
-            const clear = (S2.result || S2.drill) ? 4.2 : 2.4;
-            if (!S2.eat && Math.abs(dpx) < clear) {
-                n.walkTo = Math.max(10, Math.min(58, S2.player.x + (dpx >= 0 ? 1 : -1) * Math.max(4.2, clear)));
-                if (n.walkTo === 58 || n.walkTo === 10) n.walkTo = S2.player.x + (dpx >= 0 ? -3.6 : 3.6);
-                n.wait = 0;
-            }
+            // wander on his own; never flee from the player and never displace others
             if (n.wait > 0) { n.wait -= dt; n.vx += (0 - n.vx) * (1 - Math.exp(-6 * dt)); n.x += n.vx * dt; if (Math.abs(n.vx) < 0.05) n.vx = 0; n.anim = Math.abs(n.vx) > 0.2 ? 'walk' : 'idle'; }
             else {
                 if (Math.abs(n.x - n.walkTo) < 0.15) {
                     n.wait = 1.6 + Math.random() * 2.2;
-                    n.walkTo = 10 + Math.random() * 48;
+                    n.walkTo = gioPickWalk();
                     n.anim = 'idle';
                 } else {
                     n.face = n.walkTo > n.x ? 1 : -1;
@@ -12702,10 +12707,13 @@ syncMusicChips();
         else if (n.kind === 'jig') { n.anim = 'juggle'; n.visSpd = 0; n.x = 49.4; n.touchT = ((S2.t * 1.15) % 1) * 0.9; }
         else if (n.kind === 'chal') {
             n.face = (S2.player.x < n.x) ? -1 : 1;
-            const minD = (S2.result || S2.drill) ? 3.8 : 2.6;
-            if (Math.abs(n.x - S2.player.x) < minD) {
-                const dir = (n.x >= S2.player.x) ? 1 : -1;
-                n.x = S2.player.x + dir * minD;
+            const home = n.home != null ? n.home : n.x;
+            // hold the challenge spot; only a short, temporary step-aside on a result card
+            if (S2.result && Math.abs(home - S2.player.x) < 0.9) {
+                const dir = home >= S2.player.x ? 1 : -1;
+                n.x += ((home + dir * 1.6) - n.x) * (1 - Math.exp(-5 * dt));
+            } else {
+                n.x += (home - n.x) * (1 - Math.exp(-5 * dt));
             }
             // idle, with a stretch now and then
             if (n._st == null) n._st = 2 + Math.random() * 7;
@@ -12792,7 +12800,14 @@ syncMusicChips();
         ctx.translate(sh, sh * 0.4);
         if (S2.eat) { drawEat(ctx, w, h); ctx.restore(); if (S2.fade > 0.01) { ctx.fillStyle = 'rgba(255,255,255,' + S2.fade + ')'; ctx.fillRect(0, 0, w, h); } return; }
         drawRoom(ctx, w, h);
-        const actors = S2.npcs.concat([S2.player]).sort((a, b) => a.x - b.x);
+        const actors = S2.npcs.concat([S2.player]).sort((a, b) => {
+            // when two bodies share a column, the player is behind (drawn first)
+            if (Math.abs(a.x - b.x) < 1.0) {
+                if (a === S2.player) return -1;
+                if (b === S2.player) return 1;
+            }
+            return a.x - b.x;
+        });
         actors.forEach((a) => { if (a.y <= 0.02) drawShadow(ctx, a); });
         if (S2.ball && S2.ball.on) drawBallShadow(ctx, S2.ball);
         actors.forEach((a) => drawActor(ctx, a));
