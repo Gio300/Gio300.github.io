@@ -588,6 +588,11 @@
   @keyframes hoNope{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
   #hoFade{position:absolute;inset:0;background:radial-gradient(circle,#fff 0%,#fff 40%,rgba(255,255,255,0) 70%);background-size:300% 300%;background-position:center;opacity:0;transition:opacity .9s ease-in,background-size .9s ease-in;pointer-events:none}
   #hoFade.on{opacity:1;background-size:100% 100%;background:#fff}
+  /* v4.21 level-2 opening cutscene */
+  .lv2Hint{position:absolute;right:3%;bottom:9%;z-index:9;display:none;color:#fff;font:700 clamp(9px,1.1cqw,13px)/1 "Inter","Segoe UI",sans-serif;letter-spacing:.14em;white-space:pre;opacity:.78;text-shadow:0 1px 6px rgba(0,0,0,.7);pointer-events:none}
+  body.lv2On .lv2Hint{display:block}
+  body.lv2On .hoTop,body.lv2On #hoHint,body.lv2On #hoTalk,body.lv2On #hoToast{display:none!important}
+  .lvTile small.lvIntro{margin-top:.15em;color:#4ff3ff}
   .lvTile.hideoutTile{background:linear-gradient(160deg,#ffffff,#eef2fb)!important;border:1px solid #d6def0!important;color:#3a4656!important}
   .lvTile.hideoutTile .ico,.lvTile.hideoutTile svg{width:1.6em;height:1.6em;color:#7a6ac0}
   .lvTile.hideoutTile small{color:#7a6ac0!important}
@@ -835,7 +840,7 @@
         <div class="big sm">LEVEL 1 COMPLETE</div>
         <div class="sub">You escaped CrowTech airspace with the KILL CODE DRIVE!</div>
         <div id="tally"></div>
-        <div class="row" id="completeBtns"><button class="ui primary" id="toLevels">LEVEL SELECT<i data-ic="next"></i></button><button class="ui" id="replayBtn"><i data-ic="retry"></i>REPLAY LEVEL 1</button></div>
+        <div class="row" id="completeBtns"><button class="ui primary" id="nextLvBtn" style="display:none">NEXT LEVEL<i data-ic="next"></i></button><button class="ui primary" id="toLevels">LEVEL SELECT<i data-ic="next"></i></button><button class="ui" id="replayBtn"><i data-ic="retry"></i>REPLAY LEVEL 1</button></div>
       </div>
       <div id="levelScreen" class="screen dim">
         <div class="lvHdr"><div class="big sm">SELECT LEVEL</div><div class="pointsBadge" id="lvPoints"></div></div>
@@ -1064,14 +1069,14 @@ fillIcons();
 const BUILD_CHANNEL = 'test';
 const SAVE_MODE = 'none';
 const SECRET_CODE = 'BIRDTOPIA';
-const BUILD_ID = 'BirdBox3D v4.20 #2026-12-02T06:30:00-07:00';
+const BUILD_ID = 'BirdBox3D v4.21 #2026-12-04T22:00:00-07:00';
 
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.20';
+const VERSION = 'BirdBox3D v4.21';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -3360,12 +3365,12 @@ function renderLevels() {
     : `<div class="lvTile hideoutTile locked" data-holock="1">${icon('lock')}<span class="n">HIDEOUT</span><span>LOCKED</span><small>BEAT LEVEL 1</small></div>`) + LEVELS.map(l => l.playable
     ? `<button class="lvTile" data-lv="${l.n}"><span class="n">LEVEL ${l.n}</span><span>${l.name}</span><small>${Save.data.completed[l.n] ? 'BEST ' + (Save.data.best[l.n] || 0) + ' pts · REPLAY' : 'PLAY'}</small></button>`
     : (opened >= l.n
-      ? `<div class="lvTile" data-lvu="${l.n}">${icon('next')}<span class="n">LEVEL ${l.n}</span><span>UNLOCKED</span><small>COMING SOON</small></div>`
+      ? `<div class="lvTile" data-lvu="${l.n}">${icon('next')}<span class="n">LEVEL ${l.n}</span><span>UNLOCKED</span><small>COMING SOON</small>${l.n === 2 ? `<small class="lvIntro">▶ INTRO${G.mode === 'mobile' ? '' : ' · 2'}</small>` : ''}</div>`
       : `<div class="lvTile locked">${icon('lock')}<span class="n">LEVEL ${l.n}</span><span>COMING SOON</span></div>`)).join('');
   $('lvGrid').querySelectorAll('[data-holock]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Story.hideout(); }));   // v4.13 locked: just a nudge
   $('lvGrid').querySelectorAll('[data-ho]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Audio.play('ui'); Story.hideout(); }));
   $('lvGrid').querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Audio.play('ui'); startFromMenu(); }));
-  $('lvGrid').querySelectorAll('[data-lvu]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Audio.play('tick'); const tip = $('codeHint'); if (tip) { tip.textContent = 'Level ' + b.dataset.lvu + ' is unlocked. The stage is still coming soon.'; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 2400); } }));
+  $('lvGrid').querySelectorAll('[data-lvu]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (b.dataset.lvu === '2') { Audio.play('ui'); Story.level2(); return; } Audio.play('tick'); const tip = $('codeHint'); if (tip) { tip.textContent = 'Level ' + b.dataset.lvu + ' is unlocked. The stage is still coming soon.'; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 2400); } }));
 }
 let shopSel = 0;
 function renderShop(flashId) {
@@ -3439,6 +3444,7 @@ function setState(next) {
     case 'complete':
       if (G.simRun && typeof SimSession !== 'undefined') { if (SimSession.onBossWin) SimSession.onBossWin(); break; }
       showScreen('completeScreen'); HUD.reset(); $('hbPrompt').classList.remove('on');
+      { const nb = $('nextLvBtn'); if (nb) nb.style.display = Math.max(1, Save.data.unlockedLevel || 1) >= 2 ? '' : 'none'; }
       endMachine(true); Audio.sirenOff(); Audio.alarmBedOff(); Audio.playMusic(null, 0.8); Audio.play('victory');
       Tally.start(); break;
     case 'story': case 'hideout':   // v4.12 commander cutscene / bird hideout (Story module draws its own scene)
@@ -3599,6 +3605,7 @@ function onKey(code) {
     case 'levels':
       if (is('confirm') || code === 'BtnStart' || code === 'Digit1') startFromMenu();
       else if (code === 'KeyH' || code === 'Digit0') { Audio.play('ui'); Story.hideout(); }   // v4.12 bird hideout
+      else if (code === 'Digit2' && Math.max(1, Save.data.unlockedLevel || 1) >= 2) { Audio.play('ui'); Story.level2(); }   // v4.21 level-2 opening cutscene
       else if (is('shop') || code === 'KeyS') setState('shop');
       else if (is('back')) setState('title');
       break;
@@ -3624,6 +3631,7 @@ btn('retryBtn', () => setState('playing'));
 btn('deadLevels', () => setState('levels'));
 btn('replayBtn', () => startFromMenu());
 btn('toLevels', () => setState('levels'));
+btn('nextLvBtn', () => { setState('levels'); Story.level2(); });   // v4.21: NEXT LEVEL -> level 2 opening cutscene
 btn('titlePlay', () => startFromMenu());
 btn('titleLevels', () => setState('levels'));
 btn('openShop', () => setState('shop'));
@@ -7895,6 +7903,132 @@ const Story = (() => {
     { s: 'sage', shot: 'two', text: 'Now go. Find our bird friends held in captivity and bring them home, so we can all come together and rise up.' },
   ];
   const SAGE_AGAIN = ['Every bird you bring home makes us stronger.', 'The scanner will bring them in when you free them. Let us fill this base, together.'];
+  // ------------------------------------------------------------------ v4.21 LEVEL 2 OPENING CUTSCENE
+  // Sage on his stump, Gio beside him, a crowd of birds around, no Jerry. EDIT THE TEXT HERE: s = 'sage' | 'gio' | 'bird'.
+  // shot = wide | sage | two | gio | crowd | bird.  (placeholder lines -- swap freely)
+  const LV2_CUT = [
+    { s: 'sage', shot: 'wide',  text: 'Now that... now, bird. Settle down, everyone. Let the young one hear this.' },
+    { s: 'sage', shot: 'sage',  text: 'You walked out of that facility with the kill code and freed our friends. Every wing in this room knows it.' },
+    { s: 'sage', shot: 'crowd', text: 'The General has fallen and the crows are shaken. But shaken is not beaten.' },
+    { s: 'gio',  shot: 'gio',   text: 'The Commander will not stay quiet. I know how he thinks. He is rebuilding as we speak.' },
+    { s: 'sage', shot: 'two',   text: 'Giovanni knows their halls better than any of us. He chose to stand with us, and I trust him.' },
+    { s: 'sage', shot: 'sage',  text: 'The Source still stands, and its red light still feeds every crow machine. Its power runs through Crow City.' },
+    { s: 'gio',  shot: 'gio',   text: 'I want an end to this war, not a new one. I will show you the way in.' },
+    { s: 'bird', shot: 'bird',  text: 'Then let us go.' },
+    { s: 'sage', shot: 'sage',  text: 'That is the spirit. Every bird here is with you, little one.' },
+    { s: 'sage', shot: 'wide',  text: 'Go. Take back the sky, and bring the whole flock home.' },
+  ];
+  const LV2_GIO_V = { male: true, pitch: 0.88, rate: 0.9 };
+  const LV2_SAGE = { x: 0, z: -11 };           // Sage's stump
+  const LV2_ME = { x: 0, z: -6.4 };            // the player's bird, facing Sage
+  const LV2_GIO = { x: -2.5, z: -9.9 };        // Giovanni, beside Sage
+  let L2 = null;                                // lazily-built crowd + Giovanni (kept for replays, hidden outside the scene)
+  const LV2_COLS = [[0xe8503c, 0xc03a2a], [0x4a90e2, 0x2f6fbf], [0x55b86a, 0x3c9450], [0xf08cb4, 0xd0679a], [0xf5a030, 0xd8801a], [0x9b6ad6, 0x7a4ab4], [0xf2d24a, 0xd0b02a], [0x4fd0c0, 0x2fa89a], [0xd96f4a, 0xb5522e], [0x8cc84a, 0x6ea62e]];
+  function lv2Build() {
+    if (L2) return L2;
+    const grp = new THREE.Group(), crowd = []; let k = 0;
+    const rowsDef = [[4.6, [-104, -76, 76, 104]], [6.6, [-88, -66, -44, -22, 22, 44, 66, 88]], [8.6, [-80, -60, -40, -20, 0, 20, 40, 60, 80]], [10.6, [-72, -54, -36, -18, 0, 18, 36, 54, 72]]];
+    for (const [R, angs] of rowsDef) for (const a0 of angs) {
+      const a = (a0 + ((k * 7) % 5) - 2) * Math.PI / 180, r = R + (((k * 13) % 7) - 3) * 0.12;
+      const x = LV2_SAGE.x + Math.sin(a) * r, z = LV2_SAGE.z + Math.cos(a) * r;
+      if (Math.hypot(x - LV2_ME.x, z - LV2_ME.z) < 2.1 || Math.hypot(x - LV2_GIO.x, z - LV2_GIO.z) < 1.8) { k++; continue; }
+      const cl = LV2_COLS[(k * 3) % LV2_COLS.length], sc2 = 0.82 + ((k * 5) % 6) * 0.06;
+      const m = makeFriend({ body: cl[0], wing: cl[1], scale: sc2 }); grp.add(m.group);
+      const fr = { m, x, z, yaw: 0, baseY: 0.88 * sc2, hop: 0, ph: k * 1.7, nxt: 0.4 + (k % 9) * 0.45, look: 0 };
+      m.group.position.set(x, fr.baseY, z); crowd.push(fr); k++;
+    }
+    const gp = Base && Base.makeGioProp ? Base.makeGioProp() : null;
+    if (gp) { gp.m.group.position.set(LV2_GIO.x, 0.7, LV2_GIO.z); grp.add(gp.m.group); }
+    grp.visible = false; groups.hide.add(grp);
+    L2 = { grp, crowd, gio: gp ? { m: gp.m, x: LV2_GIO.x, z: LV2_GIO.z, yaw: 0, baseY: 0.7, hop: 0 } : null };
+    return L2;
+  }
+  const lv2Words = t => t.split(/\s+/).length;
+  function lv2Setup() {
+    const o = S.ho, sg = H.friends[0], c = lv2Build(), L = o.lv2 = { i: -1, lt: 0, dur: 0, shot: 'wide', t: 0, ending: false, et: 0, hid: [], who: 'sage', sd: true, spk: false };
+    for (const fr of H.friends) if (fr !== sg && fr.m.group.visible) { L.hid.push(fr.m.group); fr.m.group.visible = false; }
+    for (const n of (H.npcs || [])) if (n.m.group.visible) { L.hid.push(n.m.group); n.m.group.visible = false; }   // Giovanni's usual post, the scientist, the dealer and Jerry are all out of this scene
+    sg.x = sg.hx; sg.z = sg.hz; sg.tgt = null; sg.hop = 0;
+    o.x = LV2_ME.x; o.z = LV2_ME.z; o.y = 0; o.vy = 0; o.yaw = 0; o.near = null; o.talking = null;
+    c.grp.visible = true; c.crowd.forEach(fr => { fr.hop = 0; });
+    $('hoTalk').classList.remove('on'); const hb = $('tpHead'); if (hb) hb.classList.remove('on');
+    document.body.classList.add('storyOn', 'lv2On');
+    const hint = $('lv2Hint'); if (hint) hint.textContent = G.mode === 'mobile' ? 'TAP · next    |    PAUSE · skip' : `${keysFor('headbutt', 1)} / ENTER · next    |    ${keysFor('pause', 1)} · skip`;
+    // fade in from black as if SAGE has just begun speaking
+    const f = fadeEl(); f.style.transition = 'none'; f.classList.add('on'); void f.offsetWidth; f.style.transition = 'opacity 1.5s ease-out'; f.classList.remove('on');
+    BB.lv2 = { started: true, line: 0, lines: LV2_CUT.length, done: false, skipped: false, crowd: c.crowd.length, gio: !!c.gio, who: 'sage' };
+    S.camInit = false; lv2Next();
+  }
+  function lv2Next() {
+    const o = S.ho, L = o && o.lv2; if (!L || L.ending) return;
+    L.i++; L.lt = 0;
+    if (L.i >= LV2_CUT.length) { lv2End(false); return; }
+    const T = LV2_CUT[L.i], sg = H.friends[0]; L.shot = T.shot; L.who = T.s; L.sd = false;
+    const grpOf = T.s === 'gio' && L2.gio ? L2.gio.m.group : sg.m.group;
+    const anchor = T.s === 'bird' ? meAnchor : out => { grpOf.updateMatrixWorld(); return out.setFromMatrixPosition(grpOf.matrixWorld).add(_c.set(0, T.s === 'gio' ? 1.35 : 1.9, 0)); };
+    L.dur = clamp(1.8 + lwords(T.text) * 0.36, 2.4, 7.5);
+    Bubbles.reset(); Bubbles.say({ who: T.s === 'bird' ? 'bird' : 'friend', id: T.s, name: T.s === 'bird' ? 'YOU' : T.s === 'gio' ? 'GIO' : 'SAGE', text: T.text, anchor, dur: L.dur + 8 });
+    L.spk = T.s === 'bird' ? false : Voice.speak(T.text, () => { L.sd = true; }, T.s === 'gio' ? LV2_GIO_V : SAGE_V);   // spoken aloud (falls back to text only when no voice is available)
+    if (T.s === 'bird') Audio.play('birdChirp'); else if (T.s === 'sage') sg.hop = 0.3; else if (L2.gio) L2.gio.hop = 0.3;
+    BB.lv2.line = L.i + 1; BB.lv2.who = T.s; BB.lv2.text = T.text; BB.lv2.speaking = !!L.spk;
+  }
+  function lv2End(skipped) {
+    const o = S.ho, L = o && o.lv2; if (!L || L.ending) return;
+    L.ending = true; L.et = 0; Voice.stop(); Bubbles.reset();
+    BB.lv2.done = true; BB.lv2.skipped = !!skipped;
+    const f = fadeEl(); f.style.transition = 'opacity ' + (skipped ? '0.45' : '0.9') + 's ease-in'; f.classList.add('on'); L.fadeLen = skipped ? 0.5 : 1.0;
+  }
+  function lv2Finish() {
+    const o = S.ho, L = o.lv2; if (!L) return;
+    L.hid.forEach(g => { g.visible = true; }); if (L2) L2.grp.visible = false;
+    o.lv2 = null; document.body.classList.remove('storyOn', 'lv2On'); capt('');
+    endHideout();
+    const f = fadeEl(); setTimeout(() => { f.style.transition = ''; f.classList.remove('on'); }, 60);
+    const tip = $('codeHint'); if (tip) { tip.textContent = 'Level 2 is unlocked. The stage is still coming soon.'; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 3200); }
+  }
+  function lv2Pose(dt, o) {
+    const L = o.lv2, sg = H.friends[0], sp = L.ending ? null : L.who;
+    L.t += dt;
+    // crowd: face SAGE (and whoever is speaking), murmur, hop, flutter
+    const tgt = sp === 'gio' && L2.gio ? L2.gio : sg, tx0 = sp === 'bird' ? o : tgt;
+    for (const fr of L2.crowd) {
+      const want = Math.atan2(-(tx0.x - fr.x), -(tx0.z - fr.z)) + Math.sin(L.t * 0.7 + fr.ph) * 0.28;
+      fr.yaw += Math.atan2(Math.sin(want - fr.yaw), Math.cos(want - fr.yaw)) * Math.min(1, dt * 4);
+      fr.nxt -= dt; if (fr.nxt <= 0) { fr.hop = 0.35; fr.nxt = 1.2 + Math.random() * 3.4; if (Math.random() < 0.18) Audio.play('birdChirp'); }
+      fr.hop = Math.max(0, fr.hop - dt);
+      fr.m.group.position.set(fr.x, fr.baseY + (fr.hop > 0 ? Math.sin(fr.hop / 0.35 * Math.PI) * 0.45 : 0) + Math.sin(L.t * 4 + fr.ph) * 0.025, fr.z);
+      fr.m.group.rotation.y = fr.yaw; fr.m.group.rotation.x = Math.sin(L.t * 3.1 + fr.ph) * 0.05;
+      const fl = (Math.sin(L.t * 2.2 + fr.ph * 3) > 0.82 || fr.hop > 0) ? Math.sin(L.t * 24 + fr.ph) * 0.6 : 0;
+      fr.m.wings.forEach(w => { w.pivot.rotation.z = fl * w.sx; });
+    }
+    // Giovanni beside SAGE: turns to the speaker, speaks with his wings
+    const gi = L2.gio;
+    if (gi) {
+      const gt = sp === 'gio' ? o : (sp === 'bird' ? o : { x: (sg.x + o.x) / 2, z: (sg.z + o.z) / 2 });
+      const want = Math.atan2(-(gt.x - gi.x), -(gt.z - gi.z));
+      gi.yaw += Math.atan2(Math.sin(want - gi.yaw), Math.cos(want - gi.yaw)) * Math.min(1, dt * 4);
+      gi.hop = Math.max(0, gi.hop - dt); if (Math.random() < dt * 0.25) gi.hop = 0.3;
+      gi.m.group.position.set(gi.x, gi.baseY + (gi.hop > 0 ? Math.sin(gi.hop / 0.3 * Math.PI) * 0.35 : 0) + Math.sin(L.t * 3 + 1) * 0.02, gi.z);
+      gi.m.group.rotation.y = gi.yaw; gi.m.group.rotation.x = sp === 'gio' ? Math.sin(L.t * 9) * 0.06 : 0;
+      const ta = sp === 'gio' ? Math.sin(L.t * 16) * 0.5 : 0;
+      gi.m.wings.forEach(w => { w.pivot.rotation.z = 0.3 * w.sx + ta * w.sx; });
+    }
+  }
+  function lv2Cam(o) {
+    const L = o.lv2, t = L.t, sw = Math.sin(t * 0.35) * 0.35, sh = L.shot;
+    if (sh === 'sage') { _a.set(1.1 + sw, 3.0, -5.5); _b.set(0, 2.6, -11); }
+    else if (sh === 'two') { _a.set(3.6 + sw, 3.3, -6.4); _b.set(-1.2, 2.0, -10.6); }
+    else if (sh === 'gio') { _a.set(1.9 + sw * 0.6, 2.4, -6.7); _b.set(-2.4, 1.5, -10.0); }
+    else if (sh === 'crowd') { _a.set(11.5, 6.6 + sw * 0.4, -9.5 + sw); _b.set(-1, 0.6, -6.5); }
+    else if (sh === 'bird') { _a.set(1.7, 2.9, -9.6); _b.set(0, 1.5, -6.4); }
+    else { _a.set(-3.6 + sw, 8.4, 8.2); _b.set(0.3, 1.0, -9.2); }
+  }
+  const lwords = lv2Words;
+  function level2() {
+    if (S.mode === 'ho' || S.mode === 'fly' || S.mode === 'cmd') return false;
+    if (Math.max(1, Save.data.unlockedLevel || 1) < 2 && !DEBUG.hideout) return false;
+    BB.lv2 = null; S.camInit = false; hideout({ lv2: true }); return true;
+  }
   const sageMet = () => !!(Save.data.sageMet || (BB.hideout && BB.hideout.sageCut && BB.hideout.sageCut.done));
   const ROOM = { x: -41, z: -5, hx: 11, hz: 9 };   // v4.15: was the birds-found room; now the tech-room footprint (kept as ROOM for older hooks)
   const EXIT = { x: 30, z: -8, r: 6, gapA: Math.PI, gapW: 0.55, beam: 2.3 };
@@ -8039,14 +8173,14 @@ const Story = (() => {
     let el = $('hoHud'); if (el) return el;
     el = document.createElement('div'); el.id = 'hoHud';
     el.innerHTML = `<div class="hoTop"><span class="hoPill">${icon('home')}HIDEOUT</span><span class="hoPill" id="hoFound">${icon('birdi')}<b>RESCUED 0</b></span></div>
-      <div id="hoTalk" class="hoTalk"></div><div id="hoToast" class="hoToast"></div><div id="hoHint" class="hoHint"></div><div id="hoFade"></div>`;
+      <div id="hoTalk" class="hoTalk"></div><div id="hoToast" class="hoToast"></div><div id="hoHint" class="hoHint"></div><div id="hoFade"></div><div id="lv2Hint" class="lv2Hint"></div>`;
     $('view').appendChild(el); return el;
   }
   function toast(t, dur = 3) { const e = $('hoToast'); e.textContent = t; e.classList.add('on'); S.toastT = dur; }
   function hideout(opts = {}) {
     if (!H) buildHide();
     S.fromLevel = !!opts.fromLevel; if (S.fromLevel) seq('hideout');
-    S.mode = 'ho'; S.t = 0; S.ho = { phase: 'in', walkIn: S.fromLevel, t: 0, x: EXIT.x, y: S.fromLevel ? 0 : 9.5, z: EXIT.z, vy: 0, yaw: Math.PI / 2, dashT: 0, inRoom: false, near: null, talking: null, exits: 0 };
+    S.mode = 'ho'; S.t = 0; S.ho = { phase: opts.lv2 ? 'lv2' : 'in', walkIn: S.fromLevel, t: 0, x: EXIT.x, y: S.fromLevel ? 0 : 9.5, z: EXIT.z, vy: 0, yaw: Math.PI / 2, dashT: 0, inRoom: false, near: null, talking: null, exits: 0 };
     if (opts.resume && Base && Base.B) {
       S.ho.phase = 'play'; S.ho.walkIn = false; S.ho.y = 0; S.ho.vy = 0;
       S.ho.x = Base.B.midX + 0.6; S.ho.z = Base.B.midZ - 1; S.ho.yaw = Math.PI / 2; S.ho.inRoom = true;
@@ -8070,9 +8204,10 @@ const Story = (() => {
       if (list.length > seen) { list.slice(seen).forEach(r => Base.queue(r)); BB.hideout.greets = (BB.hideout.greets || 0) + 1; }
       Base.updFound();
     }
-    Audio.playMusic('intro', 1.5); Audio.play('teleport');
+    Audio.playMusic('intro', 1.5); if (!opts.lv2) Audio.play('teleport');
     BB.hideout = Object.assign(BB.hideout || {}, { visits: ((BB.hideout && BB.hideout.visits) || 0) + 1, talks: (BB.hideout && BB.hideout.talks) || {}, inRoom: false, exited: false });
     S.log.push('hideout');
+    if (opts.lv2) lv2Setup();
   }
   function updFound() { if (Base) Base.updFound(); }
   function placeRescued() { if (Base) Base.placeRescued(); }
@@ -8120,6 +8255,7 @@ const Story = (() => {
   function hoKey(code) {
     const o = S.ho; if (!o) return;
     const is = a => isAct(code, a);
+    if (o.phase === 'lv2') { if (is('pause') || code === 'BtnStart') lv2End(true); else if (is('headbutt') || is('interact') || is('confirm') || code === 'Enter' || code === 'NumpadEnter') lv2Next(); return; }
     if (o.phase === 'sage') { if (is('pause') || code === 'BtnStart') endSage(true); else if (is('headbutt') || is('interact') || is('confirm') || code === 'Enter') sageNext(); return; }
     if (Base && Base.key(code, o)) return;
     if (o.phase !== 'play') return;
@@ -8210,6 +8346,11 @@ const Story = (() => {
       if (c.ap) { c.ap.t += dt; const k = smooth(clamp(c.ap.t / c.ap.dur, 0, 1)); c.fr.x = lerp(c.ap.x0, c.ap.x1, k); c.fr.z = lerp(c.ap.z0, c.ap.z1, k); if (k < 1 && c.fr.hop <= 0) c.fr.hop = 0.35; }
       const wy = Math.atan2(-(c.fr.x - o.x), -(c.fr.z - o.z)); o.yaw += Math.atan2(Math.sin(wy - o.yaw), Math.cos(wy - o.yaw)) * Math.min(1, dt * 4);
       c.lt += dt; if (c.lt > c.dur + (c.i === -1 && c.ap ? c.ap.dur : 0)) { sageNext(); if (o.phase !== 'sage') return; }
+    } else if (o.phase === 'lv2') {
+      const L = o.lv2;
+      if (L.ending) { L.et += dt; if (L.et > L.fadeLen) { lv2Finish(); return; } }
+      else { L.lt += dt; if (L.lt > L.dur && (!L.spk || L.sd || L.lt > L.dur + 6)) lv2Next(); }
+      o.yaw = 0;
     } else if (o.phase === 'out') {
       if (o.how === 'exit') { o.x = lerp(o.x, EXIT.x, 1 - Math.exp(-6 * dt)); o.z = lerp(o.z, EXIT.z, 1 - Math.exp(-6 * dt)); o.y += (2 + o.t * 14) * dt; o.yaw += dt * 4; moving = true; }
       if (o.t > 0.9) $('hoFade').classList.add('on');
@@ -8230,7 +8371,7 @@ const Story = (() => {
       return;
     }
     // player bird pose (v4.16: walk / bob / flap during intro + first-visit cutscenes; always flying in the sim)
-    const cutting = o.phase === 'sage' || o.phase === 'sci' || o.phase === 'shopcut' || o.phase === 'crows';
+    const cutting = o.phase === 'lv2' || o.phase === 'sage' || o.phase === 'sci' || o.phase === 'shopcut' || o.phase === 'crows';
     const walkCut = (o.phase === 'in' && o.walkIn) || moving;
     me.position.set(o.x, 0.88 + o.y, o.z); me.rotation.set(0, o.yaw, 0);
     let flapW;
@@ -8247,7 +8388,7 @@ const Story = (() => {
     // friends: idle wander, hop, face the player when close / talking
     for (const fr of H.friends) {
       const d = Math.hypot(o.x - fr.x, o.z - fr.z); let wantYaw = fr.yaw;
-      if (d < 7 || o.talking === fr || (o.cut && o.cut.fr === fr)) wantYaw = Math.atan2(-(o.x - fr.x), -(o.z - fr.z));
+      if (d < 7 || o.talking === fr || (o.cut && o.cut.fr === fr) || o.phase === 'lv2') wantYaw = Math.atan2(-(o.x - fr.x), -(o.z - fr.z));
       else if (fr.f.sage && Math.hypot(fr.hx - fr.x, fr.hz - fr.z) > 0.3 && !(o.cut && o.cut.fr === fr)) { const tx = fr.hx - fr.x, tz = fr.hz - fr.z, td = Math.hypot(tx, tz); fr.x += tx / td * Math.min(td, 3 * dt); fr.z += tz / td * Math.min(td, 3 * dt); wantYaw = Math.atan2(-tx, -tz); }
       else if (!fr.f.home && !fr.f.fixed) { fr.wait -= dt; if (fr.wait <= 0) { fr.tgt = Base ? Base.roamTarget(fr) : { x: fr.hx + rand(-12, 12), z: fr.hz + rand(-12, 12) }; fr.wait = rand(3, 7); }
         if (fr.tgt) { const tx = fr.tgt.x - fr.x, tz = fr.tgt.z - fr.z, td = Math.hypot(tx, tz); if (td > 0.2) { fr.x += tx / td * 1.8 * dt; fr.z += tz / td * 1.8 * dt; wantYaw = Math.atan2(-tx, -tz); } else fr.tgt = null; } }
@@ -8256,12 +8397,14 @@ const Story = (() => {
       fr.m.group.position.set(fr.x, fr.baseY + (fr.hop > 0 ? Math.sin(fr.hop / 0.35 * Math.PI) * 0.6 : 0) + Math.sin(S.t * 5 + fr.x) * 0.03, fr.z);
       fr.m.group.rotation.y = fr.yaw;
       fr.m.group.rotation.x = Math.sin(S.t * 4.2 + fr.z) * (cutting || fr.hop > 0 ? 0.08 : 0.03);
-      const ta = o.talking === fr || (o.cut && o.cut.fr === fr) ? Math.sin(S.t * 18) * 0.55 : fr.hop > 0 ? Math.sin(S.t * 30) * 0.8 : cutting ? Math.sin(S.t * 10) * 0.28 : 0;
+      const ta = o.talking === fr || (o.cut && o.cut.fr === fr) || (o.phase === 'lv2' && o.lv2 && fr === H.friends[0] && o.lv2.who === 'sage' && !o.lv2.ending) ? Math.sin(S.t * 18) * 0.55 : fr.hop > 0 ? Math.sin(S.t * 30) * 0.8 : cutting ? Math.sin(S.t * 10) * 0.28 : 0;
       fr.m.wings.forEach(w => { w.pivot.rotation.z = ta * w.sx; });
     }
+    if (o.phase === 'lv2' && o.lv2) lv2Pose(dt, o);
     H.beam.material.opacity = 0.08 + Math.sin(S.t * 2.5) * 0.03; H.pad.rotation.z += dt * 0.6;
     // camera: behind + above the bird (inside the exit room when leaving / arriving: look up at the opening)
-    if (Base && Base.cam(o)) { /* tech/shop/sim/cut cameras */ }
+    if (o.phase === 'lv2' && o.lv2) lv2Cam(o);
+    else if (Base && Base.cam(o)) { /* tech/shop/sim/cut cameras */ }
     else if (o.phase === 'play') { _a.set(o.x - fwdX * 7.5, 3.6 + o.y * 0.6, o.z - fwdZ * 7.5); _b.set(o.x + fwdX * 3, 1.2 + o.y * 0.8, o.z + fwdZ * 3); }
     else if (o.phase === 'sage') {   // framing: two-shot from the side / over-the-shoulder on SAGE / on the yellow bird / wide with the great tree
       const fr = o.cut ? o.cut.fr : H.friends[0], mx = (o.x + fr.x) / 2, mz = (o.z + fr.z) / 2, ax = fr.x - o.x, az = fr.z - o.z, al = Math.hypot(ax, az) || 1, ux = ax / al, uz = az / al, sd = (o.cut && o.cut.side) || 1, sx = uz * sd, sz = -ux * sd;
@@ -8306,11 +8449,11 @@ const Story = (() => {
     hideout({ resume: true });
     if (Base) Base._snap = true;
   }
-  BB.Story = { get mode() { return S.mode; }, skip, hideout: () => start('hideout'), commander, fly, levelEnd, unlocked, key, leave: h => leave(h || 'pause'), get ho() { return S.ho; }, get H() { return H; }, ROOM, EXIT, rescued, placeRescued, suspendForSim, resumeFromSim,
+  BB.Story = { get mode() { return S.mode; }, skip, level2, hideout: () => start('hideout'), commander, fly, levelEnd, unlocked, key, leave: h => leave(h || 'pause'), get ho() { return S.ho; }, get H() { return H; }, ROOM, EXIT, rescued, placeRescued, suspendForSim, resumeFromSim,
 
     rescue: (spec) => Base && Base.rescue(spec), demoRescue: () => Base && Base.demoRescue(), get base() { return Base; } };
   BB.hideout = {};
-  return { commander, fly, levelEnd, unlocked, hideout: () => start('hideout'), frame, key, skip, get mode() { return S.mode; }, ROOM, EXIT };
+  return { commander, fly, levelEnd, unlocked, level2, hideout: () => start('hideout'), frame, key, skip, get mode() { return S.mode; }, ROOM, EXIT };
 })();
 /* =====================================================================
    v4.16 HIDEOUT BASE — underground rooms + halls, training sim (open flight /
@@ -9894,6 +10037,7 @@ function createHideBase(api) {
   return {
     TECH, SHOP, HALL, HALL2, GATE, SCAN, TREE, ITEMS, DEMO, DIFFS, MODES, TYPES,
     build, update, key, cam, placeRescued, rescue, demoRescue, tryTalkSpecial, updFound, startSim, endSim,
+    makeGioProp: makeGiovanni,
     zoneOf, roamTarget, nearScan, get sim() { return SIM; }, get B() { return B; }, get _snap() { return needSnap; }, set _snap(v) { needSnap = !!v; },
     endIfSim() { if (typeof SimSession !== 'undefined' && SimSession.on()) SimSession.leave('leave'); else if ((SIM && SIM.on) || (typeof SimLevel !== 'undefined' && SimLevel.on())) endSim('leave'); },
     gainPower, setChamberHolo, setHoloPanel, setDoor, door, tickChamber, tickDoors, chamberLights, screensSeq, screensAll, chamberReset, setWire, setCutCam, poseOnPad, inChamber, seqOrder,
