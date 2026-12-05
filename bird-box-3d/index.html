@@ -593,6 +593,15 @@
   body.lv2On .lv2Hint{display:block}
   body.lv2On .hoTop,body.lv2On #hoHint,body.lv2On #hoTalk,body.lv2On #hoToast{display:none!important}
   .lvTile small.lvIntro{margin-top:.15em;color:#4ff3ff}
+  body.lv2CardOn .lv2Hint{display:none}
+  #hoHud .lv2Card{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8);background:radial-gradient(ellipse at center,rgba(5,4,8,.15),rgba(5,4,8,.62))}
+  #hoHud .lv2Card.on{display:flex;animation:capIn 1.1s ease-out}
+  .lv2Card .lv2k{font:800 clamp(12px,1.6cqw,20px)/1 "Inter","Segoe UI",sans-serif;letter-spacing:.5em;color:#4ff3ff}
+  .lv2Card .lv2t{font:900 clamp(34px,7cqw,88px)/1 "Inter","Segoe UI",sans-serif;letter-spacing:.14em}
+  .lv2Card .lv2s{font:800 clamp(12px,1.6cqw,20px)/1 "Inter","Segoe UI",sans-serif;letter-spacing:.34em;color:#ffd86a}
+  .lv2Card .lv2n{max-width:min(70cqw,760px);font:600 clamp(10px,1.2cqw,15px)/1.45 "Inter","Segoe UI",sans-serif;opacity:.88;margin-top:6px}
+  .lv2Card .lv2b{pointer-events:auto;margin-top:14px;cursor:pointer}
+  #bubbles .bub.scan{background:#07252e;color:#aef6ff;border-color:#4ff3ff;box-shadow:0 0 18px rgba(79,243,255,.45)}#bubbles .bub.scan::after{background:#07252e;border-color:#4ff3ff}#bubbles .bub.scan .who{color:#4ff3ff}
   .lvTile.hideoutTile{background:linear-gradient(160deg,#ffffff,#eef2fb)!important;border:1px solid #d6def0!important;color:#3a4656!important}
   .lvTile.hideoutTile .ico,.lvTile.hideoutTile svg{width:1.6em;height:1.6em;color:#7a6ac0}
   .lvTile.hideoutTile small{color:#7a6ac0!important}
@@ -1069,14 +1078,14 @@ fillIcons();
 const BUILD_CHANNEL = 'test';
 const SAVE_MODE = 'persist';
 const SECRET_CODE = 'BIRDTOPIA';
-const BUILD_ID = 'BirdBox3D v4.21 #2026-12-04T22:00:00-07:00';
+const BUILD_ID = 'BirdBox3D v4.22 #2026-12-04T22:40:00-07:00';
 
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.21';
+const VERSION = 'BirdBox3D v4.22';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -7903,131 +7912,338 @@ const Story = (() => {
     { s: 'sage', shot: 'two', text: 'Now go. Find our bird friends held in captivity and bring them home, so we can all come together and rise up.' },
   ];
   const SAGE_AGAIN = ['Every bird you bring home makes us stronger.', 'The scanner will bring them in when you free them. Let us fill this base, together.'];
-  // ------------------------------------------------------------------ v4.21 LEVEL 2 OPENING CUTSCENE
-  // Sage on his stump, Gio beside him, a crowd of birds around, no Jerry. EDIT THE TEXT HERE: s = 'sage' | 'gio' | 'bird'.
-  // shot = wide | sage | two | gio | crowd | bird.  (placeholder lines -- swap freely)
+  // ------------------------------------------------------------------ v4.22 LEVEL 2 OPENING CUTSCENE
+  // Sage on his stump, Gio beside him, the player's bird in front, the hideout's usual handful of birds around. No Jerry.
+  // Talk part -> Gio hands over a crow disguise + a teleportation scanner -> the scanner briefs the mission (holo readout)
+  // -> the bird puts the disguise on, walks to the flatcraft parked at the hideout exit, boards, flies up and away over the
+  // surface -> startLevel2Stage().   EDIT THE TEXT HERE:  s = 'sage' | 'gio' | 'scanner' | 'bird';  give = 'disguise' | 'scanner';
+  // holo = how many mission lines the holo readout shows once this line starts;  shot = wide | sage | two | gio | crowd | items | scan | bird.
   const LV2_CUT = [
-    { s: 'sage', shot: 'wide',  text: 'Now that... now, bird. Settle down, everyone. Let the young one hear this.' },
-    { s: 'sage', shot: 'sage',  text: 'You walked out of that facility with the kill code and freed our friends. Every wing in this room knows it.' },
-    { s: 'sage', shot: 'crowd', text: 'The General has fallen and the crows are shaken. But shaken is not beaten.' },
-    { s: 'gio',  shot: 'gio',   text: 'The Commander will not stay quiet. I know how he thinks. He is rebuilding as we speak.' },
-    { s: 'sage', shot: 'two',   text: 'Giovanni knows their halls better than any of us. He chose to stand with us, and I trust him.' },
-    { s: 'sage', shot: 'sage',  text: 'The Source still stands, and its red light still feeds every crow machine. Its power runs through Crow City.' },
-    { s: 'gio',  shot: 'gio',   text: 'I want an end to this war, not a new one. I will show you the way in.' },
-    { s: 'bird', shot: 'bird',  text: 'Then let us go.' },
-    { s: 'sage', shot: 'sage',  text: 'That is the spirit. Every bird here is with you, little one.' },
-    { s: 'sage', shot: 'wide',  text: 'Go. Take back the sky, and bring the whole flock home.' },
+    { s: 'sage',    shot: 'wide',  text: 'Quiet down, everybody. The young bird needs to hear this.' },
+    { s: 'sage',    shot: 'sage',  text: 'Bird hero. You escaped one of the crow\'s facilities with a skill no one else has.' },
+    { s: 'sage',    shot: 'crowd', text: 'Because of you, we all have hope... a real chance to reach the Commander and his armies.' },
+    { s: 'sage',    shot: 'two',   text: 'But this is not the end. It is only the beginning.' },
+    { s: 'gio',     shot: 'items', text: 'Take this crow disguise. In it, you will pass as one of them.', give: 'disguise' },
+    { s: 'gio',     shot: 'items', text: 'And this teleportation scanner. It will carry you where you need to go.', give: 'scanner' },
+    { s: 'scanner', shot: 'scan',  text: 'Briefing loaded. Your mission, bird hero: infiltrate Crowtopia as a spy.', holo: 1 },
+    { s: 'scanner', shot: 'scan',  text: 'Learn the source of the tech giant\'s power, and map the different sectors of Crowtopia.', holo: 3 },
+    { s: 'scanner', shot: 'scan',  text: 'Then free the birds still held in the crow\'s facilities.', holo: 4 },
+    { s: 'gio',     shot: 'gio',   text: 'Fly safe. The flatcraft is waiting by the exit.' },
   ];
+  const LV2_MISSION = ['INFILTRATE CROWTOPIA AS A SPY', 'LEARN THE SOURCE OF THE TECH GIANT\'S POWER', 'MAP THE DIFFERENT SECTORS OF CROWTOPIA', 'FREE THE BIRDS STILL HELD IN THE CROW\'S FACILITIES'];
   const LV2_GIO_V = { male: true, pitch: 0.88, rate: 0.9 };
+  const LV2_SCAN_V = { pitch: 1.3, rate: 1.0 };
   const LV2_SAGE = { x: 0, z: -11 };           // Sage's stump
   const LV2_ME = { x: 0, z: -6.4 };            // the player's bird, facing Sage
   const LV2_GIO = { x: -2.5, z: -9.9 };        // Giovanni, beside Sage
-  let L2 = null;                                // lazily-built crowd + Giovanni (kept for replays, hidden outside the scene)
-  const LV2_COLS = [[0xe8503c, 0xc03a2a], [0x4a90e2, 0x2f6fbf], [0x55b86a, 0x3c9450], [0xf08cb4, 0xd0679a], [0xf5a030, 0xd8801a], [0x9b6ad6, 0x7a4ab4], [0xf2d24a, 0xd0b02a], [0x4fd0c0, 0x2fa89a], [0xd96f4a, 0xb5522e], [0x8cc84a, 0x6ea62e]];
+  const LV2_DIS = { x: -0.9, y: 2.15, z: -7.9 }, LV2_SCN = { x: 0.9, y: 2.0, z: -7.9 };   // where the two gifts hover
+  // the usual hideout birds (PIP, SKY, FERN, ROSA, MANGO = 5, plus Sage) gather round
+  const LV2_CROWD = [{ f: 1, x: -4.3, z: -9.4 }, { f: 3, x: -3.6, z: -7.0 }, { f: 2, x: 3.2, z: -8.8 }, { f: 4, x: 4.9, z: -10.4 }, { f: 5, x: 3.6, z: -4.2 }];
+  const FLAT = { get x() { return EXIT.x - 8.2; }, get z() { return EXIT.z + 3.6; }, gy: 0.98, yaw: -Math.PI / 2 };   // flatcraft parked just outside the exit doorway
+  let L2 = null;                                // lazily-built props (kept for replays, hidden outside the scene)
+  function makeFlatcraft() {
+    const { drone, rotors } = makeDrone(); for (const k of ['ring', 'beam']) if (drone.userData[k]) { drone.remove(drone.userData[k]); drone.userData[k] = null; }
+    drone.traverse(o => { if (o.isMesh && o.material && o.material.color && o.geometry.type === 'BoxGeometry' && o.material.isMeshStandardMaterial) { o.material = o.material.clone(); o.material.color.set(0xc8a020); o.material.emissive = new THREE.Color(0x2a1e00); } });
+    const g = new THREE.Group(); g.add(drone); drone.position.set(0, 0.35, 0); drone.rotation.set(0, Math.PI, 0); drone.scale.setScalar(1.45);
+    return { group: g, rotors };
+  }
+  function makeDisguiseProp() {   // a little crow costume: dark body, maroon vest, spiky crest, grey beak
+    const g = new THREE.Group(), blk = std(0x1a1a20, { r: 0.45, m: 0.2, e: 0x08080c }), mar = std(0x4a2030, { r: 0.6 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), blk); g.add(body);
+    box(0.78, 0.42, 0.56, mar, 0, -0.14, 0.02, g); box(0.14, 0.09, 0.1, std(0xc9a227, { m: 0.6 }), 0, 0.02, -0.3, g);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 5), std(0x3a3a42, { m: 0.4 })); beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.1, -0.52); g.add(beak);
+    for (const sx of [-1, 1]) { box(0.05, 0.13, 0.13, basic(0xffffff), 0.27 * sx, 0.18, -0.26, g); box(0.06, 0.07, 0.07, basic(0x000000), 0.29 * sx, 0.18, -0.29, g); const w = box(0.5, 0.07, 0.3, blk, 0.55 * sx, 0.0, 0.08, g); w.rotation.z = 0.35 * sx; }
+    for (let i = 0; i < 6; i++) { const a = -1 + i * 0.4, sp = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.4 + (i % 3) * 0.08, 5), blk); sp.position.set(Math.sin(a) * 0.2, 0.52, Math.cos(a) * 0.1 - 0.02); sp.rotation.z = a * 0.35; sp.rotation.x = -0.25; g.add(sp); }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.025, 6, 28), basic(0xffd86a, { t: true, o: 0.75, add: true })); ring.rotation.x = Math.PI / 2; ring.position.y = -0.55; g.add(ring);
+    g.scale.setScalar(1.15); return g;
+  }
+  function makeScannerProp() {   // hand-held teleportation scanner: steel body, cyan screen, antenna, teleport ring
+    const g = new THREE.Group(), steel = std(0x2b3440, { m: 0.6, r: 0.35 });
+    box(0.62, 0.95, 0.2, steel, 0, 0, 0, g); box(0.5, 0.5, 0.03, basic(0x66f0ff), 0, 0.12, 0.115, g);
+    box(0.5, 0.02, 0.035, basic(0xffffff), 0, 0.3, 0.12, g);
+    for (let i = 0; i < 3; i++) box(0.11, 0.07, 0.04, i === 0 ? basic(0xff5a5a) : basic(0x9affc0), -0.16 + i * 0.16, -0.3, 0.115, g);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.45, 6), steel); ant.position.set(0.2, 0.68, 0); g.add(ant);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), basic(0x66f0ff)); tip.position.set(0.2, 0.93, 0); g.add(tip);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.03, 6, 28), basic(0x4ff3ff, { t: true, o: 0.8, add: true })); ring.rotation.x = Math.PI / 2; ring.position.y = -0.7; g.add(ring);
+    g.scale.setScalar(1.25); return g;
+  }
   function lv2Build() {
     if (L2) return L2;
-    const grp = new THREE.Group(), crowd = []; let k = 0;
-    const rowsDef = [[4.6, [-104, -76, 76, 104]], [6.6, [-88, -66, -44, -22, 22, 44, 66, 88]], [8.6, [-80, -60, -40, -20, 0, 20, 40, 60, 80]], [10.6, [-72, -54, -36, -18, 0, 18, 36, 54, 72]]];
-    for (const [R, angs] of rowsDef) for (const a0 of angs) {
-      const a = (a0 + ((k * 7) % 5) - 2) * Math.PI / 180, r = R + (((k * 13) % 7) - 3) * 0.12;
-      const x = LV2_SAGE.x + Math.sin(a) * r, z = LV2_SAGE.z + Math.cos(a) * r;
-      if (Math.hypot(x - LV2_ME.x, z - LV2_ME.z) < 2.1 || Math.hypot(x - LV2_GIO.x, z - LV2_GIO.z) < 1.8) { k++; continue; }
-      const cl = LV2_COLS[(k * 3) % LV2_COLS.length], sc2 = 0.82 + ((k * 5) % 6) * 0.06;
-      const m = makeFriend({ body: cl[0], wing: cl[1], scale: sc2 }); grp.add(m.group);
-      const fr = { m, x, z, yaw: 0, baseY: 0.88 * sc2, hop: 0, ph: k * 1.7, nxt: 0.4 + (k % 9) * 0.45, look: 0 };
-      m.group.position.set(x, fr.baseY, z); crowd.push(fr); k++;
-    }
+    const grp = new THREE.Group(), crowd = [];
+    LV2_CROWD.forEach((c, k) => {
+      const m = makeFriend(FRIENDS[c.f]); grp.add(m.group);
+      const fr = { m, x: c.x, z: c.z, yaw: 0, baseY: 0.88, hop: 0, ph: k * 1.7, nxt: 0.5 + k * 0.6 };
+      m.group.position.set(c.x, fr.baseY, c.z); crowd.push(fr);
+    });
     const gp = Base && Base.makeGioProp ? Base.makeGioProp() : null;
     if (gp) { gp.m.group.position.set(LV2_GIO.x, 0.7, LV2_GIO.z); grp.add(gp.m.group); }
+    const dis = makeDisguiseProp(), scn = makeScannerProp(); dis.visible = scn.visible = false; grp.add(dis); grp.add(scn);
+    const cv = document.createElement('canvas'); cv.width = 544; cv.height = 408;
+    const tex = new THREE.CanvasTexture(cv); srgb(tex);
+    const holo = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 2.48), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide })); holo.visible = false; holo.renderOrder = 6; grp.add(holo);
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), basic(0xffffff, { t: true, o: 0, add: true })); flash.visible = false; grp.add(flash);
     grp.visible = false; groups.hide.add(grp);
-    L2 = { grp, crowd, gio: gp ? { m: gp.m, x: LV2_GIO.x, z: LV2_GIO.z, yaw: 0, baseY: 0.7, hop: 0 } : null };
+    L2 = { grp, crowd, gio: gp ? { m: gp.m, x: LV2_GIO.x, z: LV2_GIO.z, yaw: 0, baseY: 0.7, hop: 0 } : null, dis, scn, holo, cv, tex, flash, hd: { rev: -1, typed: -1 } };
     return L2;
   }
-  const lv2Words = t => t.split(/\s+/).length;
+  // wrapped text for the holo readout; the newest mission lines are typed out
+  function lv2DrawHolo(L) {
+    const c = L2.cv, g = c.getContext('2d'), W = c.width, H = c.height, t = L.t, rev = L.holoRev || 0, prev = L.holoPrev || 0;
+    const typed = Math.floor(Math.max(0, t - (L.holoT || 0)) * 46);
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = 'rgba(3,22,30,0.84)'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#4ff3ff'; g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8);
+    g.strokeStyle = 'rgba(79,243,255,0.35)'; g.lineWidth = 1; for (let y = 14; y < H; y += 8) { g.beginPath(); g.moveTo(8, y); g.lineTo(W - 8, y); g.stroke(); }
+    g.fillStyle = '#aef6ff'; g.font = '800 24px Inter, Segoe UI, sans-serif'; g.fillText('TELEPORT SCANNER  \u00b7  MISSION BRIEF', 24, 46);
+    g.fillStyle = '#4ff3ff'; g.font = '700 17px Inter, Segoe UI, sans-serif'; g.fillText('OPERATION: CROWTOPIA', 24, 74);
+    g.fillRect(24, 86, W - 48, 2);
+    let y = 128, budget = typed; g.font = '700 21px Inter, Segoe UI, sans-serif';
+    LV2_MISSION.forEach((txt, i) => {
+      const shown = i < prev ? txt.length : (i < rev ? Math.max(0, Math.min(txt.length, budget)) : 0);
+      if (i >= prev && i < rev) budget -= txt.length;
+      const words = txt.slice(0, shown).split(' '), lines = []; let cur = '';
+      for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (g.measureText(tt).width > W - 130 && cur) { lines.push(cur); cur = w; } else cur = tt; }
+      if (cur) lines.push(cur);
+      g.fillStyle = i < rev ? '#4ff3ff' : 'rgba(79,243,255,0.25)'; g.fillText('0' + (i + 1), 24, y);
+      g.fillStyle = i < rev ? '#e6fdff' : 'rgba(174,246,255,0.25)';
+      if (i >= rev) g.fillText('- - - - - -', 76, y); else lines.forEach((ln, j) => g.fillText(ln, 76, y + j * 25));
+      if (i < rev && shown < txt.length && Math.floor(t * 6) % 2) g.fillRect(76 + g.measureText(lines[lines.length - 1] || '').width + 4, y - 17 + (lines.length - 1) * 25, 11, 20);
+      y += Math.max(1, lines.length) * 25 + 24;
+    });
+    g.fillStyle = 'rgba(79,243,255,0.22)'; const by = ((t * 90) % (H + 40)) - 20; g.fillRect(6, by, W - 12, 14);
+    L2.tex.needsUpdate = true;
+  }
+  // the crow disguise: the bird's yellow turns crow-black and gains Gio's spiky crest + vest (restored when the cutscene ends)
+  function applyDisguise(bird, on) {
+    const g = bird.group; if (!!g.userData.disg === !!on) return; g.userData.disg = !!on;
+    if (on) {
+      g.userData.orig = []; g.userData.extra = [];
+      g.traverse(m => {
+        if (!m.isMesh || !m.material || m.material.type !== 'MeshStandardMaterial') return; const c = m.material.color;
+        if (c.r > 0.7 && c.b < 0.35) { g.userData.orig.push([m, m.material]); const nm = m.material.clone(); nm.emissive = new THREE.Color(0x000000); nm.color.set(c.g < 0.62 ? 0x3a3a42 : 0x1a1a20); nm.metalness = 0.2; m.material = nm; }
+        else if (c.r > 0.95 && c.g > 0.9 && c.b > 0.7) { g.userData.orig.push([m, m.material]); const nm = m.material.clone(); nm.color.set(0x2a2a32); m.material = nm; }
+      });
+      const blk = std(0x1a1a20, { r: 0.5, m: 0.2 }), ex = new THREE.Group();
+      box(1.06, 0.5, 0.78, std(0x4a2030, { r: 0.6 }), 0, -0.18, 0.02, ex); box(0.16, 0.1, 0.12, std(0xc9a227, { m: 0.6 }), 0, 0.05, -0.52, ex);
+      for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3, sp = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.55 + (i % 3) * 0.1, 5), blk); sp.position.set(Math.sin(a) * 0.3, 0.72, Math.cos(a) * 0.15 - 0.05); sp.rotation.z = a * 0.35; sp.rotation.x = -0.25; ex.add(sp); }
+      g.add(ex); g.userData.extra.push(ex);
+    } else {
+      (g.userData.orig || []).forEach(([m, mat]) => { m.material = mat; }); (g.userData.extra || []).forEach(e => g.remove(e)); g.userData.orig = g.userData.extra = null;
+    }
+  }
+  const lwords = t => t.split(/\s+/).length;
   function lv2Setup() {
-    const o = S.ho, sg = H.friends[0], c = lv2Build(), L = o.lv2 = { i: -1, lt: 0, dur: 0, shot: 'wide', t: 0, ending: false, et: 0, hid: [], who: 'sage', sd: true, spk: false };
+    const o = S.ho, sg = H.friends[0], c = lv2Build(), L = o.lv2 = { i: -1, lt: 0, dur: 0, shot: 'wide', t: 0, stage: 'talk', os: 0, init: false, ending: false, et: 0, hid: [], who: 'sage', sd: true, spk: false,
+      dis: { t0: null, abs: null }, scn: { t0: null, abs: null }, holoRev: 0, holoPrev: 0, holoT: 0, flashT: null, swapped: false, walking: false, cy: 0, hx: 0, camP: new THREE.Vector3(), camInit: false };
+    if (!FL) buildFly();   // the surface scene for the end of the cutscene (built now, while the screen is still black)
     for (const fr of H.friends) if (fr !== sg && fr.m.group.visible) { L.hid.push(fr.m.group); fr.m.group.visible = false; }
     for (const n of (H.npcs || [])) if (n.m.group.visible) { L.hid.push(n.m.group); n.m.group.visible = false; }   // Giovanni's usual post, the scientist, the dealer and Jerry are all out of this scene
     sg.x = sg.hx; sg.z = sg.hz; sg.tgt = null; sg.hop = 0;
     o.x = LV2_ME.x; o.z = LV2_ME.z; o.y = 0; o.vy = 0; o.yaw = 0; o.near = null; o.talking = null;
-    c.grp.visible = true; c.crowd.forEach(fr => { fr.hop = 0; });
+    c.grp.visible = true; c.crowd.forEach(fr => { fr.hop = 0; }); c.dis.visible = c.scn.visible = c.holo.visible = c.flash.visible = false;
+    if (H.craft) { H.craft.group.position.set(FLAT.x, FLAT.gy, FLAT.z); H.craft.group.rotation.y = FLAT.yaw; }
     $('hoTalk').classList.remove('on'); const hb = $('tpHead'); if (hb) hb.classList.remove('on');
     document.body.classList.add('storyOn', 'lv2On');
-    const hint = $('lv2Hint'); if (hint) hint.textContent = G.mode === 'mobile' ? 'TAP · next    |    PAUSE · skip' : `${keysFor('headbutt', 1)} / ENTER · next    |    ${keysFor('pause', 1)} · skip`;
+    const hint = $('lv2Hint'); if (hint) hint.textContent = G.mode === 'mobile' ? 'TAP \u00b7 next    |    PAUSE \u00b7 skip' : `${keysFor('headbutt', 1)} / ENTER \u00b7 next    |    ${keysFor('pause', 1)} \u00b7 skip`;
     // fade in from black as if SAGE has just begun speaking
     const f = fadeEl(); f.style.transition = 'none'; f.classList.add('on'); void f.offsetWidth; f.style.transition = 'opacity 1.5s ease-out'; f.classList.remove('on');
-    BB.lv2 = { started: true, line: 0, lines: LV2_CUT.length, done: false, skipped: false, crowd: c.crowd.length, gio: !!c.gio, who: 'sage' };
+    BB.lv2 = { started: true, line: 0, lines: LV2_CUT.length, done: false, skipped: false, crowd: c.crowd.length, gio: !!c.gio, who: 'sage', stage: 'talk', disguised: false, scanner: false, flatcraft: !!H.craft };
     S.camInit = false; lv2Next();
   }
+  function lv2Pos(which) { return which === 'dis' ? LV2_DIS : LV2_SCN; }
   function lv2Next() {
-    const o = S.ho, L = o && o.lv2; if (!L || L.ending) return;
+    const o = S.ho, L = o && o.lv2; if (!L || L.ending || L.stage !== 'talk') return;
     L.i++; L.lt = 0;
-    if (L.i >= LV2_CUT.length) { lv2End(false); return; }
+    if (L.i >= LV2_CUT.length) { lv2Outro(); return; }
     const T = LV2_CUT[L.i], sg = H.friends[0]; L.shot = T.shot; L.who = T.s; L.sd = false;
+    if (T.give) { const it = T.give === 'disguise' ? L.dis : L.scn; it.t0 = L.t; if (T.give === 'scanner') BB.lv2.scanner = true; Audio.play('chime'); L.giveSide = T.give; }
+    if (T.holo) { L.holoPrev = L.holoRev; L.holoRev = T.holo; L.holoT = L.t; Audio.play('ui'); }
     const grpOf = T.s === 'gio' && L2.gio ? L2.gio.m.group : sg.m.group;
-    const anchor = T.s === 'bird' ? meAnchor : out => { grpOf.updateMatrixWorld(); return out.setFromMatrixPosition(grpOf.matrixWorld).add(_c.set(0, T.s === 'gio' ? 1.35 : 1.9, 0)); };
+    const anchor = T.s === 'bird' ? meAnchor : T.s === 'scanner' ? (out => out.set(LV2_SCN.x, LV2_SCN.y - 0.7, LV2_SCN.z)) : (out => { grpOf.updateMatrixWorld(); return out.setFromMatrixPosition(grpOf.matrixWorld).add(_c.set(0, T.s === 'gio' ? 1.35 : 1.9, 0)); });
     L.dur = clamp(1.8 + lwords(T.text) * 0.36, 2.4, 7.5);
-    Bubbles.reset(); Bubbles.say({ who: T.s === 'bird' ? 'bird' : 'friend', id: T.s, name: T.s === 'bird' ? 'YOU' : T.s === 'gio' ? 'GIO' : 'SAGE', text: T.text, anchor, dur: L.dur + 8 });
-    L.spk = T.s === 'bird' ? false : Voice.speak(T.text, () => { L.sd = true; }, T.s === 'gio' ? LV2_GIO_V : SAGE_V);   // spoken aloud (falls back to text only when no voice is available)
-    if (T.s === 'bird') Audio.play('birdChirp'); else if (T.s === 'sage') sg.hop = 0.3; else if (L2.gio) L2.gio.hop = 0.3;
+    Bubbles.reset(); const b = Bubbles.say({ who: T.s === 'bird' ? 'bird' : 'friend', id: T.s, name: T.s === 'bird' ? 'YOU' : T.s === 'gio' ? 'GIO' : T.s === 'scanner' ? 'SCANNER' : 'SAGE', text: T.text, anchor, dur: L.dur + 8 });
+    if (T.s === 'scanner' && b && b.el) b.el.classList.add('scan');
+    L.spk = T.s === 'bird' ? false : Voice.speak(T.text, () => { L.sd = true; }, T.s === 'gio' ? LV2_GIO_V : T.s === 'scanner' ? LV2_SCAN_V : SAGE_V);   // spoken aloud (falls back to text only when no voice is available)
+    if (T.s === 'bird') Audio.play('birdChirp'); else if (T.s === 'sage') sg.hop = 0.3; else if (T.s === 'gio' && L2.gio) L2.gio.hop = 0.3;
     BB.lv2.line = L.i + 1; BB.lv2.who = T.s; BB.lv2.text = T.text; BB.lv2.speaking = !!L.spk;
   }
-  function lv2End(skipped) {
-    const o = S.ho, L = o && o.lv2; if (!L || L.ending) return;
-    L.ending = true; L.et = 0; Voice.stop(); Bubbles.reset();
-    BB.lv2.done = true; BB.lv2.skipped = !!skipped;
-    const f = fadeEl(); f.style.transition = 'opacity ' + (skipped ? '0.45' : '0.9') + 's ease-in'; f.classList.add('on'); L.fadeLen = skipped ? 0.5 : 1.0;
+  // ---- outro: disguise on -> walk to the flatcraft -> board -> taxi into the exit lift -> up the shaft -> surface -> fly away -> stage hook
+  function lv2Stage(L, st) { L.stage = st; L.os = 0; L.init = false; BB.lv2.stage = st; }
+  function lv2Outro() { const o = S.ho, L = o.lv2; Voice.stop(); Bubbles.reset(); L.shot = 'don'; L.dis.abs = L.t; L.scn.abs = L.t; L.flashT = L.t; Audio.play('chime'); lv2Stage(L, 'don'); }
+  function lv2Tick(dt, o) {
+    const L = o.lv2; if (!L) return false;
+    L.walking = false;
+    if (o.phase === 'lv2stage') return false;
+    if (L.ending) { L.et += dt; if (L.et > L.fadeLen) { lv2ToStage(true); } return false; }
+    if (L.stage === 'talk') { L.lt += dt; if (L.lt > L.dur && (!L.spk || L.sd || L.lt > L.dur + 6)) lv2Next(); o.yaw = 0; return false; }
+    L.os += dt; const os = L.os, f = fadeEl(), th = 0.1;
+    if (L.stage === 'don') {
+      if (os > 0.5 && !L.swapped) { L.swapped = true; applyDisguise(H.me, true); BB.lv2.disguised = true; Audio.play('birdChirp'); }
+      o.yaw = os < 1.0 ? smooth(clamp(os / 1.0, 0, 1)) * Math.PI * 2 : 0;
+      if (os > 2.0) { lv2Stage(L, 'walk'); }
+    } else if (L.stage === 'walk') {
+      L.shot = 'walk'; const tx = FLAT.x - 2.2, tz = FLAT.z, dx = tx - o.x, dz = tz - o.z, d = Math.hypot(dx, dz);
+      if (d < 0.35) { lv2Stage(L, 'board'); L.bx = o.x; L.bz = o.z; } else { const st = Math.min(d, 7.2 * dt); o.x += dx / d * st; o.z += dz / d * st; o.yaw = Math.atan2(-dx, -dz); L.walking = true; }
+    } else if (L.stage === 'board') {
+      L.shot = 'board'; const k = clamp(os / 0.9, 0, 1); o.x = lerp(L.bx, FLAT.x, smooth(k)); o.z = lerp(L.bz, FLAT.z, smooth(k)); o.y = 0.1 * smooth(k) + Math.sin(k * Math.PI) * 1.2; o.yaw = FLAT.yaw;
+      if (!L.init) { L.init = true; Audio.play('servo'); }
+      if (os > 0.9) lv2Stage(L, 'taxi');
+    } else if (L.stage === 'taxi') {
+      L.shot = 'craft'; const k = clamp(os / 2.4, 0, 1), kz = clamp(k * 2.4, 0, 1); L.cx = lerp(FLAT.x, EXIT.x, smooth(k)); L.cz = lerp(FLAT.z, EXIT.z, smooth(kz)); L.cy = 0;
+      o.x = L.cx; o.z = L.cz; o.y = 0.1; o.yaw = FLAT.yaw; if (os > 2.4) lv2Stage(L, 'rise');
+    } else if (L.stage === 'rise') {
+      L.shot = 'rise'; if (!L.init) { L.init = true; Audio.play('teleport'); }
+      L.cy = lerp(0, 15, smooth(clamp(os / 2.8, 0, 1))); L.cx = EXIT.x; L.cz = EXIT.z; o.x = EXIT.x; o.z = EXIT.z; o.y = 0.1 + L.cy; o.yaw = FLAT.yaw;
+      if (os > 2.2 && !L.fadedOut) { L.fadedOut = true; f.style.transition = 'opacity 0.5s ease-in'; f.classList.add('on'); }
+      if (os > 2.8) { lv2Surface(true); lv2Stage(L, 'surf1'); }
+    } else if (L.stage === 'surf1') {
+      L.shot = 'surf'; if (!L.init) { L.init = true; f.style.transition = 'opacity 0.6s ease-out'; f.classList.remove('on'); L.fadedOut = false; Audio.play('servo'); }
+      L.sy = lerp(-FL.DEP + 1.65, 15, smooth(clamp(os / 2.6, 0, 1))); L.sz = 0;
+      if (os > 2.6) lv2Stage(L, 'surf2');
+    } else if (L.stage === 'surf2') {
+      L.shot = 'surf'; const k = clamp(os / 4.4, 0, 1); L.sz = 230 * k * k; L.sy = 15 + 16 * smooth(k);
+      if (os > 3.6 && !L.fadedOut) { L.fadedOut = true; f.style.transition = 'opacity 0.8s ease-in'; f.classList.add('on'); }
+      if (os > 4.5) { lv2ToStage(false); return true; }
+    }
+    return false;
   }
-  function lv2Finish() {
-    const o = S.ho, L = o.lv2; if (!L) return;
-    L.hid.forEach(g => { g.visible = true; }); if (L2) L2.grp.visible = false;
-    o.lv2 = null; document.body.classList.remove('storyOn', 'lv2On'); capt('');
-    endHideout();
-    const f = fadeEl(); setTimeout(() => { f.style.transition = ''; f.classList.remove('on'); }, 60);
-    const tip = $('codeHint'); if (tip) { tip.textContent = 'Level 2 is unlocked. The stage is still coming soon.'; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 3200); }
+  // ---- the surface scene (the same corrupted night sky + hatch as the flying cutscene)
+  function lv2Surface(on) {
+    if (!FL) return;
+    if (on) {
+      groups.hide.visible = false; FL.g.visible = true; camera.near = 0.1; camera.far = 1200; camera.fov = 55; camera.updateProjectionMatrix();
+      sc.background = new THREE.Color(0x07060a); sc.fog = new THREE.Fog(0x0d0a10, 40, 340);
+      FL.doors.forEach(d => { d.g.position.x = d.sx * (FL.HW / 2 + FL.HW * 1.05); }); FL.craft.visible = true; FL.me.group.visible = true;
+      applyDisguise(FL.me, true); S.camInit = false;
+      FL.cheer.forEach((c, i) => { c.group.position.y = -FL.DEP + 0.88; });
+    } else {
+      FL.g.visible = false; FL.doors.forEach(d => { d.g.position.x = d.sx * FL.HW / 2; }); applyDisguise(FL.me, false); FL.me.wings.forEach(w => { w.pivot.rotation.z = 0; });
+      FL.me.group.rotation.set(0, 0, 0); FL.craft.rotation.set(0, 0, 0);
+      sc.background = new THREE.Color(0x1c1814); sc.fog = new THREE.Fog(0x2a241c, 42, 155);
+    }
   }
   function lv2Pose(dt, o) {
-    const L = o.lv2, sg = H.friends[0], sp = L.ending ? null : L.who;
-    L.t += dt;
-    // crowd: face SAGE (and whoever is speaking), murmur, hop, flutter
-    const tgt = sp === 'gio' && L2.gio ? L2.gio : sg, tx0 = sp === 'bird' ? o : tgt;
+    const L = o.lv2, sg = H.friends[0], gi = L2.gio, t = (L.t += dt), sp = L.stage === 'talk' ? L.who : 'bird';
+    // gifts: fly from Giovanni to hover in front of the player; absorbed into the satchel when the disguise goes on
+    for (const key of ['dis', 'scn']) {
+      const it = L[key], ob = L2[key], hv = lv2Pos(key);
+      if (it.t0 == null) { ob.visible = false; continue; }
+      const k = smooth(clamp((t - it.t0) / 1.0, 0, 1)), gx = gi ? gi.x : LV2_GIO.x, gz = gi ? gi.z : LV2_GIO.z;
+      let x = lerp(gx, hv.x, k), y = lerp(1.5, hv.y, k) + Math.sin(k * Math.PI) * 0.9 + Math.sin(t * 2.4 + (key === 'dis' ? 0 : 2)) * 0.07 * k, z = lerp(gz, hv.z, k), sc2 = 1;
+      if (it.abs != null) { const ka = smooth(clamp((t - it.abs) / 0.55, 0, 1)); x = lerp(x, o.x, ka); y = lerp(y, 1.1, ka); z = lerp(z, o.z, ka); sc2 = 1 - ka; ob.visible = ka < 1; } else ob.visible = true;
+      ob.position.set(x, y, z); ob.scale.setScalar((key === 'dis' ? 1.5 : 1.25) * Math.max(0.001, sc2) * (0.4 + 0.6 * k));
+      ob.rotation.y = key === 'dis' ? t * 1.1 : Math.sin(t * 0.8) * 0.45;
+    }
+    // holo readout floats beside the scanner and faces the camera
+    const ho = L2.holo; ho.visible = L.holoRev > 0 && L.scn.abs == null && L.stage === 'talk';
+    if (ho.visible) { ho.position.set(LV2_SCN.x + 0.9, LV2_SCN.y + 1.55, LV2_SCN.z); ho.rotation.set(0, Math.atan2(camera.position.x - ho.position.x, camera.position.z - ho.position.z), 0); L.hdT = (L.hdT || 0) - dt; if (L.hdT <= 0) { L.hdT = 0.06; lv2DrawHolo(L); } }
+    // flash when the disguise goes on
+    const fl = L2.flash; if (L.flashT != null) { const ka = clamp((t - L.flashT) / 0.9, 0, 1); fl.visible = ka < 1; fl.position.set(o.x, 1.2, o.z); fl.scale.setScalar(0.4 + ka * 1.5); fl.material.opacity = 0.42 * Math.sin(Math.min(1, ka * 1.6) * Math.PI) * (1 - ka * 0.4); } else fl.visible = false;
+    // crowd: face SAGE (and whoever is speaking), murmur, hop, flutter; they all turn to watch the bird leave and cheer
+    const out = L.stage !== 'talk', scnT = { x: LV2_SCN.x, z: LV2_SCN.z };
+    const tx0 = out || sp === 'bird' ? o : sp === 'gio' && gi ? gi : sp === 'scanner' ? scnT : sg;
     for (const fr of L2.crowd) {
-      const want = Math.atan2(-(tx0.x - fr.x), -(tx0.z - fr.z)) + Math.sin(L.t * 0.7 + fr.ph) * 0.28;
+      const want = Math.atan2(-(tx0.x - fr.x), -(tx0.z - fr.z)) + Math.sin(t * 0.7 + fr.ph) * (out ? 0.08 : 0.28);
       fr.yaw += Math.atan2(Math.sin(want - fr.yaw), Math.cos(want - fr.yaw)) * Math.min(1, dt * 4);
-      fr.nxt -= dt; if (fr.nxt <= 0) { fr.hop = 0.35; fr.nxt = 1.2 + Math.random() * 3.4; if (Math.random() < 0.18) Audio.play('birdChirp'); }
+      fr.nxt -= dt; if (fr.nxt <= 0) { fr.hop = 0.35; fr.nxt = out ? 0.5 + Math.random() * 0.9 : 1.2 + Math.random() * 3.4; if (Math.random() < (out ? 0.3 : 0.2)) Audio.play('birdChirp'); }
       fr.hop = Math.max(0, fr.hop - dt);
-      fr.m.group.position.set(fr.x, fr.baseY + (fr.hop > 0 ? Math.sin(fr.hop / 0.35 * Math.PI) * 0.45 : 0) + Math.sin(L.t * 4 + fr.ph) * 0.025, fr.z);
-      fr.m.group.rotation.y = fr.yaw; fr.m.group.rotation.x = Math.sin(L.t * 3.1 + fr.ph) * 0.05;
-      const fl = (Math.sin(L.t * 2.2 + fr.ph * 3) > 0.82 || fr.hop > 0) ? Math.sin(L.t * 24 + fr.ph) * 0.6 : 0;
-      fr.m.wings.forEach(w => { w.pivot.rotation.z = fl * w.sx; });
+      fr.m.group.position.set(fr.x, fr.baseY + (fr.hop > 0 ? Math.sin(fr.hop / 0.35 * Math.PI) * (out ? 0.6 : 0.45) : 0) + Math.sin(t * 4 + fr.ph) * 0.025, fr.z);
+      fr.m.group.rotation.y = fr.yaw; fr.m.group.rotation.x = Math.sin(t * 3.1 + fr.ph) * 0.05;
+      const fw = out ? Math.sin(t * 22 + fr.ph) * 0.7 : (Math.sin(t * 2.2 + fr.ph * 3) > 0.82 || fr.hop > 0) ? Math.sin(t * 24 + fr.ph) * 0.6 : 0;
+      fr.m.wings.forEach(w => { w.pivot.rotation.z = fw * w.sx; });
     }
     // Giovanni beside SAGE: turns to the speaker, speaks with his wings
-    const gi = L2.gio;
     if (gi) {
-      const gt = sp === 'gio' ? o : (sp === 'bird' ? o : { x: (sg.x + o.x) / 2, z: (sg.z + o.z) / 2 });
+      const gt = sp === 'gio' || sp === 'bird' || out ? o : sp === 'scanner' ? scnT : { x: (sg.x + o.x) / 2, z: (sg.z + o.z) / 2 };
       const want = Math.atan2(-(gt.x - gi.x), -(gt.z - gi.z));
       gi.yaw += Math.atan2(Math.sin(want - gi.yaw), Math.cos(want - gi.yaw)) * Math.min(1, dt * 4);
       gi.hop = Math.max(0, gi.hop - dt); if (Math.random() < dt * 0.25) gi.hop = 0.3;
-      gi.m.group.position.set(gi.x, gi.baseY + (gi.hop > 0 ? Math.sin(gi.hop / 0.3 * Math.PI) * 0.35 : 0) + Math.sin(L.t * 3 + 1) * 0.02, gi.z);
-      gi.m.group.rotation.y = gi.yaw; gi.m.group.rotation.x = sp === 'gio' ? Math.sin(L.t * 9) * 0.06 : 0;
-      const ta = sp === 'gio' ? Math.sin(L.t * 16) * 0.5 : 0;
+      gi.m.group.position.set(gi.x, gi.baseY + (gi.hop > 0 ? Math.sin(gi.hop / 0.3 * Math.PI) * 0.35 : 0) + Math.sin(t * 3 + 1) * 0.02, gi.z);
+      gi.m.group.rotation.y = gi.yaw; gi.m.group.rotation.x = sp === 'gio' && !out ? Math.sin(t * 9) * 0.06 : 0;
+      const ta = sp === 'gio' && !out ? Math.sin(t * 16) * 0.5 : out ? Math.sin(t * 20) * 0.5 : 0;
       gi.m.wings.forEach(w => { w.pivot.rotation.z = 0.3 * w.sx + ta * w.sx; });
     }
+    // flatcraft: follows the bird from boarding on (the parked one in the hideout, then the one in the surface scene)
+    if (H.craft) {
+      const st = L.stage, rid = st === 'taxi' || st === 'rise', spin = st === 'board' ? 10 + L.os * 30 : rid ? 34 : 0.5;
+      if (rid) { H.craft.group.position.set(L.cx, FLAT.gy + L.cy, L.cz); } else if (st === 'board') { H.craft.group.position.set(FLAT.x, FLAT.gy, FLAT.z); }
+      H.craft.rotors.forEach(r => { r.rotation.y += spin * dt; });
+    }
+    if (L.stage === 'surf1' || L.stage === 'surf2') {
+      const me = FL.me.group, cr = FL.craft, y = L.sy, z = L.sz;
+      me.position.set(0, y, z); cr.position.set(0, y, z); me.rotation.set(0, L.stage === 'surf2' ? Math.PI : 0, Math.sin(t * 1.3) * 0.06); cr.rotation.copy(me.rotation);
+      FL.me.wings.forEach(w => { w.pivot.rotation.z = Math.sin(t * 24) * 0.9 * w.sx; }); FL.rotors.forEach(r => { r.rotation.y += 40 * dt; });
+      FL.cheer.forEach((c, i) => { const hp = Math.abs(Math.sin(t * 9 + i * 1.7)) * 0.7; c.group.position.y = -FL.DEP + 0.88 + hp; c.wings.forEach(w => { w.pivot.rotation.z = Math.sin(t * 26 + i) * 0.9 * w.sx; }); });
+    }
   }
-  function lv2Cam(o) {
+  function lv2Cam(o, dt) {
     const L = o.lv2, t = L.t, sw = Math.sin(t * 0.35) * 0.35, sh = L.shot;
     if (sh === 'sage') { _a.set(1.1 + sw, 3.0, -5.5); _b.set(0, 2.6, -11); }
     else if (sh === 'two') { _a.set(3.6 + sw, 3.3, -6.4); _b.set(-1.2, 2.0, -10.6); }
     else if (sh === 'gio') { _a.set(1.9 + sw * 0.6, 2.4, -6.7); _b.set(-2.4, 1.5, -10.0); }
-    else if (sh === 'crowd') { _a.set(11.5, 6.6 + sw * 0.4, -9.5 + sw); _b.set(-1, 0.6, -6.5); }
+    else if (sh === 'crowd') { _a.set(8.6, 4.4 + sw * 0.4, -3.2 + sw); _b.set(-0.5, 1.2, -8.2); }
+    else if (sh === 'items') { _a.set(3.4 + sw * 0.5, 2.8, -4.6); _b.set(-0.2, 2.1, -8.0); }
+    else if (sh === 'scan') { _a.set(1.6 + sw * 0.4, 3.1, -3.4); _b.set(1.0, 2.8, -8.0); }
     else if (sh === 'bird') { _a.set(1.7, 2.9, -9.6); _b.set(0, 1.5, -6.4); }
-    else { _a.set(-3.6 + sw, 8.4, 8.2); _b.set(0.3, 1.0, -9.2); }
+    else if (sh === 'don') { _a.set(2.9, 2.5, -9.4); _b.set(0, 1.5, -6.4); }
+    else if (sh === 'board') { _a.set(FLAT.x - 1.5, 5.2, FLAT.z - 8.0); _b.set(FLAT.x, 1.0, FLAT.z); }
+    else if (sh === 'walk') { _a.set(o.x - 6.5, 3.4, o.z + 5.0); _b.set(o.x + 2.5, 1.2 + o.y * 0.6, o.z); }
+    else if (sh === 'craft') { _a.set(EXIT.x + 3.4, 2.9, EXIT.z + 0.5); _b.set(L.cx, 1.4, L.cz); }
+    else if (sh === 'rise') { _a.set(EXIT.x - 3.6, 2.2 + L.cy * 0.35, EXIT.z + 3.4); _b.set(EXIT.x, L.cy + 1.0, EXIT.z); }
+    else if (sh === 'stageCard') { _a.set(Math.sin(t * 0.2) * 3, 9 + Math.sin(t * 0.3) * 0.6, 60); _b.set(-150, 92, -520); }
+    else if (sh === 'surf') {
+      const y = L.sy, z = L.sz;
+      if (L.stage === 'surf1') { _a.set(5.2, y + 7, 5.2); _b.set(0, y - 1, 0); L.camP.copy(_a); L.camInit = false; }
+      else { if (!L.camInit) { L.camP.set(5.2, 22, 5.2); L.camInit = true; } const tg = _c.set(9, y + 4, z - 17); L.camP.lerp(tg, 1 - Math.exp(-1.3 * dt)); _a.copy(L.camP); _b.set(0, y, z); }
+    }
+    else { _a.set(-3.5 + sw, 4.8, -0.5); _b.set(0.5, 1.8, -9.5); }
   }
-  const lwords = lv2Words;
+  // ===================================================================================================================
+  // LEVEL 2 STAGE HOOK.  startLevel2Stage(info) runs when the opening cutscene ends (info.skipped = true when it was skipped).
+  // info = { skipped, disguised: true, scanner: true } -> the bird is now in its crow disguise with the teleportation scanner,
+  // mission: infiltrate Crowtopia as a spy, learn the source of the tech giant's power, map its sectors, free the birds still held.
+  // The real level-2 stage is not designed yet. To add it: either assign  BB.onLevel2Start = info => { ...build + start the stage...; return true; }
+  // (returning true skips the placeholder), or replace the placeholder body below. The placeholder is the 'LEVEL 2: CROWTOPIA'
+  // title card over the dark surface sky, with a way back (Enter / tap / pause -> level select).  Also exposed as BB.Story.startLevel2Stage.
+  // ===================================================================================================================
+  function startLevel2Stage(info) {
+    info = info || {}; const o = S.ho; if (!o) return;
+    BB.level2 = { started: true, disguised: true, scanner: true, skipped: !!info.skipped, t: G.time };
+    if (typeof BB.onLevel2Start === 'function') { try { if (BB.onLevel2Start(info)) return; } catch (e) { console.error(e); } }
+    // placeholder start state
+    Voice.stop(); Bubbles.reset(); capt('');
+    if (!(o.lv2 && o.lv2.stage && o.lv2.stage.startsWith('surf'))) lv2Surface(true);
+    if (o.lv2) o.lv2.shot = 'stageCard';
+    FL.craft.visible = false; FL.me.group.visible = false; FL.cheer.forEach(c => { c.group.visible = false; });
+    o.phase = 'lv2stage'; o.t = 0; S.camInit = false;
+    document.body.classList.add('lv2CardOn'); const cd = $('lv2Card'); if (cd) cd.classList.add('on');
+    const f = fadeEl(); f.style.transition = 'opacity 0.9s ease-out'; f.classList.remove('on');
+  }
+  function lv2ToStage(skipped) {
+    const o = S.ho; if (!o || !o.lv2) return;
+    Voice.stop(); Bubbles.reset(); BB.lv2.done = true; BB.lv2.skipped = !!skipped;
+    document.body.classList.remove('storyOn');
+    startLevel2Stage({ skipped: !!skipped, disguised: true, scanner: true });
+  }
+  function lv2Back() {   // from the placeholder card back to level select; puts the hideout exactly as it was
+    const o = S.ho, L = o && o.lv2; if (!o || o.phase !== 'lv2stage') return;
+    L.hid.forEach(g => { g.visible = true; }); if (L2) L2.grp.visible = false; FL.craft.visible = true; FL.me.group.visible = true; FL.cheer.forEach(c => { c.group.visible = true; });
+    lv2Surface(false); applyDisguise(H.me, false);
+    if (H.craft) { H.craft.group.position.set(FLAT.x, FLAT.gy, FLAT.z); H.craft.group.rotation.y = FLAT.yaw; }
+    o.lv2 = null; document.body.classList.remove('storyOn', 'lv2On', 'lv2CardOn'); const cd = $('lv2Card'); if (cd) cd.classList.remove('on');
+    endHideout();
+    const f = fadeEl(); setTimeout(() => { f.style.transition = ''; f.classList.remove('on'); }, 60);
+    const tip = $('codeHint'); if (tip) { tip.textContent = 'Level 2 is unlocked. The stage is still coming soon.'; tip.style.display = 'block'; setTimeout(() => { tip.style.display = 'none'; }, 3200); }
+  }
+  function lv2End(skipped) {   // skip: fade out, straight into the level-2 start (no level select)
+    const o = S.ho, L = o && o.lv2; if (!L || L.ending || o.phase !== 'lv2') return;
+    L.ending = true; L.et = 0; Voice.stop(); Bubbles.reset();
+    const f = fadeEl(); f.style.transition = 'opacity 0.45s ease-in'; f.classList.add('on'); L.fadeLen = 0.5;
+  }
   function level2() {
     if (S.mode === 'ho' || S.mode === 'fly' || S.mode === 'cmd') return false;
     if (Math.max(1, Save.data.unlockedLevel || 1) < 2 && !DEBUG.hideout) return false;
-    BB.lv2 = null; S.camInit = false; hideout({ lv2: true }); return true;
+    BB.lv2 = null; BB.level2 = null; S.camInit = false; hideout({ lv2: true }); return true;
   }
   const sageMet = () => !!(Save.data.sageMet || (BB.hideout && BB.hideout.sageCut && BB.hideout.sageCut.done));
   const ROOM = { x: -41, z: -5, hx: 11, hz: 9 };   // v4.15: was the birds-found room; now the tech-room footprint (kept as ROOM for older hooks)
@@ -8159,6 +8375,7 @@ const Story = (() => {
       return { f, m, hx: f.x, hz: f.z, x: f.x, z: f.z, yaw: Math.random() * 6, tgt: null, wait: Math.random() * 3, hop: 0, talkN: 0, baseY: m.group.position.y }; });
     const me = makeBird(); g.add(me.group);
     H = { friends, me, beam, pad, lamps, perches, rim, shafts, sign: H_SIGN, npcs: [] };
+    { const fc = makeFlatcraft(); fc.group.position.set(FLAT.x, FLAT.gy, FLAT.z); fc.group.rotation.y = FLAT.yaw; g.add(fc.group); H.craft = fc; walls.push({ x0: FLAT.x - 1.3, x1: FLAT.x + 1.3, z0: FLAT.z - 1.3, z1: FLAT.z + 1.3 }); }   // v4.22: the flatcraft parked by the hideout exit
     Base = createHideBase(baseApi()); Base.build(g, H);
   }
   let Base = null;
@@ -8173,7 +8390,11 @@ const Story = (() => {
     let el = $('hoHud'); if (el) return el;
     el = document.createElement('div'); el.id = 'hoHud';
     el.innerHTML = `<div class="hoTop"><span class="hoPill">${icon('home')}HIDEOUT</span><span class="hoPill" id="hoFound">${icon('birdi')}<b>RESCUED 0</b></span></div>
-      <div id="hoTalk" class="hoTalk"></div><div id="hoToast" class="hoToast"></div><div id="hoHint" class="hoHint"></div><div id="hoFade"></div><div id="lv2Hint" class="lv2Hint"></div>`;
+      <div id="hoTalk" class="hoTalk"></div><div id="hoToast" class="hoToast"></div><div id="hoHint" class="hoHint"></div><div id="hoFade"></div><div id="lv2Hint" class="lv2Hint"></div>
+      <div id="lv2Card" class="lv2Card"><div class="lv2k">LEVEL 2</div><div class="lv2t">CROWTOPIA</div><div class="lv2s">STAGE COMING SOON</div>
+      <div class="lv2n">You are in your crow disguise, with the teleportation scanner.<br>Mission: infiltrate Crowtopia as a spy, learn the source of the tech giant's power, map its sectors and free the birds still held.</div>
+      <button class="ui lv2b" id="lv2Back">\u25c2 BACK TO LEVEL SELECT</button></div>`;
+    const lb = el.querySelector('#lv2Back'); if (lb) lb.addEventListener('click', e => { e.stopPropagation(); Audio.play('ui'); lv2Back(); });
     $('view').appendChild(el); return el;
   }
   function toast(t, dur = 3) { const e = $('hoToast'); e.textContent = t; e.classList.add('on'); S.toastT = dur; }
@@ -8255,6 +8476,7 @@ const Story = (() => {
   function hoKey(code) {
     const o = S.ho; if (!o) return;
     const is = a => isAct(code, a);
+    if (o.phase === 'lv2stage') { if (is('pause') || is('confirm') || is('headbutt') || is('interact') || code === 'BtnStart' || code === 'Enter' || code === 'NumpadEnter') lv2Back(); return; }
     if (o.phase === 'lv2') { if (is('pause') || code === 'BtnStart') lv2End(true); else if (is('headbutt') || is('interact') || is('confirm') || code === 'Enter' || code === 'NumpadEnter') lv2Next(); return; }
     if (o.phase === 'sage') { if (is('pause') || code === 'BtnStart') endSage(true); else if (is('headbutt') || is('interact') || is('confirm') || code === 'Enter') sageNext(); return; }
     if (Base && Base.key(code, o)) return;
@@ -8346,11 +8568,8 @@ const Story = (() => {
       if (c.ap) { c.ap.t += dt; const k = smooth(clamp(c.ap.t / c.ap.dur, 0, 1)); c.fr.x = lerp(c.ap.x0, c.ap.x1, k); c.fr.z = lerp(c.ap.z0, c.ap.z1, k); if (k < 1 && c.fr.hop <= 0) c.fr.hop = 0.35; }
       const wy = Math.atan2(-(c.fr.x - o.x), -(c.fr.z - o.z)); o.yaw += Math.atan2(Math.sin(wy - o.yaw), Math.cos(wy - o.yaw)) * Math.min(1, dt * 4);
       c.lt += dt; if (c.lt > c.dur + (c.i === -1 && c.ap ? c.ap.dur : 0)) { sageNext(); if (o.phase !== 'sage') return; }
-    } else if (o.phase === 'lv2') {
-      const L = o.lv2;
-      if (L.ending) { L.et += dt; if (L.et > L.fadeLen) { lv2Finish(); return; } }
-      else { L.lt += dt; if (L.lt > L.dur && (!L.spk || L.sd || L.lt > L.dur + 6)) lv2Next(); }
-      o.yaw = 0;
+    } else if (o.phase === 'lv2' || o.phase === 'lv2stage') {
+      if (o.phase === 'lv2stage') { if (o.lv2) o.lv2.t += dt; } else { if (lv2Tick(dt, o)) return; if (o.lv2 && o.lv2.walking) moving = true; }
     } else if (o.phase === 'out') {
       if (o.how === 'exit') { o.x = lerp(o.x, EXIT.x, 1 - Math.exp(-6 * dt)); o.z = lerp(o.z, EXIT.z, 1 - Math.exp(-6 * dt)); o.y += (2 + o.t * 14) * dt; o.yaw += dt * 4; moving = true; }
       if (o.t > 0.9) $('hoFade').classList.add('on');
@@ -8371,7 +8590,7 @@ const Story = (() => {
       return;
     }
     // player bird pose (v4.16: walk / bob / flap during intro + first-visit cutscenes; always flying in the sim)
-    const cutting = o.phase === 'lv2' || o.phase === 'sage' || o.phase === 'sci' || o.phase === 'shopcut' || o.phase === 'crows';
+    const cutting = o.phase === 'lv2' || o.phase === 'lv2stage' || o.phase === 'sage' || o.phase === 'sci' || o.phase === 'shopcut' || o.phase === 'crows';
     const walkCut = (o.phase === 'in' && o.walkIn) || moving;
     me.position.set(o.x, 0.88 + o.y, o.z); me.rotation.set(0, o.yaw, 0);
     let flapW;
@@ -8397,13 +8616,14 @@ const Story = (() => {
       fr.m.group.position.set(fr.x, fr.baseY + (fr.hop > 0 ? Math.sin(fr.hop / 0.35 * Math.PI) * 0.6 : 0) + Math.sin(S.t * 5 + fr.x) * 0.03, fr.z);
       fr.m.group.rotation.y = fr.yaw;
       fr.m.group.rotation.x = Math.sin(S.t * 4.2 + fr.z) * (cutting || fr.hop > 0 ? 0.08 : 0.03);
-      const ta = o.talking === fr || (o.cut && o.cut.fr === fr) || (o.phase === 'lv2' && o.lv2 && fr === H.friends[0] && o.lv2.who === 'sage' && !o.lv2.ending) ? Math.sin(S.t * 18) * 0.55 : fr.hop > 0 ? Math.sin(S.t * 30) * 0.8 : cutting ? Math.sin(S.t * 10) * 0.28 : 0;
+      const ta = o.talking === fr || (o.cut && o.cut.fr === fr) || (o.phase === 'lv2' && o.lv2 && fr === H.friends[0] && o.lv2.who === 'sage' && o.lv2.stage === 'talk' && !o.lv2.ending) ? Math.sin(S.t * 18) * 0.55 : fr.hop > 0 ? Math.sin(S.t * 30) * 0.8 : cutting ? Math.sin(S.t * 10) * 0.28 : 0;
       fr.m.wings.forEach(w => { w.pivot.rotation.z = ta * w.sx; });
     }
     if (o.phase === 'lv2' && o.lv2) lv2Pose(dt, o);
+    if (H.craft && o.phase !== 'lv2') H.craft.rotors.forEach(r => { r.rotation.y += dt * 0.5; });
     H.beam.material.opacity = 0.08 + Math.sin(S.t * 2.5) * 0.03; H.pad.rotation.z += dt * 0.6;
     // camera: behind + above the bird (inside the exit room when leaving / arriving: look up at the opening)
-    if (o.phase === 'lv2' && o.lv2) lv2Cam(o);
+    if ((o.phase === 'lv2' || o.phase === 'lv2stage') && o.lv2) lv2Cam(o, dt);
     else if (Base && Base.cam(o)) { /* tech/shop/sim/cut cameras */ }
     else if (o.phase === 'play') { _a.set(o.x - fwdX * 7.5, 3.6 + o.y * 0.6, o.z - fwdZ * 7.5); _b.set(o.x + fwdX * 3, 1.2 + o.y * 0.8, o.z + fwdZ * 3); }
     else if (o.phase === 'sage') {   // framing: two-shot from the side / over-the-shoulder on SAGE / on the yellow bird / wide with the great tree
@@ -8449,7 +8669,7 @@ const Story = (() => {
     hideout({ resume: true });
     if (Base) Base._snap = true;
   }
-  BB.Story = { get mode() { return S.mode; }, skip, level2, hideout: () => start('hideout'), commander, fly, levelEnd, unlocked, key, leave: h => leave(h || 'pause'), get ho() { return S.ho; }, get H() { return H; }, ROOM, EXIT, rescued, placeRescued, suspendForSim, resumeFromSim,
+  BB.Story = { get mode() { return S.mode; }, skip, level2, startLevel2Stage, hideout: () => start('hideout'), commander, fly, levelEnd, unlocked, key, leave: h => leave(h || 'pause'), get ho() { return S.ho; }, get H() { return H; }, ROOM, EXIT, rescued, placeRescued, suspendForSim, resumeFromSim,
 
     rescue: (spec) => Base && Base.rescue(spec), demoRescue: () => Base && Base.demoRescue(), get base() { return Base; } };
   BB.hideout = {};
