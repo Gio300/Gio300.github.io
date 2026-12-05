@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261205T010755 -->
+<!-- FreeKickStadium v0.6 #20261205T012016 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -1020,36 +1020,97 @@ body.fk-on #fk-screen #aim-overlay{position:absolute}
 #custom-modal.hidden{display:none}
 #custom-modal .cc-panel{
   pointer-events:auto;width:min(420px,42vw);max-width:100%;height:100%;
-  background:rgba(255,255,255,.86);backdrop-filter:blur(16px) saturate(1.2);
+  background:rgba(255,255,255,.92);backdrop-filter:blur(16px) saturate(1.2);
   -webkit-backdrop-filter:blur(16px) saturate(1.2);
   color:#0b1020;box-shadow:-16px 0 40px rgba(11,16,32,.18);
-  display:flex;flex-direction:column;padding:22px 22px 18px;overflow:auto;
+  display:flex;flex-direction:column;padding:18px 18px 14px;overflow:hidden;min-height:0;
 }
-#custom-modal h2{margin:0 0 4px;font:900 22px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.02em}
-#custom-modal .cc-sub{margin:0 0 16px;font:600 12px/1.4 system-ui,sans-serif;opacity:.65}
-#custom-modal label{display:block;font:800 10px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;margin:12px 0 6px;color:#33405c}
-#custom-modal input[type=text]{width:100%;border:0;border-radius:12px;padding:12px 14px;font:700 16px/1 system-ui,sans-serif;background:#fff;box-shadow:0 0 0 1px rgba(11,16,32,.1),0 6px 16px rgba(11,16,32,.06)}
-.cc-row{display:flex;flex-wrap:wrap;gap:8px}
-.cc-row button{border:0;border-radius:999px;padding:9px 12px;font:800 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#eef2f7;color:#0b1020;cursor:pointer}
+#custom-modal h2{margin:0 0 2px;font:900 20px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;flex-shrink:0}
+#custom-modal .cc-sub{margin:0 0 8px;font:600 11px/1.35 system-ui,sans-serif;opacity:.65;flex-shrink:0}
+#custom-modal .cc-fields{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 2px 8px}
+#custom-modal label{display:block;font:800 10px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;margin:8px 0 5px;color:#33405c}
+#custom-modal input[type=text]{width:100%;border:0;border-radius:12px;padding:10px 12px;font:700 15px/1 system-ui,sans-serif;background:#fff;box-shadow:0 0 0 1px rgba(11,16,32,.1),0 6px 16px rgba(11,16,32,.06)}
+.cc-row{display:flex;flex-wrap:wrap;gap:6px}
+.cc-row button{border:0;border-radius:999px;padding:8px 10px;font:800 10.5px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#eef2f7;color:#0b1020;cursor:pointer}
 .cc-row button.on{background:#0b1020;color:#fff}
-.cc-sw{width:32px;height:32px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(11,16,32,.2)}
+.cc-sw{width:30px;height:30px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(11,16,32,.2)}
 .cc-sw.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #ff7a1a}
-.cc-actions{display:flex;gap:10px;margin-top:auto;padding-top:12px;position:sticky;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.94) 28%);flex-shrink:0}
-.cc-actions button{flex:1;border:0;border-radius:14px;padding:14px 12px;font:800 13px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.cc-actions{display:flex;gap:10px;margin-top:4px;padding:10px 0 0;flex-shrink:0;background:rgba(255,255,255,.96);box-shadow:0 -8px 16px rgba(255,255,255,.8);position:relative;z-index:2}
+.cc-actions button{flex:1;border:0;border-radius:14px;padding:12px 12px;font:800 13px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 #cc-back{background:#e8edf4;color:#0b1020}
 #cc-save{background:#0b1020;color:#fff}
 @media (max-width:760px){
   #custom-modal{position:absolute;align-items:flex-end}
-  #custom-modal .cc-panel{width:100%;height:auto;max-height:56%;border-radius:20px 20px 0 0;overflow:auto}
+  #custom-modal .cc-panel{width:100%;height:auto;max-height:58%;border-radius:20px 20px 0 0;padding:14px 14px 10px}
+  #custom-modal h2{font-size:18px}
+  #custom-modal label{margin:6px 0 4px}
+  .cc-row{gap:5px}
+  .cc-sw{width:28px;height:28px}
+  .cc-actions button{padding:11px 10px}
 }
 body.fk-on #custom-modal{position:absolute;inset:0}
-
+@media (orientation:landscape) and (max-height:500px){
+  #custom-modal{align-items:stretch;justify-content:flex-end}
+  #custom-modal .cc-panel{width:min(340px,46vw);height:100%;max-height:none;border-radius:0;padding:10px 12px 8px}
+  #custom-modal h2{font-size:16px}
+  #custom-modal .cc-sub{display:none}
+  #custom-modal label{margin:5px 0 3px}
+  #custom-modal input[type=text]{padding:8px 10px}
+  .cc-actions button{padding:9px 10px}
+}
 
 body.cc-open .sel-name,body.cc-open .sel-arrow,body.cc-open .sel-top{visibility:hidden;pointer-events:none}
 body.cc-open #select-modal .sel-card{visibility:hidden}
 #m-hero{max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
-@media (max-width:760px){
-  #custom-modal .cc-panel{max-height:54%}
+
+/* v0.6l: free-kick chips, power label, and spin pad never overlap on the handheld */
+body.fk-on.fk-challenge #shot-hud{
+  display:flex;flex-direction:column;justify-content:flex-end;padding:6px;box-sizing:border-box;
+}
+body.fk-on.fk-challenge #challenge-bar,
+body.fk-on.fk-challenge #shot-calc,
+body.fk-on.fk-challenge #shotlock-tag,
+body.fk-on.fk-challenge #shot-hud .shot-top{
+  position:absolute;
+}
+body.fk-on.fk-challenge #shot-types{
+  position:relative !important;
+  left:auto !important;right:auto !important;bottom:auto !important;top:auto !important;
+  transform:none !important;
+  width:100% !important;
+  max-width:none;
+  align-items:stretch;
+  margin:0 0 6px;
+  z-index:8;
+  order:10;
+}
+body.fk-on.fk-challenge #shot-type-blurb{display:none}
+body.fk-on.fk-challenge #shot-hud .shot-bottom{
+  position:relative !important;
+  left:auto;right:auto;bottom:auto;
+  width:100%;
+  display:grid;
+  grid-template-columns:auto 1fr;
+  grid-template-areas:"spin power" "shoot shoot";
+  gap:6px;
+  align-items:end;
+  order:11;
+  z-index:8;
+}
+body.fk-on.fk-challenge #shot-hud .spin-card{grid-area:spin;align-self:end;margin:0;padding:4px}
+body.fk-on.fk-challenge #shot-hud .power-card{grid-area:power;max-width:none;min-width:0;margin:0;padding:6px 8px}
+body.fk-on.fk-challenge #shot-hud .shoot-wrap{grid-area:shoot}
+body.fk-on.fk-challenge #shot-hud .power-head{margin-bottom:5px;font-size:9.5px}
+body.fk-on.fk-challenge #shot-hud .power-foot{display:none}
+body.fk-on.fk-challenge #spin-pad{width:56px;height:56px}
+body.fk-on.fk-challenge #shot-types button{padding:6px 4px;font-size:9px}
+body.fk-on.fk-challenge #btn-shoot,body.fk-on.fk-challenge #btn-reset-shot{height:48px;padding:0 14px;font-size:13px;border-radius:14px}
+@media (orientation:landscape) and (max-height:500px){
+  body.fk-on.fk-challenge #shot-hud{padding:4px}
+  body.fk-on.fk-challenge #shot-types{margin:0 0 4px}
+  body.fk-on.fk-challenge #spin-pad{width:48px;height:48px}
+  body.fk-on.fk-challenge #btn-shoot,body.fk-on.fk-challenge #btn-reset-shot{height:40px;font-size:12px}
+  body.fk-on.fk-challenge #shot-hud .power-card{padding:4px 8px}
 }
 </style>
 </head>
@@ -1433,7 +1494,7 @@ body.cc-open #select-modal .sel-card{visibility:hidden}
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261205T010755";
+const BUILD_ID = "FreeKickStadium v0.6 #20261205T012016";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -13595,12 +13656,14 @@ syncMusicChips();
         m.innerHTML = '<div class="cc-panel">' +
             '<h2>Create your player</h2>' +
             '<p class="cc-sub">A look that is yours. Saved on this device.</p>' +
+            '<div class="cc-fields">' +
             '<label for="cc-name">Name</label>' +
             '<input id="cc-name" type="text" maxlength="12" autocomplete="off" spellcheck="false" value="Player">' +
             '<label>Body</label><div class="cc-row" id="cc-body"></div>' +
             '<label>Skin</label><div class="cc-row" id="cc-skin"></div>' +
             '<label>Hair</label><div class="cc-row" id="cc-hair"></div>' +
             '<label>Hair colour</label><div class="cc-row" id="cc-hairc"></div>' +
+            '</div>' +
             '<div class="cc-actions"><button type="button" id="cc-back">Back</button><button type="button" id="cc-save">Save</button></div>' +
             '</div>';
         (document.getElementById('fk-screen') || document.body).appendChild(m);
@@ -13663,8 +13726,38 @@ syncMusicChips();
         if (!CC.preview) return;
         const p = (typeof SEL_C !== 'undefined') ? SEL_C : new THREE.Vector3(0, 0, 8);
         CC.preview.root.position.set(p.x, 0, p.z);
-        CC.preview.root.rotation.y = Math.sin(CC.rot) * 0.9;
+        const wide = (typeof viewW === 'function' ? viewW() : window.innerWidth) > 760;
+        const dist = wide ? 4.3 : 4.8;
+        const offX = wide ? 1.85 : 1.7;
+        const faceCam = Math.atan2(offX, -dist);
+        CC.preview.root.rotation.y = faceCam - 0.55 + CC.rot;
         CC.preview.root.visible = true;
+    }
+    function hideCreatorOthers() {
+        if (typeof selRigs !== 'undefined') PLAYABLE.forEach((id) => { if (selRigs[id] && selRigs[id].root) selRigs[id].root.visible = false; });
+        if (typeof showcaseRig !== 'undefined' && showcaseRig.root) showcaseRig.root.visible = false;
+        if (typeof gymRig !== 'undefined' && gymRig.root) gymRig.root.visible = false;
+        if (typeof gioRig !== 'undefined' && gioRig.root) gioRig.root.visible = false;
+        if (typeof game !== 'undefined' && game.players) game.players.forEach((p) => { if (p.rig && p.rig.root) p.rig.root.visible = false; });
+    }
+    function frameCreatorCam(t) {
+        if (!CC.preview) return;
+        const wide = (typeof viewW === 'function' ? viewW() : window.innerWidth) > 760;
+        const p = (typeof SEL_C !== 'undefined') ? SEL_C : new THREE.Vector3(0, 0, 8);
+        // Stand in front, slightly off-axis, looking at the chest so the face and eyes read clearly.
+        const dist = wide ? 4.3 : 4.8;
+        const offX = wide ? 1.85 : 1.7;
+        camera.position.set(p.x + offX, wide ? 1.15 : 0.92, p.z - dist);
+        camera.lookAt(p.x, wide ? 1.2 : 1.32, p.z);
+        camera.fov = wide ? 34 : 38;
+        if (!wide && camera.setViewOffset && typeof viewW === 'function') {
+            const w = Math.max(2, viewW() || 390), h = Math.max(2, (typeof viewH === 'function' ? viewH() : 0) || 700);
+            camera.setViewOffset(w, h, 0, Math.round(h * 0.14), w, h);
+        } else if (camera.clearViewOffset) {
+            camera.clearViewOffset();
+        }
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
     }
     function openCreator() {
         ensureModal();
@@ -13681,7 +13774,7 @@ syncMusicChips();
     function closeCreator(saved) {
         CC.open = false;
         document.body.classList.remove('cc-open');
-        if (CC._fov) { camera.fov = CC._fov; camera.updateProjectionMatrix(); }
+        if (CC._fov) { camera.fov = CC._fov; if (camera.clearViewOffset) camera.clearViewOffset(); camera.updateProjectionMatrix(); }
         document.getElementById('custom-modal').classList.add('hidden');
         if (CC.preview && CC.preview.root && CC.preview.root.parent) CC.preview.root.parent.remove(CC.preview.root);
         CC.preview = null;
@@ -13757,19 +13850,12 @@ syncMusicChips();
                 const now = performance.now();
                 const dt = Math.min(0.05, (now - (CC._now || now)) / 1000);
                 CC._now = now;
-                CC.rot += dt * 0.8;
+                CC.rot += dt * 0.45;
                 placePreview();
                 CC.preview.setState('idle');
                 CC.preview.update(dt);
-                if (typeof selRigs !== 'undefined') PLAYABLE.forEach((id) => { if (selRigs[id]) selRigs[id].root.visible = false; });
-                const wide = (typeof viewW === 'function' ? viewW() : window.innerWidth) > 760;
-                const dist = wide ? 3.6 : 3.15;
-                const p = (typeof SEL_C !== 'undefined') ? SEL_C : new THREE.Vector3(0, 0, 8);
-                camera.position.set(p.x + 0.2 + Math.sin((t || 0) * 0.15) * 0.08, wide ? 1.08 : 1.0, p.z + dist);
-                camera.lookAt(p.x, wide ? 1.45 : 1.48, p.z);
-                camera.fov = wide ? 36 : 32;
-                camera.updateProjectionMatrix();
-                camera.updateMatrixWorld();
+                hideCreatorOthers();
+                frameCreatorCam(t);
             }
             return _rf(t);
         };
@@ -13778,18 +13864,12 @@ syncMusicChips();
     const _us = updateSelect;
     updateSelect = function (dt, t) {
         if (CC.open && CC.preview) {
-            CC.rot += dt * 0.7;
+            CC.rot += dt * 0.45;
             placePreview();
             CC.preview.setState('idle');
             CC.preview.update(dt);
-            if (typeof selRigs !== 'undefined') PLAYABLE.forEach((id) => { if (selRigs[id]) selRigs[id].root.visible = false; });
-            const wide = (typeof viewW === 'function' ? viewW() : window.innerWidth) > 760;
-            const dist = wide ? 3.6 : 3.15;
-            const p = (typeof SEL_C !== 'undefined') ? SEL_C : new THREE.Vector3(0, 0, 8);
-            camera.position.set(p.x + 0.2 + Math.sin(t * 0.15) * 0.08, wide ? 1.08 : 1.0, p.z + dist);
-            camera.lookAt(p.x, wide ? 1.45 : 1.48, p.z);
-            camera.fov = wide ? 36 : 32;
-            camera.updateProjectionMatrix();
+            hideCreatorOthers();
+            frameCreatorCam(t);
             return;
         }
         _us(dt, t);
