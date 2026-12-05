@@ -794,6 +794,29 @@
   @keyframes xfSweep{from{background-position:120% 0}to{background-position:-20% 0}}
   @keyframes xfGrid{from{transform:perspective(400px) rotateX(60deg) translateY(0)}to{transform:perspective(400px) rotateX(60deg) translateY(28px)}}
 
+
+  /* ================= v4.31 SKY HUNT guidance (level 1 final zone only) ================= */
+  #skyWay{position:absolute;inset:0;z-index:6;pointer-events:none;display:none;overflow:hidden}
+  #skyWay.on{display:block}
+  #skyWay .pin,#skyWay .edge{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;transform:translate(-50%,-100%);color:#d8ffe8;text-shadow:0 1px 3px #000;font:800 clamp(9px,1.3cqw,13px)/1 "Inter","Segoe UI",sans-serif;letter-spacing:.06em;white-space:nowrap}
+  #skyWay .pin i,#skyWay .edge i{width:16px;height:16px;border:2.5px solid #3dff9a;background:rgba(61,255,154,.28);transform:rotate(45deg);box-shadow:0 0 10px rgba(61,255,154,.7);display:block}
+  #skyWay .pin b,#skyWay .edge b{font:900 clamp(8px,1.05cqw,11px)/1 "Inter",sans-serif;letter-spacing:.14em;color:#3dff9a}
+  #skyWay .edge{transform:translate(-50%,-50%)}
+  #skyWay .edge i{width:0;height:0;border:none;background:none;box-shadow:none;transform:none;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:16px solid #3dff9a;filter:drop-shadow(0 0 6px #3dff9a)}
+  #skyWay .pulse i{animation:skyPulse .7s ease-in-out infinite alternate}
+  @keyframes skyPulse{from{transform:rotate(45deg) scale(1);box-shadow:0 0 8px rgba(61,255,154,.5)}to{transform:rotate(45deg) scale(1.35);box-shadow:0 0 18px rgba(61,255,154,1)}}
+  #skyWay .edge.pulse i{animation:skyEdgePulse .7s ease-in-out infinite alternate}
+  @keyframes skyEdgePulse{from{transform:scale(1)}to{transform:scale(1.25)}}
+  #skyBrief{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);z-index:12;display:none;flex-direction:column;align-items:center;text-align:center;gap:8px;width:min(86cqw,560px);padding:14px 18px 12px;background:rgba(8,12,16,.96);border:1px solid rgba(61,255,154,.55);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.45);pointer-events:auto;color:#eef6f2}
+  #skyBrief.on{display:flex;animation:capIn .4s ease-out}
+  #skyBrief .k{font:800 clamp(9px,1.3cqw,12px)/1 "Inter",sans-serif;letter-spacing:.28em;color:#3dff9a}
+  #skyBrief .t{font:900 clamp(18px,3.6cqw,36px)/1 "Inter","Segoe UI",sans-serif;letter-spacing:.06em}
+  #skyBrief .n{font:600 clamp(11px,1.7cqw,16px)/1.4 "Inter",sans-serif;opacity:.95;max-width:36em}
+  #skyBrief .n b{color:#3dff9a}
+  #skyBrief .s{font:700 clamp(9px,1.2cqw,11px)/1 "Inter",sans-serif;letter-spacing:.12em;color:#cfe9dc;opacity:.85;margin-top:4px}
+  body.mobile #skyBrief{top:48%;width:92%;padding:10px 12px}
+  body.mobile #skyWay .pin,body.mobile #skyWay .edge{font-size:10px}
+
   /* ================= v4.30 LEVEL 2 — CROWTOPIA (zone 1 HUD, dialogue, scanner map, cards) ================= */
   #ctHud{position:absolute;inset:0;pointer-events:none;z-index:7;display:none;font-family:"Inter","Segoe UI",sans-serif;color:#e8eef6}
   #ctHud.on{display:block}
@@ -987,6 +1010,8 @@
         <div id="swarmTag"><i data-ic="headbutt"></i><span>SWARM: 0</span></div>
         <div id="compass" title="SIGNAL"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="ring"/><path d="M20 4v3M20 33v3M4 20h3M33 20h3" class="tick"/><g id="cmpNeedle"><path d="M20 6.5l4.2 14.5-4.2-2.6-4.2 2.6z" class="ndl"/></g><circle cx="20" cy="20" r="2.2" class="hub"/><g class="stat"><path d="M9 15h5M17 13h8M27 17h4M10 22h7M21 24h9M13 28h6"/></g></svg><span class="cb"><i></i><i></i><i></i><i></i><i></i></span><span class="lbl">FAR</span></div>
         <div id="cmpTop"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M10 13L1 2h18z"/></svg><span>0m</span></div>
+        <div id="skyWay" aria-hidden="true"><div class="pin" id="skyPin"><i></i><b>CHARGER</b><span>0m</span></div><div class="edge" id="skyEdge" style="display:none"><i></i><b>CHARGER</b><span>0m</span></div></div>
+        <div id="skyBrief"><div class="k">SKY HUNT · FINAL ZONE</div><div class="t">BATTERY CRITICAL</div><div class="n">Your battery is almost flat. Find the <b>green CHARGER pad</b> and land on it to charge up, then defend it from the crows until the battery hits 100%.<br>Follow the <b>green marker</b> and the distance readout.</div><div class="s" id="skyBriefSkip">ENTER / E / FLAP · skip</div></div>
         <div id="powerFlash">MECH HIJACKED!</div>
         <div id="stuckBox"><div class="t1">GET UP!</div><div class="num" id="stuckNum">10</div><div class="t2"><i data-ic="flap"></i><span class="mashTxt">MASH FLAP</span></div><div class="bar"><div id="stuckFill"></div></div></div>
         <div id="vignette"></div>
@@ -1188,14 +1213,14 @@ fillIcons();
 const BUILD_CHANNEL = 'test';
 const SAVE_MODE = 'persist';
 const SECRET_CODE = 'BIRDTOPIA';
-const BUILD_ID = 'BirdBox3D v4.30 #2026-12-05T00:39:21-07:00';
+const BUILD_ID = 'BirdBox3D v4.31 #2026-12-05T01:33:00-07:00';
 
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.30';
+const VERSION = 'BirdBox3D v4.31';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -1436,13 +1461,13 @@ const TUTS = {   // obstacle/event tutorials (lead = distance ahead at which the
   roomMech:  { kind: 'tut', text: 'A CROW MECH on the pad! Fly over and grab it (its thrusters make flapping free).' },
   roomFire:  { kind: 'tut', text: 'Fly UNDER the cracked SKYLIGHT and press {FIRE} to blast through the roof!' },
   roomBreak: { kind: 'story', text: 'ROOF BREACHED! FLAP straight up through the hole — get outside!' },
-  sky:       { kind: 'story', text: 'OUTSIDE — next to the CROW SKY CITY. Your battery unit is nearly flat… stay out of the crow searchlights!' },
-  skyObjective: { kind: 'hunt', text: 'OBJECTIVE: Find a charger for your battery unit. The SIGNAL compass (bottom right) points roughly the right way; the bars show how close you are. Smash CrowTech JAMMERS to sharpen it. MACHINE: hold {FLAP} = thrust, {STEER} = steer, {UP}/{DOWN} = climb / dive, let go = hover.' },
+  sky:       { kind: 'story', text: 'OUTSIDE — the CROW SKY CITY. Your battery is almost flat.' },
+  skyObjective: { kind: 'hunt', text: 'Find the green CHARGER pad and land on it. Follow the marker and the distance readout. Stay on the pad and defend it until the battery hits 100%.' },
   skySpotted: { kind: 'swarm', text: 'SPOTTED! A SWARM is coming. Take them out: HEADBUTT ({HB}), DASH ({DASH}) through them — or hide in a cloud.' },
   skyCharge: { kind: 'hunt', text: 'DEFEND THE CHARGER! Beat 3 crow waves to charge the battery. Fire ({FIRE}), DASH, and use your ULTIMATES!' },
   skyCharged: { kind: 'story', text: 'BATTERY UNIT 100%! Firing up the bird machine…' },
   skyCitizen: { kind: 'tip', text: 'CROW CITIZENS (scarves, no armor) are harmless — but if one STARES at you too long it shouts for the soldiers. Fly past fast or hide behind a building or cloud.' },
-  skyHint:   { kind: 'tip', text: 'Lost? Follow the SIGNAL compass and the marker at the top of the screen. More bars = closer. Fly through BOOST RINGS to cross the city fast.' },
+  skyHint:   { kind: 'tip', text: 'Follow the green CHARGER marker — the arrow at the edge of the screen points the way, and the number is the distance.' },
   skyLow:    { kind: 'tip', text: 'Too low! The updraft over the cloud sea throws you back up.' },
   noStam:    { kind: 'tip', text: 'OUT OF STAMINA — you can\'t flap and you\'ll drop! Ease off for a moment to refill.' },
   grounded:  { kind: 'warn', text: 'You hit the floor and you\'re STUCK! MASH {FLAP} to get back up before the countdown ends!' },
@@ -3228,6 +3253,8 @@ const Tut = {   // big tutorial / story banners inside the screen, queued so non
     }
   },
   flush() { this.queue.length = 0; if (this.cur) this.t = Math.min(this.t, 0.3); },   // drop stale banners when a new section starts
+  clear() { this.queue.length = 0; this.cur = null; this.t = 0; this.gap = 0; $('tutBanner').className = ''; },
+  replace(text, kind, dur) { this.clear(); this.show(text, kind, dur); },
   reset() { this.queue.length = 0; this.cur = null; this.t = 0; this.gap = 0; this.shown = {}; $('tutBanner').className = ''; },
 };
 const HUD = {
@@ -3714,6 +3741,7 @@ function onKey(code) {
       break;
     case 'playing':
       if (Transport.cutOn && !is('pause') && !is('mute')) { Transport.skipCut(); break; }   // v4.10: any key skips the transport cutscene
+      if (G.sec === 'sky' && typeof Sky !== 'undefined' && Sky.E && Sky.E.phase === 'brief' && (is('confirm') || is('interact') || is('flap') || code === 'Enter' || code === 'NumpadEnter') && !is('pause') && !is('mute')) { Sky.skipBrief(); if (is('flap')) input.flap = true; break; }
       if (is('flap')) input.flap = true;
       if (is('dash')) input.dash = true;
       if (is('headbutt')) { if (Bubbles.skippable) { Bubbles.skip(); P.hbBuf = 0; } else input.headbutt = true; }   // v4.10: skip bubbles right on the key press
@@ -3752,6 +3780,7 @@ function onClick() {
   else if (G.state === 'story') Story.skip();
   else if (G.state === 'hideout') Story.key('Enter');   // v4.12 tap = talk / next line   // v4.12 tap skips the commander cutscene
   else if (G.state === 'playing' && Transport.cutOn) Transport.skipCut();   // v4.10: tap the screen to skip the transport cutscene
+  else if (G.state === 'playing' && G.sec === 'sky' && typeof Sky !== 'undefined' && Sky.E && Sky.E.phase === 'brief') Sky.skipBrief();
   else if (G.state === 'crowtopia') Crowtopia.tap();   // v4.30
   else if (G.state === 'paused') { if (typeof SecretCode !== 'undefined' && SecretCode.active()) return; if (G.pausedFrom === 'crowtopia') { Crowtopia.resume(); return; } setState('playing'); }
   else if (G.state === 'complete' && !Tally.done) Tally.finish();
@@ -5237,7 +5266,7 @@ const Sky = (() => {
 
   // ---- geometry baking (one mesh per material keeps draw calls low on phones)
   const buckets = new Map();
-  const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _qq = new THREE.Quaternion(), _e = new THREE.Euler();
+  const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _cs = new THREE.Vector3(), _s = new THREE.Vector3(), _qq = new THREE.Quaternion(), _e = new THREE.Euler();
   function put(mat, geo, x, y, fz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
     _m.compose(_p.set(x, y, -fz), _qq.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz));
     const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(_m);
@@ -5391,6 +5420,15 @@ const Sky = (() => {
     const chSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: ledSignTex(['CHARGER'], 512, 128, '#3dff9a') })); chSign.position.set(-2.2, 7.2, 0); ch.add(chSign);
     const chBack = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ color: 0x1a2228 })); chBack.rotation.y = Math.PI; chBack.position.set(-2.2, 7.2, -0.01); ch.add(chBack);
     const pole = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.2, 0.18), MAT.steel); pole.position.set(-2.2, 5.6, -0.12); ch.add(pole);
+    // v4.31: a tall, far-visible CHARGER beacon (pulse strength rises if the player is stuck)
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 2.2, 160, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x3dff9a, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    beam.position.y = 80; ch.add(beam);
+    const cap = new THREE.Mesh(new THREE.OctahedronGeometry(2.2), new THREE.MeshBasicMaterial({ color: 0x3dff9a, transparent: true, opacity: 0.95, fog: false }));
+    cap.position.y = 14; ch.add(cap);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.18, 8, 32), new THREE.MeshBasicMaterial({ color: 0x3dff9a, transparent: true, opacity: 0.7, fog: false }));
+    halo.rotation.x = Math.PI / 2; halo.position.y = 0.7; ch.add(halo);
+    S.way = { beam, cap, halo };
     S.chRing = ring; S.chGlow = glow; S.chCell = cell;
   }
 
@@ -5458,6 +5496,7 @@ const Sky = (() => {
     c.st = 'alert'; c.t = 0; Audio.play('crowCaw');
     if (quiet) return;
     E.spots++; E.swarmT = 0;
+    if (E.phase === 'brief') return;
     HUD.sys(E.charging ? 'CHARGER TAMPERING DETECTED — ALL UNITS SWARM' : 'FUGITIVE SPOTTED — SWARM INBOUND'); Tut.event('skySpotted');
     for (const o of S.crows) if (o !== c && (o.st === 'patrol' || o.st === 'search') && Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z) < SKY_CFG.JOIN_R) { spotted(o, true); o.t = -rand(0.1, 0.7); }
     reinforce(2 + Math.min(3, E.spots - 1));
@@ -5766,6 +5805,7 @@ const Sky = (() => {
       j.alive = false; j.m.visible = false; const w = W3(j.x, j.y, j.z); burst(w, 0xff3040, 70, 14, 0.9); burst(w, 0x222222, 40, 10, 1); Audio.play('explode'); G.shake = Math.max(G.shake, 0.7);
       E.jams = (E.jams || 0) + 1; const left = jamLeft();
       HUD.sys(left ? `JAMMER DOWN (${j.name}) — SIGNAL CLEARER · ${left} LEFT` : 'ALL JAMMERS DOWN — SIGNAL LOCKED'); BB.jammersDown = 4 - left;
+      if (typeof markProgress === 'function') markProgress('jammer');
       Tut.show(left ? 'JAMMER destroyed! The SIGNAL compass is steadier now.' : 'All JAMMERS down! The SIGNAL compass is spot on.', 'tip', 2.6);
     }
   }
@@ -5821,7 +5861,8 @@ const Sky = (() => {
     E.phase = 'defIntro'; E.t = 0; E.charging = true; E.def = { wave: -1, hp: DEF.HP, kills: 0, fails: 0, breakT: 0, ringK: 0, start: G.time, waveStart: [] };
     BB.defense = { start: G.levelTime, waves: 0, fails: 0, chargerHits: 0 };
     clearShots(); for (const c of S.crows) if (alive(c)) { c.st = 'leave'; c.t = 0; }
-    Tut.flush(); HUD.sys('UNAUTHORISED POWER DRAW AT CHARGER — CROWS CONVERGING'); Audio.play('machineOn'); Audio.play('alarm'); if (Audio.setSkyTension) Audio.setSkyTension(true);
+    Tut.clear(); HUD.sys('UNAUTHORISED POWER DRAW AT CHARGER — CROWS CONVERGING'); Audio.play('machineOn'); Audio.play('alarm'); if (Audio.setSkyTension) Audio.setSkyTension(true);
+    markProgress('charger'); GUIDE.bestDist = 0;
     // ring-holder crows take their posts around the charger
     for (let i = 0; i < 6; i++) {
       const m = makeCrowMesh(true); m.group.scale.setScalar(1.3); scene.add(m.group);
@@ -6038,6 +6079,186 @@ const Sky = (() => {
     if (tgt && api.aimTarget()) input.fire = true;
     if (G.hbTarget) input.headbutt = true;
   }
+
+  // =====================================================================
+  // v4.31 SKY HUNT GUIDANCE: briefing on entry, 3D waypoint + edge arrow +
+  // distance, escalating hints if the player is stuck. Level 1 final zone only.
+  // =====================================================================
+  const GUIDE = { stuckT: 0, stuckLv: 0, bestDist: 1e9, lastProg: 'enter', trail: [], pulse: 0, lookT: 0 };
+  function objPoint() {   // what the marker should point at right now
+    const ch = E.charger; if (!ch) return null;
+    if (E.phase === 'end') return null;
+    if (E.phase === 'defense' || E.phase === 'defIntro' || E.charging || E.phase === 'charged')
+      return { x: ch.x, y: ch.y + 8, z: ch.z, name: 'CHARGER', kind: 'defend' };
+    return { x: ch.x, y: ch.y + 8, z: ch.z, name: 'CHARGER', kind: 'find', at: ch.name };
+  }
+  function distTo(o) { return Math.hypot(o.x - P.fx, o.y - 2 - P.fy, o.z - P.fz); }
+  function markProgress(why) {
+    GUIDE.stuckT = 0; GUIDE.lastProg = why || 'move';
+    // reaching the pad (or a new objective) clears hints; just flying closer only resets the stuck timer
+    if (why && why !== 'move' && why !== 'closer') { GUIDE.stuckLv = 0; GUIDE.pulse = 0; clearTrail(); }
+    BB.skyProg = why;
+  }
+  function endBrief(skipped) {
+    if (E.phase !== 'brief') return;
+    const el = $('skyBrief'); if (el) el.classList.remove('on');
+    E.phase = 'hunt'; E.t = 0; GUIDE.lookT = 0; GUIDE.stuckT = 0; GUIDE.bestDist = E.charger ? distTo({ x: E.charger.x, y: E.charger.y + 8, z: E.charger.z }) : 1e9;
+    BB.skyBrief = { done: true, skipped: !!skipped, at: G.time };
+    Audio.play('ui');
+  }
+  function startBrief() {
+    E.phase = 'brief'; E.t = 0; GUIDE.lookT = 2.4; GUIDE.stuckT = 0; GUIDE.stuckLv = 0; GUIDE.pulse = 0; GUIDE.bestDist = 1e9;
+    const el = $('skyBrief'); if (el) {
+      el.classList.add('on');
+      const sk = $('skyBriefSkip'); if (sk) sk.textContent = G.mode === 'mobile' ? 'TAP / FLAP · skip' : 'ENTER / E / FLAP · skip';
+    }
+    const line = 'Battery critical. Find the green charger pad and land on it. Follow the marker. Stay on the pad and defend it until the battery is full.';
+    if (typeof KeyGuide !== 'undefined' && KeyGuide.hide) KeyGuide.hide();
+    Tut.clear();
+    Voice.speak(line, null, { pitch: 1.22, rate: 1.0 });
+    HUD.sys('MISSION: LOCATE THE CHARGER AND CHARGE THE BATTERY UNIT', 4.5);
+    Audio.play('screenOn');
+    BB.skyBrief = { started: true, t: 0 };
+    const card = $('skyBrief');
+    if (card && !card._bound) { card._bound = true; card.addEventListener('pointerdown', e => { e.stopPropagation(); if (E.phase === 'brief') endBrief(true); }); }
+  }
+  function stepBrief(dt) {
+    E.t += dt; if (BB.skyBrief) BB.skyBrief.t = E.t;
+    // gentle look toward the charger for the first couple of seconds (the "cutscene beat")
+    const ch = E.charger;
+    if (ch && GUIDE.lookT > 0) {
+      GUIDE.lookT -= dt;
+      const want = Math.atan2(ch.x - P.fx, ch.z - P.fz), d = Math.atan2(Math.sin(want - P.hd), Math.cos(want - P.hd));
+      if (!input.left && !input.right) P.hd += d * Math.min(1, 2.2 * dt);
+    }
+    const skip = input.flap || input.fire || (typeof held === 'function' && (held('interact') || held('confirm') || held('pause') || held('flap')));
+    if (E.t > 0.35 && skip) { endBrief(true); return; }
+    if (E.t > 6.5) endBrief(false);
+  }
+  function maybeHint(dt) {
+    if (!E.charger || E.phase === 'end' || E.phase === 'brief' || E.phase === 'charged') return;
+    const o = objPoint(); if (!o) return;
+    const d = distTo(o);
+    if (d < GUIDE.bestDist - 18) { GUIDE.bestDist = Math.min(GUIDE.bestDist, d); markProgress('closer'); }
+    if (E.phase === 'defense' || E.phase === 'defIntro') {
+      // waving / staying near the pad counts as progress (the player has found it)
+      if (d < 40) GUIDE.stuckT = Math.max(0, GUIDE.stuckT - dt * 0.6);
+    }
+    GUIDE.stuckT += dt;
+    if (GUIDE.stuckLv < 1 && GUIDE.stuckT > 50) {
+      GUIDE.stuckLv = 1; GUIDE.pulse = 1;
+      const msg = o.kind === 'defend'
+        ? 'Stay on the green CHARGER pad and fight off the crows — do not wander off!'
+        : `Follow the green CHARGER marker — ${o.at || 'the pad'} is ${Math.round(d)}m that way. Land on the glowing green ring.`;
+      Tut.replace(msg, 'tip', 5.5); Voice.speak(msg, null, { pitch: 1.2, rate: 1.02 }); HUD.sys('HINT: FOLLOW THE GREEN CHARGER MARKER', 3.5);
+      BB.skyHint = 1;
+    } else if (GUIDE.stuckLv < 2 && GUIDE.stuckT > 100) {
+      GUIDE.stuckLv = 2; GUIDE.pulse = 2;
+      const msg = o.kind === 'defend'
+        ? 'The CHARGER is pulsing — stay inside the force field and clear the wave!'
+        : `The CHARGER at ${o.at || 'the pad'} is ${Math.round(d)}m away. Fly straight at the pulsing green beacon — a trail of lights marks the path.`;
+      Tut.replace(msg, 'hunt', 5.5); Voice.speak(msg, null, { pitch: 1.18, rate: 1.0 }); HUD.sys('NAV LOCK: PULSING CHARGER BEACON', 3.5);
+      Audio.play('chime'); buildTrail(); BB.skyHint = 2;
+    }
+  }
+  function buildTrail() {
+    clearTrail();
+    const ch = E.charger; if (!ch) return;
+    const mat = new THREE.MeshBasicMaterial({ color: 0x3dff9a, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const coneGeo = new THREE.ConeGeometry(5.2, 14, 8);
+    const rodGeo = new THREE.CylinderGeometry(0.5, 0.5, 18, 6);
+    const dx = ch.x - P.fx, dy = (ch.y + 10) - P.fy, dz = ch.z - P.fz, L = Math.hypot(dx, dy, dz) || 1;
+    const n = Math.min(10, Math.max(4, Math.floor(L / 55)));
+    for (let i = 1; i <= n; i++) {
+      const u = i / (n + 1), sc = 1 + u * 1.15;
+      const x = P.fx + dx * u, y = P.fy + dy * u + 8, z = -(P.fz + dz * u);
+      const cone = new THREE.Mesh(coneGeo, mat), rod = new THREE.Mesh(rodGeo, mat);
+      cone.position.set(x, y, z); rod.position.set(x, y, z);
+      cone.lookAt(ch.x, ch.y + 10, -ch.z); cone.rotateX(Math.PI / 2);
+      rod.lookAt(ch.x, ch.y + 10, -ch.z); rod.rotateX(Math.PI / 2);
+      cone.scale.setScalar(sc); rod.scale.setScalar(sc);
+      S.group.add(cone); S.group.add(rod);
+      GUIDE.trail.push(cone, rod);
+    }
+  }
+  function clearTrail() { for (const m of GUIDE.trail) S.group.remove(m); GUIDE.trail.length = 0; }
+  function updateTrail(dt) {
+    if (!GUIDE.trail.length) return;
+    // rebuild occasionally so the path stays in front of the bird
+    GUIDE.trailT = (GUIDE.trailT || 0) + dt;
+    if (GUIDE.trailT > 2.5) { GUIDE.trailT = 0; buildTrail(); return; }
+    for (const m of GUIDE.trail) m.material.opacity = 0.45 + 0.35 * Math.sin(G.time * 4 + m.position.x);
+  }
+  function wayHUD(dt) {
+    const host = $('skyWay'), pin = $('skyPin'), edge = $('skyEdge');
+    const o = objPoint();
+    const show = !!(host && o && G.state === 'playing' && G.sec === 'sky' && E.phase !== 'end');
+    if (host) host.classList.toggle('on', show);
+    if (!show) return;
+    const d = distTo(o);
+    const label = o.kind === 'defend' ? 'CHARGER' : 'CHARGER';
+    const txt = Math.round(d) + 'm' + (o.at && d > 40 ? ' · ' + o.at : '');
+    // 3D beacon pulse
+    if (S.way) {
+      const p = GUIDE.pulse, pulse = 0.18 + 0.08 * Math.sin(G.time * (2 + p * 3));
+      S.way.beam.material.opacity = (p ? 0.28 + 0.22 * p : 0.16) + pulse;
+      S.way.cap.scale.setScalar(1 + (p ? 0.25 * Math.sin(G.time * 5) : 0.08 * Math.sin(G.time * 2)));
+      S.way.halo.scale.setScalar(1 + 0.15 * Math.sin(G.time * (2 + p * 2)));
+      S.way.beam.visible = S.way.cap.visible = S.way.halo.visible = E.phase !== 'end';
+    }
+    // project
+    const view = $('view'), vw = view.clientWidth, vh = view.clientHeight;
+    W3(o.x, o.y, o.z, _p);
+    // camera looks down -Z: camera-space z>0 means the target is behind the camera
+    _cs.copy(_p).applyMatrix4(camera.matrixWorldInverse);
+    const behind = _cs.z > 0;
+    _p.project(camera);
+    let nx = _p.x, ny = _p.y;
+    if (behind) { nx = _cs.x; ny = _cs.y; }   // direction in view, not the flipped NDC of a back-projected point
+    const sx = (nx + 1) / 2 * vw, sy = (1 - ny) / 2 * vh;
+    const padT = Math.max(56, vh * 0.12), padB = Math.max(52, vh * 0.14), padS = Math.max(28, vw * 0.06);
+    const on = !behind && sx > padS && sx < vw - padS && sy > padT && sy < vh - padB;
+    const pulseCls = GUIDE.pulse ? ' pulse' : '';
+    if (on) {
+      pin.style.display = ''; pin.className = 'pin' + pulseCls;
+      pin.style.left = Math.round(sx) + 'px'; pin.style.top = Math.round(sy) + 'px';
+      pin.querySelector('b').textContent = label; pin.querySelector('span').textContent = txt;
+      edge.style.display = 'none';
+    } else {
+      pin.style.display = 'none';
+      // intersect the view-rect from the centre so the arrow sits on the edge
+      const cx = vw / 2, cy = vh / 2, dx = sx - cx, dy = sy - cy;
+      const ax = Math.max(padS, Math.min(vw - padS, sx));
+      const ay = Math.max(padT, Math.min(vh - padB, sy));
+      // use the more constraining axis so we land on the actual edge
+      let ex = ax, ey = ay;
+      if (Math.abs(dx) < 1e-3 && Math.abs(dy) < 1e-3) { ex = cx; ey = padT; }
+      else {
+        const tx = dx > 0 ? (vw - padS - cx) / (dx || 1e-6) : (padS - cx) / (dx || -1e-6);
+        const ty = dy > 0 ? (vh - padB - cy) / (dy || 1e-6) : (padT - cy) / (dy || -1e-6);
+        const t = Math.max(0.01, Math.min(tx, ty, 1));
+        ex = cx + dx * t; ey = cy + dy * t;
+      }
+      const ang = Math.atan2(dy, dx) * 180 / Math.PI + 90;   // cone points up by default
+      edge.style.display = ''; edge.className = 'edge' + pulseCls;
+      edge.style.left = Math.round(ex) + 'px'; edge.style.top = Math.round(ey) + 'px';
+      edge.querySelector('i').style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
+      edge.querySelector('b').textContent = label; edge.querySelector('span').textContent = txt;
+    }
+    BB.skyWay = { dist: d, on, name: o.at || label, pulse: GUIDE.pulse, phase: E.phase };
+  }
+  function objectiveText() {
+    const o = objPoint(); if (!o) return 'Find the CHARGER';
+    const d = Math.round(distTo(o));
+    if (E.phase === 'charged') return 'BATTERY CHARGED — get ready to fly!';
+    if (E.phase === 'defIntro') return 'DEFEND THE CHARGER — hold on the pad, crows are closing in!';
+    if (E.phase === 'defense') return (E.def && E.def.wave >= 0) ? `DEFEND THE CHARGER — WAVE ${E.def.wave + 1}/3 · stay on the pad` : 'DEFEND THE CHARGER — stay on the green pad!';
+    if (E.charging) return 'CHARGING… stay on the green pad!';
+    if (E.charge > 0) return `Get back to the CHARGER (${d}m) to finish charging`;
+    if (E.phase === 'brief') return `Find the green CHARGER pad${o.at ? ' at ' + o.at : ''} — follow the marker`;
+    return `Find the CHARGER${o.at ? ' at ' + o.at : ''} — ${d}m. Follow the green marker.`;
+  }
+
   const api = {
     kit: { island: kitIsland, tower: kitTower, cloud: kitCloud, mats: M },
     // v4.11 LOCK-ON: hunters (alert / attacking crows) in the hunt, and the incoming waves in the charger defense
@@ -6054,6 +6275,11 @@ const Sky = (() => {
     get boostT() { return W_.boostT; },
     CFG: SKY_CFG, CITY, CLOUDS, ROCKS, TOWERS, CHARGER_SPOTS, S, losClear, citSees,
     get E() { return E; },
+    // v4.31 test hooks
+    skipBrief: () => endBrief(true),
+    guide: () => ({ ...GUIDE, dist: E.charger && distTo({ x: E.charger.x, y: E.charger.y + 8, z: E.charger.z }), obj: objectiveText() }),
+    forceStuck(lv) { if (lv >= 2) { GUIDE.stuckT = 101; GUIDE.stuckLv = 1; } else { GUIDE.stuckT = 51; GUIDE.stuckLv = 0; } maybeHint(0); },
+    clickBrief() { const b = $('skyBrief'); if (b && E.phase === 'brief') endBrief(true); },
     build,
     show(on) { S.group.visible = on; S.dome.visible = on; corrupt(on); },
     reset() {
@@ -6062,21 +6288,31 @@ const Sky = (() => {
       if (S.flame) { bird.group.remove(S.flame); S.flame = null; }
       resetDefense(); resetWorld();
       E = { phase: 'off', t: 0, charge: 0, kills: 0, spots: 0 }; document.body.classList.remove('cine'); $('tbc') && $('tbc').classList.remove('on'); hud(false);
+      const sb = $('skyBrief'); if (sb) sb.classList.remove('on'); const sw = $('skyWay'); if (sw) sw.classList.remove('on'); clearTrail(); Voice.stop();
       if (Audio.setSkyTension) Audio.setSkyTension(false);
     },
     hudOff() { hud(false); },
     enter() {
       E = { phase: 'hunt', t: 0, charge: 0, charging: false, kills: 0, spots: 0, waveT: 0 };
-      resetDefense(); resetWorld(); CMP.ang = 0;
+      resetDefense(); resetWorld(); CMP.ang = 0; clearTrail();
       placeCharger(); spawnPatrols(); spawnCitizens();
       G.alarm = G.alarmBase = 0; Audio.sirenOff(); Audio.alarmBedOff(); Audio.setIntensity(0); Audio.playMusic('sky', 3);
-      Tut.event('sky'); HUD.sys('FUGITIVE HAS LEFT THE BUILDING — SKY PATROLS SEARCHING');
-      setTimeout(() => { if (G.sec === 'sky' && E.phase === 'hunt') Tut.event('skyObjective'); }, 200);
+      HUD.sys('FUGITIVE HAS LEFT THE BUILDING — SKY PATROLS SEARCHING', 2.4);
+      startBrief();
     },
     cine() { return E.phase === 'end'; },
     birdHidden() { return G.sec === 'sky' && E.phase === 'end' && E.hidden; },
     step(dt) {
       if (E.phase === 'end') { stepEnding(dt); stepCrows(dt); stepCitizens(dt); return; }
+      if (E.phase === 'brief') {
+        // the player can already fly (and skip); patrols do not spot them during the briefing
+        E.t += 0; const hsB = CFG.BIRD_HALF; Free.move(dt);
+        if (P.fy < SKY_CFG.FLOOR) { P.fy = SKY_CFG.FLOOR; P.vy = 13; }
+        if (P.fy > SKY_CFG.CEIL) { P.fy = SKY_CFG.CEIL; P.vy = Math.min(P.vy, 0); }
+        stepBrief(dt);
+        if (E.phase === 'brief') { stepCrows(dt); return; }
+        // fall through into a normal hunt frame if the briefing just ended
+      }
       E.t += dt;
       const hs = CFG.BIRD_HALF;
       Free.move(dt);
@@ -6092,7 +6328,8 @@ const Sky = (() => {
       for (const d of DECKS) if (Math.hypot(P.fx - d.x, P.fz - d.z) < d.r && P.fy < d.top + hs && P.fy > d.top - 3) { P.fy = d.top + hs; P.vy = Math.max(P.vy, 0); }
       // charger pads are perches too
       const ch = E.charger; if (Math.hypot(P.fx - ch.x, P.fz - ch.z) < 3 && P.fy < ch.y + 0.5 + hs && P.fy > ch.y - 2) { P.fy = ch.y + 0.5 + hs; P.vy = Math.max(P.vy, 0); }
-      if (E.phase === 'hunt') { stepCharger(dt); stepWorld(dt); if (E.t > 25 && attackers() === 0) Tut.event('skyHint'); }
+      if (E.phase === 'hunt') { stepCharger(dt); stepWorld(dt); maybeHint(dt); }
+      if (E.phase === 'defense' || E.phase === 'defIntro') maybeHint(dt);
       if (E.phase === 'defIntro') { P.fv = lerp(P.fv, 0, 1 - Math.exp(-4 * dt)); if (E.t > 4.2 || (!Bubbles.active && E.t > 3.4)) { E.phase = 'defense'; E.t = 0; E.def.breakT = 0.6; Tut.event('skyCharge'); HUD.sys('FORCE FIELD UP — DEFEND THE CHARGER'); Audio.play('laserOn'); } }
       if (E.phase === 'defIntro' || E.phase === 'defense') stepDefense(dt);
       if (E.phase === 'charged' && E.t > 1.8) startEnding();
@@ -6190,18 +6427,20 @@ const Sky = (() => {
       for (const c of CLOUDS) { W3(c.x, c.y, c.z, _v); const d = cp.distanceTo(_v) / (c.r * 0.85); if (d < 1) mist = Math.max(mist, 1 - d); }
       S.mist = lerp(S.mist, Math.min(0.85, mist * 1.6), 0.15); $('mist').style.opacity = S.mist.toFixed(3);
       // HUD
-      if (G.state === 'playing' && (E.phase === 'hunt' || E.phase === 'charged' || E.phase === 'defIntro' || E.phase === 'defense')) {
+      if (G.state === 'playing' && (E.phase === 'brief' || E.phase === 'hunt' || E.phase === 'charged' || E.phase === 'defIntro' || E.phase === 'defense')) {
         const dfn = E.phase === 'defense' || E.phase === 'defIntro';
         const sw = dfn ? S.crows.filter(c => c.st === 'def').length : attackers();
-        const obj = dfn ? (E.def.wave >= 0 ? `DEFEND THE CHARGER — WAVE ${E.def.wave + 1}/3` : 'DEFEND THE CHARGER!') : E.phase === 'charged' ? 'BATTERY CHARGED — get ready to fly!' : E.charging ? 'CHARGING… stay on the pad!' : E.charge > 0 ? 'Get back to the CHARGER to finish charging' : 'Find a charger for your battery unit';
-        hud(true, obj, sw);
+        hud(true, objectiveText(), sw);
         $('chargeFill').style.width = (E.charge * 100).toFixed(1) + '%'; $('chargeGrp').classList.toggle('active', !!E.charging);
-        if (E.phase === 'hunt') compass(dt); else { $('compass').classList.remove('on'); $('cmpTop').classList.remove('on'); }
+        if (E.phase === 'hunt' || E.phase === 'brief') compass(dt); else { $('compass').classList.remove('on'); }
+        $('cmpTop').classList.remove('on');   // v4.31: the accurate edge arrow on #skyWay replaces the noisy top pip
         const bb = $('bossBar'); bb.classList.toggle('on', dfn); if (dfn) { bb.querySelector('.nm').textContent = 'CHARGER'; $('bossFill').style.width = (Math.max(0, E.def.hp) / DEF.HP * 100).toFixed(1) + '%'; }
-      } else { hud(false); $('cmpTop').classList.remove('on'); if (G.sec === 'sky') $('bossBar').classList.remove('on'); }
+        wayHUD(dt); updateTrail(dt);
+      } else { hud(false); $('cmpTop').classList.remove('on'); const swy = $('skyWay'); if (swy) swy.classList.remove('on'); if (G.sec === 'sky') $('bossBar').classList.remove('on'); }
     },
     auto() {   // autopilot: reads the charger's true position; fights crows that get close; holds position while charging
       input.left = input.right = input.up = input.down = input.flap = input.dash = input.fire = input.headbutt = false;
+      if (E.phase === 'brief') endBrief(true);
       if (E.phase === 'end' || !E.charger) return;
       if (E.phase === 'defIntro' || E.phase === 'defense' || (E.phase === 'charged' && E.def)) return autoDefense();
       const ch = E.charger;
