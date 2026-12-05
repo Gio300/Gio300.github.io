@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261205T004507 -->
+<!-- FreeKickStadium v0.6 #20261205T010755 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -452,7 +452,7 @@ body.lowq #vig-static{display:block}
 .sel-card{width:min(900px,100%);max-height:100%;overflow:auto;padding:22px;border-radius:26px;background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(246,248,252,.84));box-shadow:0 30px 80px rgba(5,10,25,.32),inset 0 1px 0 #fff}
 .sel-head{display:flex;justify-content:space-between;align-items:flex-start}
 .sel-head h2{margin:4px 0 12px;font-size:28px}
-.sel-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sel-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .sel-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;border-radius:18px;background:rgba(255,255,255,.8);border:2px solid transparent;box-shadow:0 6px 16px rgba(11,16,32,.08);transition:transform .15s,border-color .15s}
 .sel-c.on{border-color:var(--energy);box-shadow:0 10px 26px rgba(255,106,26,.25);transform:translateY(-2px)}
 .sel-c svg.por{width:74px;height:74px}
@@ -495,7 +495,7 @@ body.wincap #cine-caption{bottom:auto;top:13vh}
 #slowmo-meter .trk{position:relative;height:12px;border-radius:9px;background:rgba(11,16,32,.08);margin-top:8px;overflow:hidden}
 #slowmo-meter .trk i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:9px;background:linear-gradient(90deg,var(--energy2),var(--energy),#e8402a);transition:width 1.6s cubic-bezier(.15,.7,.2,1)}
 #slowmo-meter .trk .sw{position:absolute;top:0;bottom:0;background:rgba(18,163,122,.35)}
-@media (max-width:760px){.sel-grid{grid-template-columns:repeat(2,1fr)}.sel-detail{grid-template-columns:1fr}.sel-ab{grid-template-columns:1fr}.sel-c svg.por{width:56px;height:56px}.sel-card{padding:16px}.sel-head h2{font-size:22px}#touch .tbtns{grid-template-columns:repeat(3,58px);gap:8px}#touch .tb{width:58px;height:58px;font-size:8.5px}}
+@media (max-width:760px){.sel-grid{grid-template-columns:repeat(3,1fr)}.sel-detail{grid-template-columns:1fr}.sel-ab{grid-template-columns:1fr}.sel-c svg.por{width:56px;height:56px}.sel-card{padding:16px}.sel-head h2{font-size:22px}#touch .tbtns{grid-template-columns:repeat(3,58px);gap:8px}#touch .tb{width:58px;height:58px;font-size:8.5px}}
 
 /* v0.6: 3D arcade-wheel hero select (the heroes render in the stadium behind this layer) */
 #select-modal{background:linear-gradient(90deg,rgba(8,12,26,0) 40%,rgba(8,12,26,.25));backdrop-filter:none;-webkit-backdrop-filter:none;display:block;padding:0}
@@ -1015,6 +1015,42 @@ body.fk-on #fk-screen #aim-overlay{position:absolute}
   #aim-reticle{width:50px;height:50px;margin:-25px 0 0 -25px;border-width:6px}
   #aim-reticle:after{width:9px;height:9px;margin:-4.5px 0 0 -4.5px}
 }
+
+#custom-modal{position:fixed;inset:0;z-index:55;display:flex;align-items:stretch;justify-content:flex-end;pointer-events:none}
+#custom-modal.hidden{display:none}
+#custom-modal .cc-panel{
+  pointer-events:auto;width:min(420px,42vw);max-width:100%;height:100%;
+  background:rgba(255,255,255,.86);backdrop-filter:blur(16px) saturate(1.2);
+  -webkit-backdrop-filter:blur(16px) saturate(1.2);
+  color:#0b1020;box-shadow:-16px 0 40px rgba(11,16,32,.18);
+  display:flex;flex-direction:column;padding:22px 22px 18px;overflow:auto;
+}
+#custom-modal h2{margin:0 0 4px;font:900 22px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.02em}
+#custom-modal .cc-sub{margin:0 0 16px;font:600 12px/1.4 system-ui,sans-serif;opacity:.65}
+#custom-modal label{display:block;font:800 10px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;margin:12px 0 6px;color:#33405c}
+#custom-modal input[type=text]{width:100%;border:0;border-radius:12px;padding:12px 14px;font:700 16px/1 system-ui,sans-serif;background:#fff;box-shadow:0 0 0 1px rgba(11,16,32,.1),0 6px 16px rgba(11,16,32,.06)}
+.cc-row{display:flex;flex-wrap:wrap;gap:8px}
+.cc-row button{border:0;border-radius:999px;padding:9px 12px;font:800 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#eef2f7;color:#0b1020;cursor:pointer}
+.cc-row button.on{background:#0b1020;color:#fff}
+.cc-sw{width:32px;height:32px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(11,16,32,.2)}
+.cc-sw.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #ff7a1a}
+.cc-actions{display:flex;gap:10px;margin-top:auto;padding-top:12px;position:sticky;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.94) 28%);flex-shrink:0}
+.cc-actions button{flex:1;border:0;border-radius:14px;padding:14px 12px;font:800 13px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+#cc-back{background:#e8edf4;color:#0b1020}
+#cc-save{background:#0b1020;color:#fff}
+@media (max-width:760px){
+  #custom-modal{position:absolute;align-items:flex-end}
+  #custom-modal .cc-panel{width:100%;height:auto;max-height:56%;border-radius:20px 20px 0 0;overflow:auto}
+}
+body.fk-on #custom-modal{position:absolute;inset:0}
+
+
+body.cc-open .sel-name,body.cc-open .sel-arrow,body.cc-open .sel-top{visibility:hidden;pointer-events:none}
+body.cc-open #select-modal .sel-card{visibility:hidden}
+#m-hero{max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:760px){
+  #custom-modal .cc-panel{max-height:54%}
+}
 </style>
 </head>
 <body>
@@ -1397,7 +1433,7 @@ body.fk-on #fk-screen #aim-overlay{position:absolute}
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261205T004507";
+const BUILD_ID = "FreeKickStadium v0.6 #20261205T010755";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -12453,6 +12489,17 @@ syncMusicChips();
             ctx.lineTo(hx + s * 0.26, hy - s * 0.2);
             ctx.lineTo(hx + s * 0.2, hy);
             ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (L.hair === 'buzz') {
+            ctx.beginPath(); ctx.ellipse(hx, hy - s * 0.08, s * 0.22, s * 0.2, 0, Math.PI * 1.05, -0.08); ctx.fill();
+        } else if (L.hair === 'bun') {
+            ctx.beginPath(); ctx.ellipse(hx - s * 0.02, hy - s * 0.14, s * 0.22, s * 0.14, 0, Math.PI * 1.1, -0.1); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(hx - s * 0.16, hy - s * 0.26, s * 0.11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (L.hair === 'afro') {
+            ctx.beginPath(); ctx.arc(hx, hy - s * 0.1, s * 0.28, 0, Math.PI * 2); ctx.fill();
+            for (let i = 0; i < 10; i++) {
+                const a = -0.2 + i * 0.38;
+                ctx.beginPath(); ctx.arc(hx + Math.cos(a) * s * 0.2, hy - s * 0.12 + Math.sin(a) * s * 0.16, s * 0.11, 0, Math.PI * 2); ctx.fill();
+            }
         } else {
             ctx.beginPath(); ctx.ellipse(hx - s * 0.04, hy - s * 0.14, s * 0.25, s * 0.17, -0.25, 0, Math.PI * 2); ctx.fill();
             if (L.hair2) {
@@ -13394,6 +13441,426 @@ syncMusicChips();
         if (window.__skipWalkOut && window.__skipWalkOut()) { e.preventDefault(); return; }
         if (skipDuelWalkOn()) { e.preventDefault(); }
     }, true);
+})();
+
+// ---- 81-custom.js ----
+// ==========================================
+// v0.6k Custom hero: a 5th roster slot, a creator, and a saved player
+// used everywhere a hero is used. Wrapper only; 20-engine.js is untouched.
+// ==========================================
+(function () {
+    const HAIR_IDS = ['nason', 'crop', 'curly', 'gio', 'buzz', 'bun', 'afro'];
+    const HAIR_LABEL = { nason: 'Sweep', crop: 'Crop', curly: 'Curly', gio: 'Sweep-spike', buzz: 'Buzz', bun: 'Bun', afro: 'Afro' };
+    const BODIES = { slim: 0.94, normal: 1.0, strong: 1.08 };
+    const SKINS = [0xf1c9a5, 0xffdbac, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21, 0xf6dcc8, 0xcf9466];
+    const HAIRS = (typeof HAIR_COLORS !== 'undefined' && HAIR_COLORS.length) ? HAIR_COLORS.slice() : ['#1a1a22', '#f2f2f2', '#c8202c', '#2f6bff', '#f5c400', '#7a4a2a', '#12a37a', '#ff7ab8'];
+
+    function defaultCustom() {
+        return { saved: false, name: 'Player', body: 'normal', skin: SKINS[0], hair: 'crop', hairColor: HAIRS[0] };
+    }
+    function bodyScale(b) { return BODIES[b] || 1; }
+    function cleanName(s) {
+        s = String(s || '').replace(/[^\w \-']/g, '').replace(/\s+/g, ' ').trim();
+        if (s.length > 12) s = s.slice(0, 12);
+        return s || 'Player';
+    }
+    function hexSkin(n) { return '#' + ('000000' + (n >>> 0).toString(16)).slice(-6); }
+
+    // Merge extra hair into ROSTER_HAIR using a simple grouped geometry
+    function registerHair(id, geo) {
+        if (!geo || typeof ROSTER_HAIR === 'undefined') return;
+        ROSTER_HAIR[id] = geo;
+    }
+    function makeMerged(geos) {
+        const grp = new THREE.BufferGeometry();
+        const pos = [], idx = [];
+        let base = 0;
+        geos.forEach((g) => {
+            g = g.index ? g.toNonIndexed() : g;
+            const a = g.attributes.position;
+            for (let i = 0; i < a.count; i++) pos.push(a.getX(i), a.getY(i), a.getZ(i));
+            const n = a.count;
+            for (let i = 0; i < n; i += 3) idx.push(base + i, base + i + 1, base + i + 2);
+            base += n;
+        });
+        grp.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        grp.setIndex(idx);
+        grp.computeVertexNormals();
+        return grp;
+    }
+    function buildBuzz() {
+        return makeMerged([new THREE.SphereGeometry(0.175, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.72).translate(0, 0.04, 0)]);
+    }
+    function buildBun() {
+        return makeMerged([
+            new THREE.SphereGeometry(0.17, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.7).translate(0, 0.05, -0.02),
+            new THREE.SphereGeometry(0.09, 10, 8).translate(-0.02, 0.16, -0.14)
+        ]);
+    }
+    function buildAfro() {
+        const geos = [
+            new THREE.SphereGeometry(0.24, 12, 10).translate(0, 0.1, -0.01),
+            new THREE.SphereGeometry(0.2, 10, 8).translate(0, 0.14, -0.04)
+        ];
+        for (let i = 0; i < 18; i++) {
+            const a = i * 0.35, y = 0.1 + Math.sin(i * 1.7) * 0.06, r = 0.2;
+            geos.push(new THREE.SphereGeometry(0.08, 8, 6).translate(Math.cos(a) * r, y, Math.sin(a) * r * 0.85 - 0.02));
+        }
+        return makeMerged(geos);
+    }
+    if (typeof ROSTER_HAIR !== 'undefined') {
+        registerHair('buzz', buildBuzz());
+        registerHair('bun', buildBun());
+        registerHair('afro', buildAfro());
+    }
+
+    if (typeof PLAYABLE !== 'undefined' && PLAYABLE.indexOf('custom') < 0) PLAYABLE.push('custom');
+    if (typeof ROSTER !== 'undefined') {
+        ROSTER.custom = { id: 'custom', name: 'Create', stick: true, lineFace: true, scale: 1, tag: 'Your player' };
+    }
+    if (typeof CHAR_KIT !== 'undefined' && !CHAR_KIT.custom) {
+        CHAR_KIT.custom = {
+            role: 'Your player', bars: { Speed: 0.65, Jump: 0.65, Dash: 0.65 },
+            move: 'A player you built. Balanced on the ball, ready for any role',
+            s1: { name: 'Laser Pass', icon: 'i-laser', desc: 'A beam pass that knocks aside anyone in its path. No ball: a stun bolt that pops it loose.' },
+            s2: { name: 'Tornado Kick', icon: 'i-tornado', desc: 'Spin into a swerving power strike. In a set piece it arms a vortex (flight unchanged).' },
+            ult: { name: 'Ghost Phase', icon: 'i-ghost', desc: 'Phase through tackles for seven seconds, then fire a ghost ball keepers cannot touch.' }
+        };
+    }
+
+    function applyCustomToRoster() {
+        const c = (typeof save !== 'undefined' && save.custom) || defaultCustom();
+        if (typeof ROSTER === 'undefined') return;
+        if (c.saved) {
+            ROSTER.custom = {
+                id: 'custom', name: cleanName(c.name), skin: c.skin, hair: c.hair, hairColor: c.hairColor,
+                scale: bodyScale(c.body), stick: false, lineFace: false, tag: 'Your player'
+            };
+        } else {
+            ROSTER.custom = { id: 'custom', name: 'Create', stick: true, lineFace: true, scale: 1, tag: 'Your player' };
+        }
+    }
+
+    const _ro = typeof rosterOpts === 'function' ? rosterOpts : null;
+    if (_ro) {
+        rosterOpts = function (id, extra) {
+            if (id === 'custom') applyCustomToRoster();
+            const o = _ro(id, extra);
+            if (id === 'custom' && save && save.custom && save.custom.saved) {
+                o.stick = false;
+                o.skin = save.custom.skin;
+                o.rosterHair = save.custom.hair;
+                o.hairColor = save.custom.hairColor;
+                o.scale = bodyScale(save.custom.body);
+                o.lineFace = false;
+            }
+            return o;
+        };
+    }
+
+    function applyLineFace(rig) {
+        if (!rig || !rig.faceG) return;
+        if (rig.eyes) rig.eyes.forEach((e) => { e.visible = false; });
+        if (rig._lineFace) { rig._lineFace.visible = true; return; }
+        const line = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.02, 0.2), typeof INK_MAT !== 'undefined' ? INK_MAT : new THREE.MeshBasicMaterial({ color: 0x14161d }));
+        line.position.set(0.006, -0.008, 0.055);
+        line.rotation.y = Math.PI / 2;
+        rig.faceG.add(line);
+        rig._lineFace = line;
+    }
+
+    const _ens = typeof ensureSelRigs === 'function' ? ensureSelRigs : null;
+    if (_ens) {
+        ensureSelRigs = function () {
+            applyCustomToRoster();
+            const wantStick = !(save.custom && save.custom.saved);
+            if (typeof selRigs !== 'undefined' && selRigs.custom && !!selRigs.custom.stick !== wantStick) {
+                const old = selRigs.custom;
+                if (old.root && old.root.parent) old.root.parent.remove(old.root);
+                delete selRigs.custom;
+            }
+            _ens();
+            const r = typeof selRigs !== 'undefined' && selRigs.custom;
+            if (r && r.stick) applyLineFace(r);
+        };
+    }
+
+    // ---- creator UI ----
+    const CC = { open: false, draft: defaultCustom(), preview: null, rot: 0 };
+    function ensureModal() {
+        if (document.getElementById('custom-modal')) return;
+        const m = document.createElement('div');
+        m.id = 'custom-modal';
+        m.className = 'hidden';
+        m.innerHTML = '<div class="cc-panel">' +
+            '<h2>Create your player</h2>' +
+            '<p class="cc-sub">A look that is yours. Saved on this device.</p>' +
+            '<label for="cc-name">Name</label>' +
+            '<input id="cc-name" type="text" maxlength="12" autocomplete="off" spellcheck="false" value="Player">' +
+            '<label>Body</label><div class="cc-row" id="cc-body"></div>' +
+            '<label>Skin</label><div class="cc-row" id="cc-skin"></div>' +
+            '<label>Hair</label><div class="cc-row" id="cc-hair"></div>' +
+            '<label>Hair colour</label><div class="cc-row" id="cc-hairc"></div>' +
+            '<div class="cc-actions"><button type="button" id="cc-back">Back</button><button type="button" id="cc-save">Save</button></div>' +
+            '</div>';
+        (document.getElementById('fk-screen') || document.body).appendChild(m);
+        document.getElementById('cc-back').addEventListener('click', () => closeCreator(false));
+        document.getElementById('cc-save').addEventListener('click', saveCreator);
+        document.getElementById('cc-name').addEventListener('input', () => { CC.draft.name = document.getElementById('cc-name').value; });
+        document.getElementById('cc-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveCreator(); } if (e.key === 'Escape') closeCreator(false); });
+        const body = document.getElementById('cc-body');
+        ['slim', 'normal', 'strong'].forEach((b) => {
+            const btn = document.createElement('button'); btn.type = 'button'; btn.dataset.b = b; btn.textContent = b;
+            btn.addEventListener('click', () => { CC.draft.body = b; paintCreator(); rebuildPreview(); });
+            body.appendChild(btn);
+        });
+        const skin = document.getElementById('cc-skin');
+        SKINS.forEach((s) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-sw'; b.style.background = hexSkin(s); b.dataset.s = String(s);
+            b.addEventListener('click', () => { CC.draft.skin = s; paintCreator(); rebuildPreview(); });
+            skin.appendChild(b);
+        });
+        const hair = document.getElementById('cc-hair');
+        HAIR_IDS.forEach((id) => {
+            const b = document.createElement('button'); b.type = 'button'; b.dataset.h = id; b.textContent = HAIR_LABEL[id] || id;
+            b.addEventListener('click', () => { CC.draft.hair = id; paintCreator(); rebuildPreview(); });
+            hair.appendChild(b);
+        });
+        const hc = document.getElementById('cc-hairc');
+        HAIRS.forEach((c) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-sw'; b.style.background = c; b.dataset.c = c;
+            b.addEventListener('click', () => { CC.draft.hairColor = c; paintCreator(); rebuildPreview(); });
+            hc.appendChild(b);
+        });
+    }
+    function paintCreator() {
+        const d = CC.draft;
+        const name = document.getElementById('cc-name');
+        if (name && document.activeElement !== name) name.value = d.name;
+        document.querySelectorAll('#cc-body button').forEach((b) => b.classList.toggle('on', b.dataset.b === d.body));
+        document.querySelectorAll('#cc-skin button').forEach((b) => b.classList.toggle('on', +b.dataset.s === d.skin));
+        document.querySelectorAll('#cc-hair button').forEach((b) => b.classList.toggle('on', b.dataset.h === d.hair));
+        document.querySelectorAll('#cc-hairc button').forEach((b) => b.classList.toggle('on', b.dataset.c === d.hairColor));
+    }
+    function rebuildPreview() {
+        const d = CC.draft;
+        const k0 = (game.kits && game.kits[0]) || save.kit || {};
+        const opts = {
+            char: 'custom', stick: false,
+            skin: d.skin, rosterHair: d.hair, hairColor: d.hairColor,
+            scale: bodyScale(d.body),
+            primary: k0.primary, secondary: k0.secondary, number: k0.number, numberColor: k0.number
+        };
+        if (CC.preview && CC.preview.root && CC.preview.root.parent) CC.preview.root.parent.remove(CC.preview.root);
+        CC.preview = new Rig(opts);
+        if (save.kit && save.kit.num) CC.preview.setKit(k0.primary, k0.secondary, k0.number, save.kit.num);
+        CC.preview.setState('idle');
+        scene.add(CC.preview.root);
+        if (typeof selRigs !== 'undefined' && selRigs.custom) selRigs.custom.root.visible = false;
+        placePreview();
+    }
+    function placePreview() {
+        if (!CC.preview) return;
+        const p = (typeof SEL_C !== 'undefined') ? SEL_C : new THREE.Vector3(0, 0, 8);
+        CC.preview.root.position.set(p.x, 0, p.z);
+        CC.preview.root.rotation.y = Math.sin(CC.rot) * 0.9;
+        CC.preview.root.visible = true;
+    }
+    function openCreator() {
+        ensureModal();
+        applyCustomToRoster();
+        CC.draft = Object.assign(defaultCustom(), (save.custom || {}));
+        if (!CC.draft.name) CC.draft.name = 'Player';
+        CC.open = true; CC.rot = 0; CC._now = performance.now(); CC._fov = camera.fov; document.body.classList.add('cc-open');
+        document.getElementById('custom-modal').classList.remove('hidden');
+        paintCreator();
+        rebuildPreview();
+        const inp = document.getElementById('cc-name');
+        if (inp) setTimeout(() => inp.focus(), 80);
+    }
+    function closeCreator(saved) {
+        CC.open = false;
+        document.body.classList.remove('cc-open');
+        if (CC._fov) { camera.fov = CC._fov; camera.updateProjectionMatrix(); }
+        document.getElementById('custom-modal').classList.add('hidden');
+        if (CC.preview && CC.preview.root && CC.preview.root.parent) CC.preview.root.parent.remove(CC.preview.root);
+        CC.preview = null;
+        if (typeof ensureSelRigs === 'function') ensureSelRigs();
+        if (typeof renderSelect === 'function') renderSelect();
+        if (typeof selRigs !== 'undefined' && selRigs.custom) selRigs.custom.root.visible = true;
+    }
+    function saveCreator() {
+        CC.draft.name = cleanName((document.getElementById('cc-name') || {}).value || CC.draft.name);
+        save.custom = Object.assign(defaultCustom(), CC.draft, { saved: true, name: CC.draft.name });
+        applyCustomToRoster();
+        if (typeof persist === 'function') persist();
+        if (typeof audio !== 'undefined' && audio.playClick) audio.playClick();
+        if (sel) sel.pick = 'custom';
+        closeCreator(true);
+    }
+
+    const _ls = loadSave;
+    loadSave = function () {
+        _ls();
+        save.custom = Object.assign(defaultCustom(), save.custom || {});
+        if (save.custom.saved) save.custom.name = cleanName(save.custom.name);
+        applyCustomToRoster();
+    };
+    if (typeof save !== 'undefined') {
+        save.custom = Object.assign(defaultCustom(), save.custom || {});
+        applyCustomToRoster();
+    }
+
+    const _rs = renderSelect;
+    renderSelect = function () {
+        applyCustomToRoster();
+        _rs();
+        const btn = document.querySelector('#sel-grid [data-c="custom"]');
+        if (btn) {
+            const label = (save.custom && save.custom.saved) ? cleanName(save.custom.name) : 'Create';
+            const b = btn.querySelector('b'); if (b) b.textContent = label;
+            btn.addEventListener('click', () => openCreator());
+        }
+        if (sel.pick === 'custom') {
+            const det = document.getElementById('sel-detail');
+            if (det && !det.querySelector('#cc-edit')) {
+                const ed = document.createElement('button');
+                ed.id = 'cc-edit'; ed.type = 'button';
+                ed.textContent = (save.custom && save.custom.saved) ? 'Edit look' : 'Create player';
+                ed.style.cssText = 'margin-top:10px;border:0;border-radius:12px;padding:10px 14px;font:800 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:#0b1020;color:#fff;cursor:pointer';
+                ed.addEventListener('click', () => openCreator());
+                det.insertBefore(ed, det.firstChild);
+            }
+            const nm = document.getElementById('sel-name');
+            if (nm && !(save.custom && save.custom.saved)) {
+                const b = nm.querySelector('b'); if (b) b.textContent = 'Create';
+            }
+        }
+    };
+
+    const _sg = selGo;
+    selGo = function () {
+        const team = document.getElementById('select-modal').classList.contains('step-team');
+        if (!team && sel.pick === 'custom' && !(save.custom && save.custom.saved)) {
+            if (typeof audio !== 'undefined' && audio.playClick) audio.playClick();
+            openCreator();
+            return;
+        }
+        return _sg();
+    };
+
+
+    const _rf = typeof renderFrame === 'function' ? renderFrame : null;
+    if (_rf) {
+        renderFrame = function (t) {
+            if (CC.open && CC.preview && typeof game !== 'undefined' && game.scene === 'select') {
+                const now = performance.now();
+                const dt = Math.min(0.05, (now - (CC._now || now)) / 1000);
+                CC._now = now;
+                CC.rot += dt * 0.8;
+                placePreview();
+                CC.preview.setState('idle');
+                CC.preview.update(dt);
+                if (typeof selRigs !== 'undefined') PLAYABLE.forEach((id) => { if (selRigs[id]) selRigs[id].root.visible = false; });
+                const wide = (typeof viewW === 'function' ? viewW() : window.innerWidth) > 760;
+                const dist = wide ? 3.6 : 3.15;
+                const p = (typeof SEL_C !== 'undefined') ? SEL_C : new THREE.Vector3(0, 0, 8);
+                camera.position.set(p.x + 0.2 + Math.sin((t || 0) * 0.15) * 0.08, wide ? 1.08 : 1.0, p.z + dist);
+                camera.lookAt(p.x, wide ? 1.45 : 1.48, p.z);
+                camera.fov = wide ? 36 : 32;
+                camera.updateProjectionMatrix();
+                camera.updateMatrixWorld();
+            }
+            return _rf(t);
+        };
+    }
+
+    const _us = updateSelect;
+    updateSelect = function (dt, t) {
+        if (CC.open && CC.preview) {
+            CC.rot += dt * 0.7;
+            placePreview();
+            CC.preview.setState('idle');
+            CC.preview.update(dt);
+            if (typeof selRigs !== 'undefined') PLAYABLE.forEach((id) => { if (selRigs[id]) selRigs[id].root.visible = false; });
+            const wide = (typeof viewW === 'function' ? viewW() : window.innerWidth) > 760;
+            const dist = wide ? 3.6 : 3.15;
+            const p = (typeof SEL_C !== 'undefined') ? SEL_C : new THREE.Vector3(0, 0, 8);
+            camera.position.set(p.x + 0.2 + Math.sin(t * 0.15) * 0.08, wide ? 1.08 : 1.0, p.z + dist);
+            camera.lookAt(p.x, wide ? 1.45 : 1.48, p.z);
+            camera.fov = wide ? 36 : 32;
+            camera.updateProjectionMatrix();
+            return;
+        }
+        _us(dt, t);
+    };
+
+    const _cs = closeSelect;
+    closeSelect = function (go) {
+        if (CC.open) closeCreator(false);
+        return _cs(go);
+    };
+
+
+    const _por = portraitSVG;
+    portraitSVG = function (id) {
+        applyCustomToRoster();
+        const c = (typeof ROSTER !== 'undefined' && ROSTER[id]) || {};
+        if (c.stick && (c.lineFace || id === 'custom')) {
+            return '<svg class="por" viewBox="0 0 80 80"><circle cx="40" cy="40" r="38" fill="#f4f6fa"/><g fill="none" stroke="#14161d" stroke-width="3.2" stroke-linecap="round"><circle cx="40" cy="25" r="11" fill="#fff"/><path d="M40 36v20M40 42l-11 8M40 42l11 -6M40 56l-8 14M40 56l9 14"/><path d="M32.5 24.5h15" stroke-width="2.6"/></g></svg>';
+        }
+        if (c.hair === 'buzz' || c.hair === 'bun' || c.hair === 'afro') {
+            const hex = (n) => '#' + new THREE.Color(n).getHexString();
+            const skin = hex(c.skin || 0xf1c9a5), hair = c.hairColor || '#1a1a22';
+            let hairPath = '';
+            if (c.hair === 'buzz') hairPath = '<path d="M24 36c0-11 7-16 16-16s16 5 16 16c-4-4-9-6-16-6s-12 2-16 6z" fill="' + hair + '"/>';
+            else if (c.hair === 'bun') hairPath = '<path d="M24 36c0-10 7-15 16-15s16 5 16 15c-4-4-9-6-16-6s-12 2-16 6z" fill="' + hair + '"/><circle cx="30" cy="16" r="7" fill="' + hair + '" stroke="#14161d" stroke-width="1.2"/>';
+            else hairPath = '<g fill="' + hair + '">' + [[26, 24], [33, 16], [41, 14], [49, 16], [55, 24], [29, 28], [52, 28], [40, 20], [40, 26]].map(function (xy) { return '<circle cx="' + xy[0] + '" cy="' + xy[1] + '" r="7.2"/>'; }).join('') + '</g>';
+            return '<svg class="por" viewBox="0 0 80 80"><circle cx="40" cy="40" r="38" fill="#f4f6fa"/><path d="M14 80c2-14 12-20 26-20s24 6 26 20z" fill="var(--accent,#e8402a)"/><rect x="35" y="50" width="10" height="12" rx="4" fill="' + skin + '"/><ellipse cx="40" cy="38" rx="16" ry="17.5" fill="' + skin + '"/>' + hairPath + '<circle cx="34" cy="40" r="2.2" fill="#101218"/><circle cx="46" cy="40" r="2.2" fill="#101218"/></svg>';
+        }
+        return _por(id);
+    };
+
+    const _rrp = typeof renderRosterPanel === 'function' ? renderRosterPanel : null;
+    if (_rrp) {
+        renderRosterPanel = function () {
+            applyCustomToRoster();
+            return _rrp();
+        };
+    }
+
+    window.addEventListener('keydown', function (e) {
+        if (!CC.open) return;
+        if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeCreator(false); }
+        else if (e.code === 'Enter') {
+            e.preventDefault(); e.stopImmediatePropagation();
+            if (document.activeElement && document.activeElement.id === 'cc-name') saveCreator();
+        } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD') {
+            e.stopImmediatePropagation();
+        }
+    }, true);
+
+
+    const _uph = typeof updatePlayHud === 'function' ? updatePlayHud : null;
+    if (_uph) {
+        const tag = document.querySelector('.sb-tag');
+        if (tag && !document.getElementById('m-hero')) {
+            const pill = document.createElement('span');
+            pill.className = 'pill';
+            pill.id = 'm-hero';
+            tag.appendChild(pill);
+        }
+        updatePlayHud = function (dt) {
+            _uph(dt);
+            const el = document.getElementById('m-hero');
+            if (el && typeof game !== 'undefined' && game.controlled) el.textContent = game.controlled.name || '';
+        };
+    }
+
+    window.__CC = CC;
+    window.__openCreator = openCreator;
+    window.__applyCustomToRoster = applyCustomToRoster;
+    window.__cleanName = cleanName;
 })();
 
 </script>
