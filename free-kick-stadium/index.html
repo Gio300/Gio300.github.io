@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261205T061831 -->
+<!-- FreeKickStadium v0.6 #20261206T231858 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -1269,6 +1269,49 @@ body.fk-on #fk-fw:not(.hidden){display:flex}
 
 /* v0.6q: keep Confirm / Enter training pinned at the bottom of the roster card on a phone */
 #select-modal .sel-actions{position:sticky;bottom:0;z-index:3;margin-top:12px;padding-top:10px;padding-bottom:2px;background:linear-gradient(180deg,rgba(246,248,252,0) 0%,rgba(246,248,252,.94) 28%,rgba(246,248,252,.98) 100%)}
+
+/* v0.6r: Full screen display — hide the handheld chrome, overlay translucent controls. Retro frame CSS is unchanged. */
+body.fk-on.fk-full{background:#000}
+body.fk-on.fk-full #fk-device{padding:0;gap:0;background:#000}
+body.fk-on.fk-full #fk-bezel{flex:1 1 auto;width:100%;height:100%;min-height:0;padding:0;border-radius:0;background:#000;box-shadow:none}
+body.fk-on.fk-full #fk-bezel .fk-led,body.fk-on.fk-full #fk-bezel .fk-label{display:none !important}
+body.fk-on.fk-full #fk-screen{border-radius:0;flex:1 1 auto;width:100%;height:100%}
+body.fk-on.fk-full #fk-pad{position:absolute;left:0;right:0;bottom:0;z-index:40;display:flex;flex:none;flex-wrap:wrap;align-content:flex-end;align-items:flex-end;justify-content:space-between;gap:4px;padding:4px 6px calc(env(safe-area-inset-bottom) + 6px);background:transparent;pointer-events:none}
+body.fk-on.fk-full #fk-pad .fk-left,body.fk-on.fk-full #fk-pad .fk-btns,body.fk-on.fk-full #fk-fw{pointer-events:none}
+body.fk-on.fk-full #fk-pad .fk-pill,body.fk-on.fk-full #fk-pad .fk-b2,body.fk-on.fk-full #fk-pad .fk-dpad,body.fk-on.fk-full #fk-pad .fk-pws,body.fk-on.fk-full #fk-pad .fk-fwb{pointer-events:auto}
+body.fk-on.fk-full .fk-b2{background:rgba(255,255,255,.16) !important;border:1.5px solid rgba(255,255,255,.72);box-shadow:none;color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.fk-on.fk-full .fk-b2.ps{background:rgba(47,208,143,.22) !important;border-color:rgba(200,255,230,.85)}
+body.fk-on.fk-full .fk-b2.swt{background:rgba(122,92,255,.22) !important;border-color:rgba(210,200,255,.85)}
+body.fk-on.fk-full .fk-b2.tk{background:rgba(79,134,255,.22) !important;border-color:rgba(190,215,255,.85)}
+body.fk-on.fk-full .fk-b2.tk.hot{background:rgba(255,211,107,.28) !important;border-color:rgba(255,220,140,.9);color:#fff}
+body.fk-on.fk-full .fk-b2.sh{background:rgba(255,80,50,.22) !important;border-color:rgba(255,190,170,.85)}
+body.fk-on.fk-full .fk-b2.on{box-shadow:none}
+body.fk-on.fk-full .fk-pill{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.72);box-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.fk-on.fk-full #fk-start.fk-pill{background:rgba(255,211,107,.28);color:#fff;border-color:rgba(255,220,140,.9)}
+body.fk-on.fk-full .fk-cross::before,body.fk-on.fk-full .fk-cross::after{background:rgba(255,255,255,.16);box-shadow:none;border:1.5px solid rgba(255,255,255,.72)}
+body.fk-on.fk-full .fk-hub{background:rgba(255,255,255,.22);box-shadow:none;border:1.5px solid rgba(255,255,255,.7)}
+body.fk-on.fk-full .fk-fwb{background:rgba(12,16,28,.42);color:#fff;border:1.5px solid rgba(255,255,255,.72);box-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.fk-on.fk-full .fk-fwb.open{background:rgba(20,28,48,.55)}
+body.fk-on.fk-full .fk-pws .pw .lab{background:rgba(12,16,28,.5);border:1px solid rgba(255,255,255,.45)}
+body.fk-on.fk-full #stam-hud{top:calc(env(safe-area-inset-top) + 88px) !important;bottom:auto !important}
+body.fk-on.fk-full #hype{top:calc(env(safe-area-inset-top) + 122px) !important;bottom:auto !important}
+body.fk-on.fk-full #hud .scorebug{margin-top:env(safe-area-inset-top)}
+body.fk-on.fk-full #minimap{margin-top:env(safe-area-inset-top)}
+body.fk-on.fk-full.tut-on:not(.training) #stam-hud{top:calc(env(safe-area-inset-top) + 12px) !important;bottom:auto !important}
+body.fk-on.fk-full.tut-on:not(.training) #cine-caption{top:calc(env(safe-area-inset-top) + 70px) !important;bottom:auto !important}
+body.fk-on.fk-full #tut-combo{top:calc(env(safe-area-inset-top) + 8px)}
+body.fk-on.fk-full.training #stam-hud,body.fk-on.fk-full.side2d #stam-hud{top:calc(env(safe-area-inset-top) + 46px) !important;bottom:auto !important}
+body.fk-on.fk-full.side2d:not(.side2d-3d) #cine-caption,body.fk-on.fk-full.side2d:not(.side2d-3d) #station-prompt{top:calc(env(safe-area-inset-top) + 136px) !important;bottom:auto !important}
+body.fk-on.fk-full .fk-dpad{transform:scale(.78);transform-origin:bottom left}
+body.fk-on.fk-full .fk-left{gap:4px}
+body.fk-on.fk-full .fk-btns{gap:6px}
+body.fk-on.fk-full .fk-pws{padding-bottom:4px}
+body.fk-on.fk-full #fk-fw{padding:0 0 2px}
+
+@media (orientation:landscape){
+  body.fk-on.fk-full #fk-pad{display:flex !important}
+  body.fk-on.fk-full #fk-fw:not(.hidden){display:flex !important}
+}
 </style>
 </head>
 <body>
@@ -1416,6 +1459,7 @@ body.fk-on #fk-fw:not(.hidden){display:flex}
     <div class="row"><div><div class="k">Difficulty</div></div><div class="seg" data-set="difficulty"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
     <div class="row"><div><div class="k">Playing on</div><div class="v">Computer runs lighter for Chromebooks and embeds</div></div><div class="seg" data-set="device"><button data-v="computer">Computer</button><button data-v="mobile">Mobile</button></div></div>
     <div class="row"><div><div class="k">Graphics</div><div class="v">Auto follows the device choice. Low skips bloom, softens shadows and thins the crowd</div></div><div class="seg" data-set="quality"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Low</button></div></div>
+    <div class="row"><div><div class="k">Display</div><div class="v">Retro frame keeps the handheld border. Full screen fills the phone and overlays translucent controls</div></div><div class="seg" data-set="display"><button data-v="frame">Retro frame</button><button data-v="full">Full screen</button></div></div>
   </div>
   <div class="sec"><span class="eyebrow">Controls</span>
     <div class="note" style="margin-top:0">Move <b>WASD / Arrows</b> (sprints automatically) &middot; Action: pass / steal / tackle <b>E</b> &middot; Shoot <b>Space</b> &middot; Jump <b>J</b> &middot; Dash / air dash <b>X</b> &middot; Specials <b>1</b> <b>2</b> &middot; Ultimate <b>3</b> &middot; Pause <b>Esc</b>. Players switch to the one nearest the ball on their own.<br>Shot lock and free kicks: drag or arrows to aim, drag the ball or WASD for strike point, hold Space to charge, release in the green zone.</div>
@@ -1653,7 +1697,7 @@ body.fk-on #fk-fw:not(.hidden){display:flex}
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261205T061831";
+const BUILD_ID = "FreeKickStadium v0.6 #20261206T231858";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -5821,7 +5865,7 @@ function doPass(p, dirHint) {
     const dist = dist2D(best.pos, p.pos);
     const lead = best.pos.clone().addScaledVector(best.vel, Math.min(0.9, dist / 16));
     const dir = new THREE.Vector3(lead.x - p.pos.x, 0, lead.z - p.pos.z).normalize();
-    const speed = THREE.MathUtils.clamp(7.2 + dist * 0.8, 9, 21.5) * Math.pow(statMult('power'), 0.3) * (p.char === 'nason' ? 1.1 : 1); // v0.6 pace
+    const speed = THREE.MathUtils.clamp(7.2 + dist * 0.8, 9, 21.5) * Math.pow(statMult('power'), 0.3) * (p.char === 'nason' ? 1.28 : 1); // v0.6 / v56 nason pass
     const v = dir.multiplyScalar(speed);
     v.y = dist > 17 ? 4.2 : 0.4;
     p.rig.play('kick'); p.action = 'pass'; p.actT = 0;
@@ -6855,7 +6899,7 @@ function drawMinimap(dt) {
 // ==========================================
 const CHAR_STATS = {
     //        speed  accel turn  jump  grav  airDashes dash dashCD mass
-    nason:   { speed: 1.0,  accel: 30, turn: 12, jump: 6.3, grav: 1.0,  air: 1, dash: 17, dashCD: 2.0, mass: 1.0 },
+    nason:   { speed: 1.22, accel: 44, turn: 16, jump: 8.0, grav: 0.85, air: 2, dash: 23, dashCD: 1.25, mass: 1.2 },
     ikear:   { speed: 1.12, accel: 40, turn: 15, jump: 6.0, grav: 1.05, air: 2, dash: 21, dashCD: 1.5, mass: 0.9 },
     alfredo: { speed: 0.95, accel: 22, turn: 9,  jump: 7.3, grav: 1.1,  air: 1, dash: 15, dashCD: 2.4, mass: 1.6 },
     jerry:   { speed: 1.12, accel: 38, turn: 15, jump: 8.2, grav: 0.72, air: 3, dash: 18, dashCD: 1.4, mass: 1.2 }, // v0.5: deliberately overpowered
@@ -6869,8 +6913,8 @@ function cstat(p) {
 // select-screen data: three trait bars (0..1) and the two specials + ultimate
 const CHAR_KIT = {
     nason: {
-        role: 'Playmaker', bars: { Speed: 0.6, Jump: 0.62, Dash: 0.6 },
-        move: 'Balanced, precise turns, one air dash',
+        role: 'Playmaker', bars: { Speed: 0.94, Jump: 0.90, Dash: 0.95 },
+        move: 'All-around ace: pace, stamina, a firm tackle and a sharp pass',
         s1: { name: 'Laser Pass', icon: 'i-laser', desc: 'A beam pass that knocks aside anyone in its path. No ball: a stun bolt that pops it loose.' },
         s2: { name: 'Tornado Kick', icon: 'i-tornado', desc: 'Spin into a swerving power strike. In a set piece it arms a vortex (flight unchanged).' },
         ult: { name: 'Ghost Phase', icon: 'i-ghost', desc: 'Phase through tackles for seven seconds, then fire a ghost ball keepers cannot touch.' }
@@ -7836,7 +7880,7 @@ function chargeTick(dt) {
     game.gt = (game.gt || 0) + dt; // game-time clock used by the tests
     for (let i = 0; i < 3; i++) {
         const before = game.power[i];
-        game.power[i] = Math.min(100, game.power[i] + CHARGE_RATE[i] * dt * (i < 2 && save.char === 'nason' ? 1.2 : 1));
+        game.power[i] = Math.min(100, game.power[i] + CHARGE_RATE[i] * dt * (i < 2 && save.char === 'nason' ? 1.45 : 1));
         if (before < 100 && game.power[i] >= 100 && game.scene === 'play') { const el = document.getElementById(['pw1', 'pw2', 'pw3'][i]); if (el) { el.classList.remove('ready'); void el.offsetWidth; el.classList.add('ready'); } audio.playClick(); }
     }
 }
@@ -7891,7 +7935,7 @@ function blast(p, R, opts) {
 })();
 
 // ---------- the Action button: pass with the ball, steal near a carrier, otherwise tackle ----------
-function stealRange(p) { return 3.4 + (p.char === 'ikear' ? 1.0 : 0) + (p.team === 0 ? heroLv(p.char, 'tackle') * 0.06 : 0); }
+function stealRange(p) { return 3.4 + (p.char === 'ikear' ? 1.0 : 0) + (p.char === 'nason' ? 0.8 : 0) + (p.team === 0 ? heroLv(p.char, 'tackle') * 0.06 : 0); }
 function stealTarget(p) {
     const c = pb.owner;
     if (c && c.team !== p.team && !c.erased && c.rig.root.visible && dist2D(c.pos, p.pos) < stealRange(p)) return c;
@@ -7952,7 +7996,7 @@ function heroBoosted(id, b) {
     _boostCache[id] = { key, v };
     return v;
 }
-function heroPowerMult(p) { return p && p.team === 0 ? 1 + 0.02 * heroLv(p.char, 'power') : 1; }
+function heroPowerMult(p) { const m = p && p.team === 0 ? 1 + 0.02 * heroLv(p.char, 'power') : 1; return (p && p.char === 'nason' ? 1.22 : 1) * m; }
 function heroLevelUp(id, k, n) {
     const r = heroRec(id);
     r[k] = Math.min(HERO_MAX, (r[k] || 0) + (n || 1));
@@ -8113,8 +8157,8 @@ document.getElementById('tut-skip').addEventListener('click', () => { goToMenu()
 // Sprinting, dashing, jumping and charging a shot spend stamina; walking or standing refills it.
 // Hero levels lift regen (speed level) and cut costs (dash level). Low stamina slows you and flashes the bar.
 const STAM_COST = { dash: 0.16, jump: 0.1, airdash: 0.12, shift: 0.14, charge: 0.32 };
-function stamRegen(p) { return p.team === 0 && p.char ? 1 + 0.025 * heroLv(p.char, 'speed') : 1; }
-function stamCostMul(p) { return p.team === 0 && p.char ? 1 - 0.015 * heroLv(p.char, 'dash') : 1; }
+function stamRegen(p) { const m = p.team === 0 && p.char ? 1 + 0.025 * heroLv(p.char, 'speed') : 1; return (p.char === 'nason' ? 1.4 : 1) * m; }
+function stamCostMul(p) { const m = p.team === 0 && p.char ? 1 - 0.015 * heroLv(p.char, 'dash') : 1; return (p.char === 'nason' ? 0.7 : 1) * m; }
 function spendStamina(p, kind) {
     const c = STAM_COST[kind] * stamCostMul(p);
     if (p.stamina < c * 0.5) { if (p.team === 0) lowStamCue(); return false; }
@@ -8577,7 +8621,7 @@ function stopLineup() {
 // Nason quick charge) and charge orbs that appear on the pitch.
 // ==========================================
 const PASSIVES = {
-    nason: { name: 'Quick Study', text: 'Specials charge 20% faster and passes zip a little quicker.' },
+    nason: { name: 'Quick Study', text: 'Specials charge faster, stamina lasts longer, and passes and shots hit harder.' },
     ikear: { name: 'Long Reach', text: 'Steal range is much longer. Perfect steals give extra hype.' },
     alfredo: { name: 'Iron Shield', text: 'The first steal on him only breaks his shield. It comes back after 8 s.' },
     jerry: { name: 'Doodle Dodge', text: 'One in four tackles on him hits a doodle instead. Pure cartoon luck.' }
@@ -9945,7 +9989,7 @@ const DEFAULT_SAVE = () => ({
     team: 'kestrels', opp: 'forge',
     kit: { primary: TEAMS[0].primary, secondary: TEAMS[0].secondary, number: TEAMS[0].number, num: 10 },
     hair: 0, hairColor: HAIR_COLORS[0], char: 'nason',
-    settings: { sound: true, music: 'med', sfx: 'med', autoSwitch: true, cine: true, shotCam: 'dynamic', theme: 'sunset', difficulty: 'normal', quality: 'auto', device: null },
+    settings: { sound: true, music: 'med', sfx: 'med', autoSwitch: true, cine: true, shotCam: 'dynamic', theme: 'sunset', difficulty: 'normal', quality: 'auto', device: null, display: 'frame' },
     nutrients: { protein: 60, carbs: 60, hydration: 70, vitamins: 55 },
     energy: 80, fitness: 10, fuel: 100, juggleBest: 0,
     best: { challenge: 0, wins: 0, played: 0 }
@@ -10971,7 +11015,9 @@ function applySettings() {
     post.enabled = postOn && !postGuard.broken;
     document.body.classList.toggle('lowq', !SETTINGS_Q.high);
     renderer.shadowMap.type = SETTINGS_Q.high ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    if (typeof applyDisplay === 'function') applyDisplay();
     handleResize();
+    requestAnimationFrame(() => handleResize());
 }
 $('btn-reset-save').addEventListener('click', () => {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
@@ -11483,10 +11529,15 @@ function buildFrame() {
     });
 }
 const fkPwHome = {};
+function applyDisplay() {
+    const full = !!(save && save.settings && save.settings.display === 'full');
+    document.body.classList.toggle('fk-full', full);
+}
 function applyFrame(on) {
     buildFrame();
     fkf.on = on;
     document.body.classList.toggle('fk-on', on);
+    applyDisplay();
     if (!on) document.body.classList.remove('fk-fade-in', 'fk-fade-out');
     ['pw1', 'pw2', 'pw3'].forEach((id) => {
         const el = document.getElementById(id);
@@ -11558,6 +11609,14 @@ function syncFwPills() {
             e.stopPropagation();
             if (e.stopImmediatePropagation) e.stopImmediatePropagation();
             if (e.type !== 'pointerdown') return;
+            const p = game.controlled;
+            if (p && pb && pb.owner === p && typeof footworkMove === 'function') {
+                footworkMove(p, id);
+                el.querySelectorAll('.fk-fwb.open').forEach((x) => x.classList.remove('open'));
+                b.classList.add('open');
+                setTimeout(() => { if (b.isConnected) b.classList.remove('open'); }, 700);
+                return;
+            }
             const open = b.classList.contains('open');
             el.querySelectorAll('.fk-fwb.open').forEach((x) => x.classList.remove('open'));
             if (!open) b.classList.add('open');
@@ -11571,6 +11630,8 @@ window.addEventListener('orientationchange', () => setTimeout(handleResize, 250)
 syncMusicChips();
 // iOS / Chrome: make sure the audio context is running after any touch, click or key
 ['touchend', 'pointerup', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume(); }, { passive: true }));
+
+if (typeof applyDisplay === "function") applyDisplay();
 
 // ---- 73-hud.js ----
 
