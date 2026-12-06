@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Free Kick Stadium</title>
-<!-- FreeKickStadium v0.6 #20261206T231858 -->
+<!-- FreeKickStadium v0.6 #20261206T234021 -->
 <style>
 :root{
   --ink:#0b1020; --ink2:#2a3247; --mute:#6b7488; --line:rgba(11,16,32,.10);
@@ -1312,6 +1312,16 @@ body.fk-on.fk-full #fk-fw{padding:0 0 2px}
   body.fk-on.fk-full #fk-pad{display:flex !important}
   body.fk-on.fk-full #fk-fw:not(.hidden){display:flex !important}
 }
+
+/* v0.6s: Full screen shot-lock — lift the kick-style pills and power row above the overlaid SHOOT button.
+   Retro frame is unchanged (this block is body.fk-full only). Hidden pad buttons use visibility:hidden
+   and still take space; collapse them here so the overlay shrinks to D-pad + PAUSE + SHOOT. */
+body.fk-on.fk-full.fkaim .pad-hidden,
+body.fk-on.fk-full.fkaim #fk-pws.pad-hidden{display:none !important}
+body.fk-on.fk-full.fkaim #fk-fw{display:none !important}
+body.fk-on.fk-full.fkaim.fkaim.fkaim #shot-hud{
+  padding:0 10px calc(var(--fk-aim-pad, 170px) + env(safe-area-inset-bottom, 0px)) !important;
+}
 </style>
 </head>
 <body>
@@ -1697,7 +1707,7 @@ body.fk-on.fk-full #fk-fw{padding:0 0 2px}
  * Everything else (stadium, crowd, jumbotron, characters, open play, gym, UI, FX) is new.
  */
 'use strict';
-const BUILD_ID = "FreeKickStadium v0.6 #20261206T231858";
+const BUILD_ID = "FreeKickStadium v0.6 #20261206T234021";
 
 // ==========================================
 // 1. PROCEDURAL WEB AUDIO ENGINE  (NATHAN ENGINE - unchanged)
@@ -11850,6 +11860,20 @@ if (typeof applyDisplay === "function") applyDisplay();
             hide('.fk-b2.tk', true);
             hide('#fk-pws', true);
         }
+        syncFullAimLayout();
+    }
+    // Full screen free-kick / shot-lock: leave room above the overlaid SHOOT + D-pad
+    function syncFullAimLayout() {
+        const root = document.documentElement;
+        const pad = document.getElementById('fk-pad');
+        const on = !!(fkf && fkf.on && pad && document.body.classList.contains('fk-full') && document.body.classList.contains('fkaim'));
+        if (!on) {
+            if (root.style.getPropertyValue('--fk-aim-pad')) root.style.removeProperty('--fk-aim-pad');
+            return;
+        }
+        const h = Math.ceil(pad.getBoundingClientRect().height);
+        const v = Math.max(120, h + 10) + 'px';
+        if (root.style.getPropertyValue('--fk-aim-pad') !== v) root.style.setProperty('--fk-aim-pad', v);
     }
 
     const _showPlay = showPlayHud;
