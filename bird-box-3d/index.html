@@ -1030,7 +1030,7 @@
       </div>
 
       <div id="secretCode"><div class="box"><h3>ENTER CODE</h3><input id="codeInput" type="text" autocomplete="off" spellcheck="false" maxlength="24" aria-label="Secret code"><p class="err" id="codeErr">invalid code</p><div class="row"><button class="primary" id="codeOk">OK</button><button class="ghost" id="codeCancel">CANCEL</button></div></div></div>
-      <button id="codeBtn" aria-label="Code mode" title="Code mode (`)"><i data-ic="code"></i></button><div id="codeLbl"></div><div id="codeToast"></div><div id="subtitle"></div><div id="redTint"></div>
+      <button id="codeBtn" aria-label="Code mode" title="Zone skip: UP UP DOWN DOWN LEFT RIGHT LEFT RIGHT B A (no toggle needed)"><i data-ic="code"></i></button><div id="codeLbl"></div><div id="codeToast"></div><div id="subtitle"></div><div id="redTint"></div>
       <div id="hud">
         <div id="progressWrap"><div class="label">ESCAPE ROUTE</div><div class="bar" style="height:6px"><div id="progressFill"></div></div></div>
         <div id="tutBanner"><div class="tag">TUTORIAL</div><div class="txt"></div></div>
@@ -1245,14 +1245,14 @@ fillIcons();
 const BUILD_CHANNEL = 'test';
 const SAVE_MODE = 'persist';
 const SECRET_CODE = 'BIRDTOPIA';
-const BUILD_ID = 'BirdBox3D v4.33 #2026-12-05T23:45:00-07:00';
+const BUILD_ID = 'BirdBox3D v4.33.1 #2026-12-06T00:25:00-07:00';
 
 
 'use strict';
 /* =====================================================================
    1. CONFIG — every tunable number lives here
    ===================================================================== */
-const VERSION = 'BirdBox3D v4.33';
+const VERSION = 'BirdBox3D v4.33.1';
 
 /* ---------------------------------------------------------------------
    KEYBINDINGS — COMPUTER mode keyboard controls. Edit ONLY this object to remap keys.
@@ -2126,7 +2126,7 @@ window.addEventListener('keydown', e => {
   guardKey(e);
   if (e.repeat) { keys[e.code] = true; return; }
   keys[e.code] = true;
-  if (typeof KeyGuide !== 'undefined' && KeyGuide.on && G.state === 'playing') { KeyGuide.hide(); return; }   // any key dismisses the key guide
+  if (typeof KeyGuide !== 'undefined' && KeyGuide.on && G.state === 'playing') { KeyGuide.hide(); if (typeof CodeMode !== 'undefined') CodeMode.key(e.code); return; }   // v4.33.1: still count the cheat-code key
   onKey(e.code);
 });
 window.addEventListener('keyup', e => { guardKey(e); keys[e.code] = false; });
@@ -14588,10 +14588,11 @@ const Crowtopia = (() => {
     return G.mode === 'mobile' ? 'D-pad = walk / turn · DASH (hold) = sprint · FLAP = hop (suspicious!)<br>TALK / HIT = talk, use, break glass, headbutt · FOLLOW = tail a scientist · HIDE = duck into cover · SCAN = teleport a freed bird / open the map<br>Type BIRDTOPIA with ENTER CODE to skip to the end of the level.'
       : `${pairKeys('up', 'down')} walk · ${pairKeys('left', 'right')} turn · ${keysFor('dash', 1)} (hold) sprint · ${keysFor('flap', 1)} hop (suspicious!)<br>${keysFor('interact', 1)} talk / use / break glass / headbutt · ${keysFor('headbutt', 2)} headbutt · ${keysFor('follow', 1)} follow · ${keysFor('hide', 1)} hide · ${keysFor('scanner', 1)} scanner + map · 1/2/3 answers<br>Type BIRDTOPIA with ENTER CODE to skip to the end of the level.`;
   }
-  function skipZone() {   // BIRDTOPIA in the pause menu: skip the rest of level 2 (straight to the TO BE CONTINUED card)
+  function skipZone() {   // BIRDTOPIA in the pause menu: skip remaining gameplay. v4.33.1: never bypass a cutscene.
+    if (C.phase === 'cut' || C.cut) return;
     BB.ct.skipped = (BB.ct.skipped || 0) + 1;
     if (C.phase === 'done') return;
-    if (CV) convEnd(true); if (C.cut) { const c = C.cut; C.cut = null; document.body.classList.remove('ctCutOn'); capt(''); if (c.kind === 'arrive') { $('ctTitle').classList.remove('on'); } }
+    if (CV) convEnd(true);
     hideCard(); $('ctRed').classList.remove('on'); Bubbles.reset(); Audio.sirenOff(); Audio.alarmBedOff();
     tbcCard(true);
   }
@@ -15630,7 +15631,11 @@ const Crowtopia = (() => {
    (facility maze -> transport hall -> digital zone -> quiet hall -> hangar -> sky hunt -> level complete).
    ===================================================================== */
 const CodeMode = (() => {
-  const SEQ = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'flap', 'dash'];
+  // v4.33.1: Konami — UP UP DOWN DOWN LEFT RIGHT LEFT RIGHT B A
+  // Computer: arrow keys (or W/S/D; use LEFT ARROW not the A key for left), then B, then A (or SPACE / FLAP).
+  // Game Boy frame: D-pad, then B, then A (the A / FLAP button). No backtick toggle required.
+  // Skips gameplay zones only. Does nothing during a cutscene. Arrival cuts at the next zone still play in full.
+  const SEQ = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'B', 'A'];
   const ZONES = ['FACILITY MAZE', 'TRANSPORT HALL', 'DIGITAL ZONE', 'QUIET HALL', 'GENERAL BOSS FIGHT', 'SOLDIER BRAWL', 'LOCKDOWN ESCAPE', 'SKY HUNT', 'LEVEL COMPLETE'];
   const C = { on: false, idx: 0, toastT: null };
   function zone() {
@@ -15654,11 +15659,16 @@ const CodeMode = (() => {
     if (G.simRun) { if (HUD && HUD.sys) HUD.sys('SIMULATION — ZONE SKIP DISABLED'); return; }
     const from = zone(), to = from + 1;
     G.usedSkip = true;   // (v4.14: kept for stats only; skipping no longer blocks the hideout)
-    Bubbles.reset(); Transport.talking = false; if (Transport.cutOn) Transport.endCut(true);
+    if (inCutscene()) return;   // v4.33.1: never bypass a cutscene
+    Bubbles.reset(); Transport.talking = false;   // do not end a playing cut
     input.flap = input.dash = input.fire = input.headbutt = false; clearShots(); clearSwarm(); Tut.flush();
     Object.assign(P, { health: Math.max(P.health, ST.maxHealth * 0.6), invuln: 1.5, dashT: 0, knock: 0, dead: false });
     if (to === 1) { killCrowsBefore(CFG.CHAMBER.s0); BB.jump(CFG.CHAMBER.s0 + 4, 0, 6); cpTo(P.s); }
-    else if (to === 2) { killCrowsBefore(CFG.TELEPORT_S); BB.jump(CFG.TELEPORT_S - 0.5, 0, 6); cpTo(P.s); Transport.enter(); }
+    else if (to === 2) {   // land inside the transport-cut trigger so that cut plays, then the portal
+      killCrowsBefore(CFG.TELEPORT_S);
+      if (typeof Transport !== 'undefined' && Transport.talked) { BB.jump(CFG.TELEPORT_S - 0.5, 0, 6); cpTo(P.s); Transport.enter(); }
+      else { if (typeof Transport !== 'undefined') Transport.talked = false; BB.jump(CFG.TELEPORT_S - 50, 0, 6); cpTo(P.s); }
+    }
     else if (to === 3) { killCrowsBefore(CFG.TELEPORT_S); endMachine(true); Pixel.reset(); Pixel.finish(); }
     else if (to === 4) { endMachine(true); if (G.sec === 'pixel') { Pixel.reset(); Pixel.finish(); } G.sec = 'quiet'; BB.jump(Free.ROOM_S + 0.5, 0, 6); Hangar.skipTo('field'); }
     else if (to === 5) Hangar.skipTo('soldiers');
@@ -15671,19 +15681,37 @@ const CodeMode = (() => {
     label('SKIP: ' + name); clearTimeout(C.toastT); C.toastT = setTimeout(() => { if (C.on) label(); }, 2200);
     BB.lastSkip = { from, to, sec: G.sec, state: G.state, s: P.s };
   }
+  function inCutscene() {   // any story / zone / hangar / sky / Crowtopia cut — the code is ignored here
+    if (G.state === 'cutscene' || G.state === 'story' || G.state === 'intro') return true;
+    if (typeof Transport !== 'undefined' && Transport.cutOn) return true;
+    if (typeof Hangar !== 'undefined' && Hangar.cine && Hangar.cine()) return true;
+    if (typeof Sky !== 'undefined' && Sky.E && Sky.E.phase === 'brief') return true;
+    if (typeof Crowtopia !== 'undefined' && (Crowtopia.phase === 'cut' || document.body.classList.contains('ctCutOn'))) return true;
+    if (document.body.classList.contains('cine') || document.body.classList.contains('storyOn') || document.body.classList.contains('lv2On')) return true;
+    return false;
+  }
+  function seqAct(code) {   // B/A first so the letter A is the A button (not "left") and frame B (BtnB) counts
+    if (code === 'BtnB' || code === 'KeyB') return 'B';
+    if (code === 'Space' || code === 'KeyA' || code === 'BtnA') return 'A';
+    return ['up', 'down', 'left', 'right'].find(a => isAct(code, a)) || null;
+  }
   function key(code) {   // observe inputs (never consumes them: the game keeps running)
     if (code === 'Backquote' && G.mode !== 'mobile') { toggle(); return true; }
-    if (!C.on || G.state !== 'playing') return false;
-    const act = ['up', 'down', 'left', 'right', 'flap', 'dash'].find(a => isAct(code, a));
+    if (G.state !== 'playing' && G.state !== 'crowtopia' && G.state !== 'paused') return false;
+    if (inCutscene()) { if (C.idx) { C.idx = 0; if (C.on) label(); } return false; }   // v4.33.1: ignored mid-cut
+    if (G.state === 'paused') return false;   // pause menu: use ENTER CODE / BIRDTOPIA, not the D-pad sequence
+    const act = seqAct(code);
     if (!act) return false;
     if (act === SEQ[C.idx]) { C.idx++; Audio.play('tick'); }
     else { C.idx = act === SEQ[0] ? 1 : 0; Audio.play('deny'); }
-    if (C.idx >= SEQ.length) { C.idx = 0; skip(); } else label();
+    if (C.idx > 0 && !C.on) label();   // show the dots once a sequence is underway (no backtick needed)
+    if (C.idx >= SEQ.length) { C.idx = 0; if (!C.on) { const t = $('codeLbl'); if (t) t.innerHTML = ''; } skip(); }
+    else label();
     return false;
   }
   $('codeBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toggle(); });
   $('codeBtn').addEventListener('click', e => e.stopPropagation());
-  return { toggle, key, skip, zone, get on() { return C.on; }, get idx() { return C.idx; }, ZONES };
+  return { toggle, key, skip, zone, inCutscene, get on() { return C.on; }, get idx() { return C.idx; }, ZONES };
 })();
 
 /* =====================================================================
@@ -15768,6 +15796,11 @@ const SecretCode = (() => {
     if (!got || got !== word()) { showErr(); return false; }
     const src = from;
     close();
+    if (typeof CodeMode !== 'undefined' && CodeMode.inCutscene && CodeMode.inCutscene()) {   // v4.33.1: BIRDTOPIA never skips a cutscene
+      if (G.state === 'paused') { if (G.pausedFrom === 'crowtopia' && typeof Crowtopia !== 'undefined') Crowtopia.resume(); else setState(G.pausedFrom || 'playing'); }
+      if (typeof HUD !== 'undefined' && HUD.sys) HUD.sys('CUTSCENE PLAYING — CODE DOES NOTHING HERE');
+      return false;
+    }
     if (G.pausedFrom === 'crowtopia' && typeof Crowtopia !== 'undefined') { Crowtopia.resume(); Crowtopia.skipZone(); return true; }   // v4.30 level 2: next zone
     if (src === 'pause' || G.state === 'paused' || G.state === 'playing') {
       if (G.state === 'paused') setState('playing');
