@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BASS BARGE: Kilowatt Defense — Cel-Shaded Mobile 3D FPS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background-color: #070b19;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+    }
+    .font-cyber {
+      font-family: 'Orbitron', sans-serif;
+    }
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      touch-action: none;
+    }
+    /* Crisp Cel-Shaded Comic/Arcade UI Styling */
+    .cel-card {
+      background: rgba(11, 16, 34, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid #0f172a;
+      box-shadow: 0 3px 0 #020617, inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+    .cel-pill {
+      background: rgba(12, 18, 38, 0.88);
+      border: 2px solid #020617;
+      box-shadow: 0 2px 0 #020617, inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    }
+    .cel-btn {
+      border: 2px solid #020617;
+      box-shadow: 0 3px 0 #020617, inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.06s ease, filter 0.1s ease;
+    }
+    .cel-btn:active, .cel-btn.pressed {
+      transform: translateY(2px) scale(0.95);
+      box-shadow: 0 1px 0 #020617;
+      filter: brightness(1.2);
+    }
+    /* Safe-area padding for notched phones */
+    .safe-top {
+      top: max(8px, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .safe-left {
+      left: max(10px, env(safe-area-inset-left));
+    }
+    .safe-right {
+      right: max(10px, env(safe-area-inset-right));
+    }
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.95); }
+      100% { opacity: 0; transform: translate(-50%, -38px) scale(1.08); }
+    }
+    .floating-popup {
+      animation: floatUpFade 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulseInteract {
+      0%, 100% { transform: scale(1); box-shadow: 0 3px 0 #020617, 0 0 14px rgba(250, 204, 21, 0.75); }
+      50% { transform: scale(1.07); box-shadow: 0 3px 0 #020617, 0 0 22px rgba(250, 204, 21, 1); }
+    }
+    .interact-ready {
+      animation: pulseInteract 1.1s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <!-- Fullscreen 3D WebGL Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Right-Side Touch Camera Look Layer (sits above canvas, below HUD/buttons) -->
+  <div id="look-touch-zone" class="fixed inset-0 z-10 touch-none"></div>
+
+  <!-- Compact Center Reticle with Aim-Assist Lock Indicator -->
+  <div id="crosshair" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-20 hidden">
+    <div id="reticle-ring" class="w-6 h-6 rounded-full border-2 border-cyan-300 flex items-center justify-center transition-transform duration-100 shadow-[0_0_8px_rgba(56,189,248,0.85)]">
+      <div id="reticle-dot" class="w-1.5 h-1.5 rounded-full bg-pink-400"></div>
+    </div>
+  </div>
+
+  <!-- Floating Combat / CashMe Popups Container -->
+  <div id="popup-layer" class="fixed inset-0 pointer-events-none z-30"></div>
+
+  <!-- ULTRA-COMPACT TOP HUD (Fits narrow portrait & landscape phones cleanly) -->
+  <div id="hud-top" class="fixed safe-top left-2 right-2 z-20 flex items-start justify-between gap-1.5 pointer-events-none">
+    <!-- Top-Left: Compact HP + CashMe Pill -->
+    <div class="cel-card rounded-xl px-2.5 py-1.5 pointer-events-auto min-w-[118px] max-w-[148px]">
+      <div class="flex items-center justify-between text-[9px] font-cyber font-bold text-cyan-300 leading-none mb-1">
+        <span>HP</span>
+        <span id="hp-text" class="text-white">100/100</span>
+      </div>
+      <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+        <div id="hp-bar" class="h-full bg-gradient-to-r from-pink-500 to-cyan-400 transition-all duration-150" style="width: 100%;"></div>
+      </div>
+      <div class="mt-1.5 flex items-center justify-between leading-none">
+        <span class="text-[8px] font-cyber text-emerald-400">CASHME</span>
+        <span id="cash-balance" class="text-xs font-cyber font-black text-emerald-300">$150</span>
+      </div>
+    </div>
+
+    <!-- Top-Center: Compact Mission 02 / Free Roam Status -->
+    <div id="mission-hud" class="cel-card rounded-xl px-2.5 py-1.5 pointer-events-auto flex-1 max-w-[195px] sm:max-w-[260px]">
+      <!-- Free Roam Compact State -->
+      <div id="mission-open-world-banner" class="flex items-center justify-between gap-1.5">
+        <div class="min-w-0">
+          <div class="text-[8px] font-cyber text-cyan-300 truncate">SECTOR 07 ROAM</div>
+          <div class="text-[10px] font-bold text-white truncate">Hunt or Defend</div>
+        </div>
+        <button id="btn-start-mission" class="cel-btn px-2 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-purple-600 text-white font-cyber font-black text-[9px] tracking-wide shrink-0 cursor-pointer">
+          M02
+        </button>
+      </div>
+
+      <!-- Active Mission 02 Compact Decrypt & Rig Bar -->
+      <div id="mission-active-panel" class="hidden space-y-1">
+        <div class="flex items-center justify-between text-[8px] font-cyber leading-none">
+          <span id="decrypt-wave-badge" class="text-pink-400 font-black">W1/3 DECRYPT</span>
+          <span id="decrypt-pct" class="text-cyan-300 font-bold">0%</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+          <div id="decrypt-fill" class="h-full bg-gradient-to-r from-cyan-400 to-pink-500 transition-all duration-150" style="width: 0%;"></div>
+        </div>
+        <div class="flex items-center justify-between text-[8px] font-cyber leading-none pt-0.5">
+          <span class="text-slate-300">RIG</span>
+          <span id="rig-integrity-text" class="text-emerald-400 font-black">100%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-Right: Tiny Icon Pills (Shop, Synth, Pause) -->
+    <div class="flex items-center gap-1 pointer-events-auto shrink-0">
+      <button id="btn-open-shop" aria-label="Upgrades Shop" class="cel-btn px-2 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-cyber font-black text-[9px] cursor-pointer">
+        SHOP
+      </button>
+      <button id="btn-toggle-beat" aria-label="Toggle Audio" class="cel-btn w-7 h-7 rounded-xl bg-slate-800 text-cyan-300 flex items-center justify-center text-xs cursor-pointer">
+        <span id="beat-icon">♪</span>
+      </button>
+      <button id="btn-pause-menu" aria-label="Menu" class="cel-btn w-7 h-7 rounded-xl bg-slate-800 text-slate-200 font-cyber font-bold text-[10px] flex items-center justify-center cursor-pointer">
+        ☰
+      </button>
+    </div>
+  </div>
+
+  <!-- Compact Radio Subtitle Toast (Positioned high enough not to block thumb controls) -->
+  <div id="subtitle-banner" class="fixed top-[66px] left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-all duration-200 opacity-0 -translate-y-1 w-[88%] max-w-sm">
+    <div class="cel-pill rounded-xl px-3 py-1.5 text-center border-pink-500/80">
+      <div id="subtitle-speaker" class="text-[8px] font-cyber font-black tracking-widest text-pink-400 uppercase">DJ KILOWATT</div>
+      <div id="subtitle-text" class="text-[11px] font-bold text-white leading-tight">Hold the deck until the firewall shatters!</div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MOBILE ERGONOMIC TOUCH CONTROLS (Left D-Pad/Stick + Right Action Pad)   -->
+  <!-- ======================================================================= -->
+
+  <!-- Bottom-Left: Sprint Toggle + Cel-Shaded Virtual D-Pad / Analog Stick -->
+  <div id="left-touch-cluster" class="fixed safe-bottom safe-left z-20 flex flex-col items-start gap-2 pointer-events-auto">
+    <!-- Compact Sprint Toggle Pill -->
+    <button id="btn-sprint" class="cel-btn px-2.5 py-1 rounded-full bg-slate-800/90 text-cyan-300 font-cyber font-bold text-[9px] tracking-wider flex items-center gap-1 cursor-pointer">
+      <span id="sprint-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+      <span>SPRINT</span>
+    </button>
+
+    <!-- 96px Circular Virtual D-Pad + Analog Thumbstick -->
+    <div id="virtual-dpad" class="relative w-24 h-24 rounded-full cel-card flex items-center justify-center touch-none">
+      <!-- Directional Cel Arrows -->
+      <span class="absolute top-1.5 left-1/2 -translate-x-1/2 text-[9px] font-black text-cyan-300/75 pointer-events-none">▲</span>
+      <span class="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[9px] font-black text-cyan-300/75 pointer-events-none">▼</span>
+      <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[9px] font-black text-cyan-300/75 pointer-events-none">◀</span>
+      <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-black text-cyan-300/75 pointer-events-none">▶</span>
+      <!-- Inner Ring -->
+      <div class="w-12 h-12 rounded-full border border-cyan-400/25 pointer-events-none"></div>
+      <!-- Movable Thumb Nub -->
+      <div id="dpad-nub" class="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 border-2 border-slate-950 shadow-[0_2px_0_#020617] pointer-events-none transition-transform duration-75"></div>
+    </div>
+  </div>
+
+  <!-- Bottom-Right: Compact Arc-Arranged Action Buttons -->
+  <div id="right-touch-cluster" class="fixed safe-bottom safe-right z-20 pointer-events-auto">
+    <div class="relative w-[148px] h-[142px]">
+      <!-- Contextual USE / TALK Button (Top-Left of cluster, lights up near Chest/DJ) -->
+      <button id="act-interact" class="cel-btn absolute top-0 left-3 w-11 h-11 rounded-full bg-slate-800/90 text-amber-300 flex flex-col items-center justify-center leading-none cursor-pointer">
+        <span class="text-xs font-black">★</span>
+        <span id="act-interact-label" class="text-[7px] font-cyber font-bold mt-0.5">USE</span>
+      </button>
+
+      <!-- JUMP Button (Top-Right of cluster) -->
+      <button id="act-jump" class="cel-btn absolute top-0 right-1 w-11 h-11 rounded-full bg-emerald-500 text-slate-950 flex flex-col items-center justify-center leading-none cursor-pointer">
+        <span class="text-xs font-black">▲</span>
+        <span class="text-[7px] font-cyber font-black mt-0.5">JUMP</span>
+      </button>
+
+      <!-- PULSE SLASH Melee Button (Middle-Left) -->
+      <button id="act-slash" class="cel-btn absolute top-[50px] left-0 w-11 h-11 rounded-full bg-purple-600 text-white flex flex-col items-center justify-center leading-none cursor-pointer">
+        <span class="text-xs font-black">⚔</span>
+        <span class="text-[7px] font-cyber font-bold mt-0.5">SLASH</span>
+      </button>
+
+      <!-- ARC GRAPPLE Beam Button (Bottom-Left) -->
+      <button id="act-arc" class="cel-btn absolute bottom-0 left-5 w-12 h-12 rounded-full bg-cyan-400 text-slate-950 flex flex-col items-center justify-center leading-none cursor-pointer">
+        <span class="text-sm font-black">⚡</span>
+        <span class="text-[7px] font-cyber font-black mt-0.5">ARC</span>
+      </button>
+
+      <!-- PRIMARY FIRE: SONIC BASS CANNON (Large ergonomic thumb anchor bottom-right) -->
+      <button id="act-bass" class="cel-btn absolute bottom-0 right-0 w-[58px] h-[58px] rounded-full bg-gradient-to-br from-pink-500 to-rose-600 text-white flex flex-col items-center justify-center leading-none cursor-pointer">
+        <span class="text-base font-black">◎</span>
+        <span class="text-[8px] font-cyber font-black mt-0.5">BASS</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Compact Mobile-Responsive CashMe Upgrade Shop Modal -->
+  <div id="shop-modal" class="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-3">
+    <div class="cel-card rounded-2xl max-w-sm w-full p-4 space-y-3 border-emerald-400/60">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div>
+          <div class="text-[9px] font-cyber text-emerald-400">CASHME EXCHANGE</div>
+          <h2 class="text-base font-cyber font-black text-white">RIG UPGRADES</h2>
+        </div>
+        <div class="text-right">
+          <div class="text-[8px] text-slate-400">BALANCE</div>
+          <div id="shop-balance" class="text-base font-cyber font-black text-emerald-300">$150</div>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <!-- Upgrade 1 -->
+        <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-cyber font-bold text-xs text-pink-300 truncate">+25 MAX HP & HEAL</div>
+            <div id="upg-hp-desc" class="text-[10px] text-slate-300">Max HP: 100</div>
+          </div>
+          <button id="buy-upg-hp" class="cel-btn px-3 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-cyber font-black text-xs shrink-0 cursor-pointer">
+            $75
+          </button>
+        </div>
+
+        <!-- Upgrade 2 -->
+        <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-cyber font-bold text-xs text-cyan-300 truncate">+25% FIRE RATE</div>
+            <div id="upg-rate-desc" class="text-[10px] text-slate-300">Lv.1 Subwoofer Speed</div>
+          </div>
+          <button id="buy-upg-rate" class="cel-btn px-3 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-cyber font-black text-xs shrink-0 cursor-pointer">
+            $100
+          </button>
+        </div>
+
+        <!-- Upgrade 3 -->
+        <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-cyber font-bold text-xs text-amber-300 truncate">+$15 DRONE BOUNTY</div>
+            <div id="upg-bounty-desc" class="text-[10px] text-slate-300">Current Bounty: $25</div>
+          </div>
+          <button id="buy-upg-bounty" class="cel-btn px-3 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-cyber font-black text-xs shrink-0 cursor-pointer">
+            $90
+          </button>
+        </div>
+      </div>
+
+      <button id="btn-close-shop" class="cel-btn w-full py-2 rounded-xl bg-slate-800 text-white font-cyber text-xs font-bold cursor-pointer">
+        BACK TO GAME
+      </button>
+    </div>
+  </div>
+
+  <!-- Compact Mobile-First Title / Pause Overlay -->
+  <div id="start-overlay" class="fixed inset-0 z-50 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="cel-card rounded-3xl max-w-sm w-full p-5 text-center space-y-4">
+      <div class="inline-block px-2.5 py-0.5 rounded-full bg-pink-500/20 border border-pink-400 text-pink-300 font-cyber text-[9px] tracking-widest uppercase">
+        CEL-SHADED MOBILE FPS
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-cyber font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-pink-400 leading-tight">
+        BASS BARGE:<br>KILOWATT DEFENSE
+      </h1>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Roam the cel-shaded neon islands, crack loot chests, and defend <span class="text-pink-400 font-bold">DJ Kilowatt's Bass Barge</span> from <span class="text-cyan-300 font-bold">Helios Drones</span>.
+      </p>
+
+      <div class="grid grid-cols-2 gap-2 text-left text-[10px] bg-slate-900/90 p-3 rounded-2xl border border-slate-800">
+        <div><span class="text-cyan-400 font-cyber font-bold">LEFT PAD</span><br><span class="text-slate-400">Move & Strafe</span></div>
+        <div><span class="text-pink-400 font-cyber font-bold">DRAG SCREEN</span><br><span class="text-slate-400">Aim & Look Around</span></div>
+        <div><span class="text-rose-400 font-cyber font-bold">BASS / ARC</span><br><span class="text-slate-400">Wave & Lock Beam</span></div>
+        <div><span class="text-emerald-400 font-cyber font-bold">SLASH / USE</span><br><span class="text-slate-400">+5 HP Hit & Chests</span></div>
+      </div>
+
+      <button id="btn-play" class="cel-btn w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-cyan-400 text-slate-950 font-cyber font-black text-sm tracking-wider cursor-pointer">
+        TAP TO PLAY
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PROCEDURAL WEB AUDIO SYNTHESIZER (SFX & SYNTHWAVE BASSLINE)
+    // =========================================================================
+    class CyberSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.beatEnabled = true;
+        this.beatStep = 0;
+        this.beatTimer = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        if (!this.beatTimer) {
+          this.startBeatLoop();
+        }
+      }
+
+      playTone(freq, duration = 0.15, type = 'sine', volume = 0.12, endFreq = null) {
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      }
+
+      playBassShot() {
+        this.playTone(165, 0.22, 'sawtooth', 0.15, 42);
+        this.playTone(92, 0.26, 'sine', 0.2, 30);
+      }
+
+      playArcShot() {
+        this.playTone(960, 0.15, 'square', 0.08, 280);
+        this.playTone(1480, 0.11, 'sawtooth', 0.06, 520);
+      }
+
+      playDroneZap() {
+        this.playTone(540, 0.18, 'sawtooth', 0.12, 95);
+        this.playTone(220, 0.22, 'square', 0.09, 55);
+      }
+
+      playCashChime() {
+        this.playTone(660, 0.1, 'triangle', 0.12);
+        setTimeout(() => this.playTone(990, 0.18, 'triangle', 0.13), 75);
+      }
+
+      startBeatLoop() {
+        const bassNotes = [55, 55, 65.41, 55, 73.42, 65.41, 49.0, 55];
+        this.beatTimer = setInterval(() => {
+          if (!this.beatEnabled || !this.ctx || this.ctx.state !== 'running' || isPaused) return;
+          const note = bassNotes[this.beatStep % bassNotes.length];
+          const isMission = state.activeMission === 2 && state.missionStep === 12;
+          this.playTone(isMission ? note * 1.25 : note, 0.18, 'sawtooth', isMission ? 0.05 : 0.032, note * 0.85);
+          if (this.beatStep % 2 === 0) {
+            this.playTone(88, 0.07, 'sine', 0.065, 30);
+          }
+          this.beatStep++;
+        }, 230);
+      }
+    }
+
+    const sound = new CyberSoundEngine();
+
+    // =========================================================================
+    // 2. GAME STATE, ECONOMY & COMPACT POPUP HELPERS
+    // =========================================================================
+    const BASS_BARGE_POS = new THREE.Vector3(0, 0.6, -24);
+
+    const state = {
+      playerPos: new THREE.Vector3(0, 2.2, 14),
+      playerVel: new THREE.Vector3(0, 0, 0),
+      playerHp: 100,
+      maxHp: 100,
+      cash: 150,
+      bountyBonus: 0,
+      fireRateMult: 1.0,
+      fireRateLevel: 1,
+      sprinting: false,
+      onGround: false,
+      activeMission: null, // null = free roam, 2 = Bass Barge Defense
+      missionStep: 0,
+      decryptProgress: 0,
+      decryptWave: 1,
+      rigIntegrity: 100,
+      completedMissions: [],
+      nextStoryMission: 2
+    };
+
+    let subtitleTimeout = null;
+    function showSubtitle(speaker, text, durationSec = 3.2) {
+      const banner = document.getElementById('subtitle-banner');
+      document.getElementById('subtitle-speaker').textContent = speaker;
+      document.getElementById('subtitle-text').textContent = text;
+      banner.classList.remove('opacity-0', '-translate-y-1');
+      if (subtitleTimeout) clearTimeout(subtitleTimeout);
+      subtitleTimeout = setTimeout(() => {
+        banner.classList.add('opacity-0', '-translate-y-1');
+      }, durationSec * 1000);
+    }
+
+    function spawnHudPopup(text, colorClass = 'text-emerald-300') {
+      const layer = document.getElementById('popup-layer');
+      const el = document.createElement('div');
+      el.className = `floating-popup fixed left-1/2 top-[43%] font-cyber font-black text-xs sm:text-sm ${colorClass} drop-shadow-[0_2px_0_#020617]`;
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1150);
+    }
+
+    function addCashTransaction(label, amount) {
+      state.cash += amount;
+      updateCashAndVitalsHud();
+      sound.playCashChime();
+      if (amount > 0) {
+        spawnHudPopup(`+$${amount} CASHME`, 'text-emerald-300');
+      }
+    }
+
+    function updateCashAndVitalsHud() {
+      const pct = Math.max(0, Math.min(100, (state.playerHp / state.maxHp) * 100));
+      document.getElementById('hp-bar').style.width = `${pct}%`;
+      document.getElementById('hp-text').textContent = `${Math.round(state.playerHp)}/${state.maxHp}`;
+      document.getElementById('cash-balance').textContent = `$${state.cash}`;
+      document.getElementById('shop-balance').textContent = `$${state.cash}`;
+    }
+
+    function awardNpcMissionPayout(npcName, baseCash, bonusCash, message) {
+      const total = baseCash + bonusCash;
+      addCashTransaction(`${npcName} Payout`, total);
+      showSubtitle(`${npcName.toUpperCase()} +$${total}`, message, 4.5);
+    }
+
+    // =========================================================================
+    // 3. THREE.JS CEL-SHADED (TOON) RENDERER, GRADIENT MAPS & INK OUTLINES
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.NoToneMapping;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b132b);
+    scene.fog = new THREE.FogExp2(0x0b132b, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 240);
+    camera.rotation.order = 'YXZ';
+    scene.add(camera);
+
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    // 4-Step Cel-Shading Gradient Ramp Texture (Crisp Anime/Arcade Light Bands)
+    function createToonGradientTexture() {
+      const colors = new Uint8Array([
+        65, 75, 115, 255,    // Deep cel shadow
+        130, 145, 195, 255,  // Mid shadow
+        215, 225, 245, 255,  // Lit surface
+        255, 255, 255, 255   // Specular cel band
+      ]);
+      const tex = new THREE.DataTexture(colors, 4, 1, THREE.RGBAFormat);
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+    const toonGradientMap = createToonGradientTexture();
+
+    function makeCelMaterial(hexColor, emissiveHex = 0x000000, emissiveIntensity = 0) {
+      return new THREE.MeshToonMaterial({
+        color: hexColor,
+        gradientMap: toonGradientMap,
+        emissive: emissiveHex,
+        emissiveIntensity
+      });
+    }
+
+    // Helper to add bold black/neon ink outline to any mesh
+    function addInkOutline(mesh, outlineColor = 0x020617, scale = 1.045) {
+      const outlineMat = new THREE.MeshBasicMaterial({
+        color: outlineColor,
+        side: THREE.BackSide
+      });
+      const outlineMesh = new THREE.Mesh(mesh.geometry, outlineMat);
+      outlineMesh.scale.setScalar(scale);
+      mesh.add(outlineMesh);
+      return outlineMesh;
+    }
+
+    function addCelEdges(mesh, edgeColor = 0x020617) {
+      const edges = new THREE.EdgesGeometry(mesh.geometry);
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: edgeColor }));
+      mesh.add(line);
+      return line;
+    }
+
+    // Cel-Shaded Lighting Setup
+    const hemiLight = new THREE.HemisphereLight(0xa5f3fc, 0x1e1b4b, 0.95);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    sunLight.position.set(28, 52, 24);
+    scene.add(sunLight);
+
+    const rimLight = new THREE.DirectionalLight(0xff5ea8, 0.65);
+    rimLight.position.set(-30, 22, -35);
+    scene.add(rimLight);
+
+    const bargePointLight = new THREE.PointLight(0xff5ea8, 2.8, 40);
+    bargePointLight.position.set(BASS_BARGE_POS.x, 6.5, BASS_BARGE_POS.z);
+    scene.add(bargePointLight);
+
+    // Cel-Shaded Shared Materials
+    const darkMetalMat = makeCelMaterial(0x232d4b);
+    const voxelTopMat = makeCelMaterial(0x1d4ed8);
+    const voxelWallMat = makeCelMaterial(0x172554);
+    const neonPinkMat = makeCelMaterial(0xff4da6, 0xff2a85, 0.45);
+    const neonCyanMat = makeCelMaterial(0x38bdf8, 0x0284c7, 0.45);
+    const neonEmeraldMat = makeCelMaterial(0x10b981, 0x059669, 0.4);
+    const chestGoldMat = makeCelMaterial(0xfbbf24, 0xd97706, 0.25);
+
+    // First-Person Cel-Shaded Viewmodel Weapons
+    const weaponHolder = new THREE.Group();
+    camera.add(weaponHolder);
+
+    const bassCannonModel = new THREE.Group();
+    const bassBody = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.19, 0.52), darkMetalMat);
+    addInkOutline(bassBody, 0x020617, 1.07);
+    const bassSpeaker = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.024, 8, 18), neonPinkMat);
+    bassSpeaker.position.set(0, 0.01, -0.27);
+    addInkOutline(bassSpeaker, 0x020617, 1.12);
+    bassCannonModel.add(bassBody, bassSpeaker);
+    bassCannonModel.position.set(0.3, -0.25, -0.44);
+    weaponHolder.add(bassCannonModel);
+
+    const arcGrappleModel = new THREE.Group();
+    const arcRail = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.056, 0.48, 10), darkMetalMat);
+    arcRail.rotation.x = Math.PI / 2;
+    addInkOutline(arcRail, 0x020617, 1.09);
+    const arcCore = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.42), neonCyanMat);
+    arcGrappleModel.add(arcRail, arcCore);
+    arcGrappleModel.position.set(-0.31, -0.26, -0.44);
+    weaponHolder.add(arcGrappleModel);
+
+    // =========================================================================
+    // 4. CEL-SHADED VOXEL ISLANDS, BASS BARGE & LOOT CHESTS
+    // =========================================================================
+    const collidableBoxes = [];
+    const lootChests = [];
+    const ambientParticles = [];
+    let djKilowattMesh = null;
+    let leftWooferRing = null;
+    let rightWooferRing = null;
+
+    function addVoxelBlock(x, y, z, w, h, d, mat, neonTrimColor = 0x38bdf8) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      worldGroup.add(mesh);
+
+      // Bold black comic outline + subtle neon rim
+      addCelEdges(mesh, 0x020617);
+      if (neonTrimColor) {
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.04, 0.08, d + 0.04),
+          new THREE.MeshBasicMaterial({ color: neonTrimColor })
+        );
+        cap.position.y = h / 2 - 0.02;
+        mesh.add(cap);
+      }
+
+      collidableBoxes.push({
+        minX: x - w / 2,
+        maxX: x + w / 2,
+        minZ: z - d / 2,
+        maxZ: z + d / 2,
+        topY: y + h / 2
+      });
+      return mesh;
+    }
+
+    function buildProceduralWorld() {
+      // Stylized Cel Ocean
+      const waterGeo = new THREE.PlaneGeometry(420, 420);
+      waterGeo.rotateX(-Math.PI / 2);
+      const water = new THREE.Mesh(waterGeo, makeCelMaterial(0x091936));
+      water.position.y = -0.4;
+      worldGroup.add(water);
+
+      const gridHelper = new THREE.GridHelper(220, 44, 0xff4da6, 0x1e3a8a);
+      gridHelper.position.y = -0.36;
+      worldGroup.add(gridHelper);
+
+      // Main Archipelago Voxel Islands
+      addVoxelBlock(0, -0.5, 6, 38, 1.0, 34, voxelTopMat, 0x38bdf8);
+      addVoxelBlock(-24, 0.2, -4, 14, 2.4, 18, voxelWallMat, 0xff4da6);
+      addVoxelBlock(24, 0.2, -2, 14, 2.4, 18, voxelWallMat, 0x38bdf8);
+      addVoxelBlock(0, 0.4, 26, 22, 2.8, 12, voxelWallMat, 0x10b981);
+
+      // Cel-Shaded Neon Totem Pillars
+      const pillarCoords = [
+        [-14, 2.6, 16], [14, 2.6, 16], [-25, 4.0, -9], [25, 4.0, -7],
+        [-15, 2.2, -8], [15, 2.2, -8], [0, 3.2, 29]
+      ];
+      pillarCoords.forEach(([px, py, pz], idx) => {
+        addVoxelBlock(px, py / 2, pz, 2.4, py, 2.4, darkMetalMat, idx % 2 === 0 ? 0xff4da6 : 0x38bdf8);
+      });
+
+      // Neon Bridge to BASS BARGE
+      addVoxelBlock(0, -0.1, -13, 6.8, 0.8, 10, darkMetalMat, 0xff4da6);
+
+      // BASS BARGE DECK
+      const bx = BASS_BARGE_POS.x;
+      const bz = BASS_BARGE_POS.z;
+      addVoxelBlock(bx, 0.0, bz, 18, 1.2, 14, darkMetalMat, 0x38bdf8);
+
+      // Cel-Shaded Subwoofer Towers
+      [-6.8, 6.8].forEach((offsetX, idx) => {
+        const stack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.2, 3.2), darkMetalMat);
+        stack.position.set(bx + offsetX, 3.2, bz - 3.5);
+        addCelEdges(stack, 0x020617);
+        worldGroup.add(stack);
+
+        const woofer1 = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.18, 10, 22), neonPinkMat);
+        woofer1.position.set(bx + offsetX, 2.1, bz - 1.82);
+        addInkOutline(woofer1, 0x020617, 1.08);
+
+        const woofer2 = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.15, 10, 22), neonCyanMat);
+        woofer2.position.set(bx + offsetX, 4.3, bz - 1.82);
+        addInkOutline(woofer2, 0x020617, 1.08);
+
+        worldGroup.add(woofer1, woofer2);
+        if (idx === 0) leftWooferRing = woofer1;
+        else rightWooferRing = woofer1;
+      });
+
+      // DJ Turntable Console
+      const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.3, 1.8), darkMetalMat);
+      consoleBox.position.set(bx, 1.25, bz - 1.2);
+      addCelEdges(consoleBox, 0x020617);
+      const deckStrip = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.2, 1.9), neonCyanMat);
+      deckStrip.position.set(bx, 1.92, bz - 1.2);
+      worldGroup.add(consoleBox, deckStrip);
+
+      // Cel-Shaded DJ Kilowatt Avatar
+      const djGroup = new THREE.Group();
+      djGroup.position.set(bx, 1.6, bz - 2.6);
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.25, 0.55), darkMetalMat);
+      torso.position.y = 0.62;
+      addInkOutline(torso, 0x020617, 1.06);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.68, 0.68), neonPinkMat);
+      head.position.y = 1.58;
+      addInkOutline(head, 0x020617, 1.07);
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.22, 0.22), neonCyanMat);
+      visor.position.set(0, 1.6, 0.28);
+      addInkOutline(visor, 0x020617, 1.08);
+
+      djGroup.add(torso, head, visor);
+      worldGroup.add(djGroup);
+      djKilowattMesh = djGroup;
+
+      // Cel-Shaded Voxel Loot Chests
+      const chestSpots = [
+        [-24, 1.4, -3],
+        [24, 1.4, -1],
+        [-13, 0.0, 18],
+        [13, 0.0, 18],
+        [0, 1.8, 26],
+        [-7, 0.6, -22]
+      ];
+      chestSpots.forEach(([cx, cy, cz], idx) => {
+        const grp = new THREE.Group();
+        grp.position.set(cx, cy + 0.45, cz);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.72, 0.82), chestGoldMat);
+        addInkOutline(base, 0x020617, 1.06);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.26, 0.88), neonCyanMat);
+        lid.position.y = 0.44;
+        addInkOutline(lid, 0x020617, 1.06);
+        grp.add(base, lid);
+        worldGroup.add(grp);
+
+        lootChests.push({
+          id: idx,
+          group: grp,
+          lid,
+          opened: false,
+          rewardType: idx % 3 === 0 ? 'cash' : (idx % 3 === 1 ? 'hp' : 'super')
+        });
+      });
+
+      // Floating Neon Cel-Particles in Sky
+      const pGeo = new THREE.OctahedronGeometry(0.22, 0);
+      for (let i = 0; i < 42; i++) {
+        const pMesh = new THREE.Mesh(pGeo, i % 2 === 0 ? neonPinkMat : neonCyanMat);
+        pMesh.position.set(
+          (Math.random() - 0.5) * 95,
+          3 + Math.random() * 22,
+          (Math.random() - 0.5) * 95
+        );
+        worldGroup.add(pMesh);
+        ambientParticles.push({
+          mesh: pMesh,
+          baseY: pMesh.position.y,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // =========================================================================
+    // 5. COMBAT PROJECTILES, PARTICLE EXPLOSIONS & HELIOS SCOUT DRONES
+    // =========================================================================
+    const sonicWaves = [];
+    const arcBeams = [];
+    const heliosDrones = [];
+    const burstParticles = [];
+    let dronesDestroyedCount = 0;
+    let screenShake = 0;
+    let fovPunch = 0;
+
+    function spawnCelExplosion(pos, colorHex = 0xff4da6) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      const geo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.copy(pos);
+        worldGroup.add(m);
+        const vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 14,
+          2 + Math.random() * 10,
+          (Math.random() - 0.5) * 14
+        );
+        burstParticles.push({ mesh: m, vel, life: 0.55 });
+      }
+    }
+
+    function destroyHeliosDrone(drone, grantRepair = false) {
+      if (!drone || !drone.alive) return;
+      drone.alive = false;
+      spawnCelExplosion(drone.group.position, 0xff4da6);
+      worldGroup.remove(drone.group);
+      dronesDestroyedCount++;
+      screenShake = Math.max(screenShake, 0.16);
+      sound.playDroneZap();
+
+      if (grantRepair && state.activeMission === 2 && state.missionStep === 12) {
+        state.rigIntegrity = Math.min(100, state.rigIntegrity + 6);
+        document.getElementById('rig-integrity-text').textContent = `${Math.round(state.rigIntegrity)}%`;
+        spawnHudPopup('+6% RIG', 'text-cyan-300');
+      }
+      if (state.activeMission === null) {
+        const payout = 25 + state.bountyBonus;
+        addCashTransaction('Rogue Drone Scrap Bounty', payout);
+        showSubtitle(
+          `CASHME BOUNTY +$${payout}`,
+          `Salvaged rogue Helios drone core — +$${payout} wired to CashMe!`,
+          2.6
+        );
+      }
+    }
+
+    function clearAllDrones() {
+      for (const d of heliosDrones) worldGroup.remove(d.group);
+      heliosDrones.length = 0;
+      for (const w of sonicWaves) worldGroup.remove(w.mesh);
+      sonicWaves.length = 0;
+      for (const b of arcBeams) worldGroup.remove(b.mesh);
+      arcBeams.length = 0;
+      dronesDestroyedCount = 0;
+    }
+
+    function spawnHeliosDrone(x, y, z, hp = 2) {
+      const grp = new THREE.Group();
+      grp.position.set(x, y, z);
+
+      const bodyMat = makeCelMaterial(0x1e293b);
+      const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), bodyMat);
+      addInkOutline(body, 0x020617, 1.09);
+
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 10), neonPinkMat);
+      eye.position.z = 0.56;
+      addInkOutline(eye, 0x020617, 1.12);
+
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.06, 8, 18), neonCyanMat);
+      ring.rotation.x = Math.PI / 2;
+      addInkOutline(ring, 0x020617, 1.08);
+
+      grp.add(body, eye, ring);
+      worldGroup.add(grp);
+      heliosDrones.push({ group: grp, bodyMat, ring, hp, alive: true, hitFlash: 0, attackCooldown: 2.2 });
+    }
+
+    let bassCooldown = 0;
+    function fireSonicBassCannon() {
+      if (bassCooldown > 0) return;
+      bassCooldown = 0.26 / state.fireRateMult;
+      sound.playBassShot();
+      bassCannonModel.position.z = -0.26;
+      fovPunch = 2.4;
+      screenShake = Math.max(screenShake, 0.08);
+
+      const start = camera.position.clone();
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      start.addScaledVector(dir, 1.05);
+
+      const waveMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(0.46, 0.085, 8, 20),
+        new THREE.MeshBasicMaterial({ color: 0xff4da6, transparent: true, opacity: 0.95 })
+      );
+      addInkOutline(waveMesh, 0x020617, 1.1);
+      waveMesh.position.copy(start);
+      waveMesh.lookAt(start.clone().add(dir));
+      worldGroup.add(waveMesh);
+      sonicWaves.push({ mesh: waveMesh, dir: dir.clone(), life: 1.4 });
+    }
+
+    let arcCooldown = 0;
+    function fireArcGrapple() {
+      if (arcCooldown > 0) return;
+      arcCooldown = 0.38 / state.fireRateMult;
+      sound.playArcShot();
+      arcGrappleModel.position.z = -0.26;
+      fovPunch = 1.8;
+
+      const start = camera.position.clone();
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+
+      // Mobile-friendly generous lock-on cone (dot > 0.84)
+      let hitDrone = null;
+      let bestDist = 38;
+      for (const d of heliosDrones) {
+        if (!d.alive) continue;
+        const toD = d.group.position.clone().sub(start);
+        const dist = toD.length();
+        if (dist < bestDist && toD.normalize().dot(dir) > 0.84) {
+          bestDist = dist;
+          hitDrone = d;
+        }
+      }
+
+      const endPoint = hitDrone
+        ? hitDrone.group.position.clone()
+        : start.clone().addScaledVector(dir, 26);
+      const beamLen = start.distanceTo(endPoint);
+      const beamGeo = new THREE.CylinderGeometry(0.065, 0.065, beamLen, 8);
+      beamGeo.rotateX(Math.PI / 2);
+      const beamMesh = new THREE.Mesh(
+        beamGeo,
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.96 })
+      );
+      beamMesh.position.copy(start).lerp(endPoint, 0.5);
+      beamMesh.lookAt(endPoint);
+      worldGroup.add(beamMesh);
+      arcBeams.push({ mesh: beamMesh, life: 0.24 });
+
+      if (hitDrone) {
+        destroyHeliosDrone(hitDrone, true);
+      }
+    }
+
+    let meleeSwingTimer = 0;
+    function performMeleeAttack() {
+      if (meleeSwingTimer > 0) return;
+      meleeSwingTimer = 0.26;
+      sound.playTone(240, 0.14, 'sawtooth', 0.11, 85);
+
+      const start = camera.position.clone();
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+
+      let landed = false;
+      for (const d of heliosDrones) {
+        if (!d.alive) continue;
+        const toD = d.group.position.clone().sub(start);
+        const dist = toD.length();
+        if (dist < 5.0 && toD.normalize().dot(dir) > 0.65) {
+          d.hp -= 2;
+          d.hitFlash = 0.14;
+          d.group.position.addScaledVector(dir, 6.0);
+          if (d.hp <= 0) destroyHeliosDrone(d, true);
+          else sound.playDroneZap();
+          landed = true;
+        }
+      }
+      if (landed) {
+        state.playerHp = Math.min(state.maxHp, state.playerHp + 5);
+        updateCashAndVitalsHud();
+        spawnHudPopup('+5 HP SLASH', 'text-pink-300');
+      }
+    }
+
+    // =========================================================================
+    // 6. MISSION 02 & OPEN WORLD EXPLORATION
+    // =========================================================================
+    function startMission02() {
+      if (state.activeMission === 2 && state.missionStep === 12) return;
+      clearAllDrones();
+
+      state.activeMission = 2;
+      state.missionStep = 12;
+      state.decryptProgress = 0;
+      state.decryptWave = 1;
+      state.rigIntegrity = 100;
+
+      if (state.playerPos.distanceTo(BASS_BARGE_POS) > 25) {
+        state.playerPos.set(BASS_BARGE_POS.x, 2.2, BASS_BARGE_POS.z + 4.5);
+      }
+
+      document.getElementById('mission-open-world-banner').classList.add('hidden');
+      document.getElementById('mission-active-panel').classList.remove('hidden');
+      document.getElementById('decrypt-wave-badge').textContent = 'W1/3 DECRYPT';
+      document.getElementById('decrypt-fill').style.width = '0%';
+      document.getElementById('decrypt-pct').textContent = '0%';
+      document.getElementById('rig-integrity-text').textContent = '100%';
+
+      spawnHeliosDrone(BASS_BARGE_POS.x - 18, 6, BASS_BARGE_POS.z - 16, 2);
+      spawnHeliosDrone(BASS_BARGE_POS.x + 18, 6.5, BASS_BARGE_POS.z - 14, 2);
+      spawnHeliosDrone(BASS_BARGE_POS.x, 8, BASS_BARGE_POS.z - 24, 2);
+
+      showSubtitle(
+        'DJ KILOWATT // MISSION 02',
+        'Decrypting Firewall! Keep Helios drones off my subwoofers!',
+        4.0
+      );
+    }
+
+    function enterOpenWorldExploration(bannerTitle, bannerSub) {
+      state.activeMission = null;
+      state.missionStep = 0;
+      clearAllDrones();
+
+      document.getElementById('mission-active-panel').classList.add('hidden');
+      document.getElementById('mission-open-world-banner').classList.remove('hidden');
+
+      if (bannerTitle && bannerSub) {
+        showSubtitle(bannerTitle, bannerSub, 4.5);
+      }
+      spawnFreeRoamDrones();
+    }
+
+    function spawnFreeRoamDrones() {
+      if (state.activeMission !== null) return;
+      while (heliosDrones.length < 4) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 14 + Math.random() * 18;
+        spawnHeliosDrone(
+          Math.cos(angle) * radius,
+          3.2 + Math.random() * 3.5,
+          Math.sin(angle) * radius,
+          2
+        );
+      }
+    }
+
+    // =========================================================================
+    // 7. MULTI-TOUCH MOBILE CONTROLS (VIRTUAL D-PAD + LOOK ZONE + BUTTONS)
+    // =========================================================================
+    const keys = {};
+    let yaw = 0;
+    let pitch = 0;
+    let isPaused = true;
+
+    // Virtual D-Pad Analog Vector (-1 to 1)
+    const moveStick = { x: 0, y: 0, touchId: null };
+    const dpadEl = document.getElementById('virtual-dpad');
+    const dpadNub = document.getElementById('dpad-nub');
+
+    function updateDpadFromTouch(clientX, clientY) {
+      const rect = dpadEl.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxRadius = rect.width * 0.38;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      dpadNub.style.transform = `translate(${dx}px, ${dy}px)`;
+      // Deadzone of 14% for crisp control
+      const normX = dx / maxRadius;
+      const normY = dy / maxRadius;
+      moveStick.x = Math.abs(normX) > 0.14 ? normX : 0;
+      moveStick.y = Math.abs(normY) > 0.14 ? normY : 0;
+    }
+
+    function resetDpad() {
+      moveStick.x = 0;
+      moveStick.y = 0;
+      moveStick.touchId = null;
+      dpadNub.style.transform = 'translate(0px, 0px)';
+    }
+
+    dpadEl.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (moveStick.touchId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        moveStick.touchId = t.identifier;
+        updateDpadFromTouch(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    dpadEl.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === moveStick.touchId) {
+          updateDpadFromTouch(t.clientX, t.clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const endDpadTouch = (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === moveStick.touchId) {
+          resetDpad();
+          break;
+        }
+      }
+    };
+    dpadEl.addEventListener('touchend', endDpadTouch);
+    dpadEl.addEventListener('touchcancel', endDpadTouch);
+
+    // Mouse fallback for D-Pad testing on desktop
+    let dpadMouseDown = false;
+    dpadEl.addEventListener('mousedown', (e) => {
+      dpadMouseDown = true;
+      updateDpadFromTouch(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (dpadMouseDown) updateDpadFromTouch(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => {
+      if (dpadMouseDown) {
+        dpadMouseDown = false;
+        resetDpad();
+      }
+    });
+
+    // Sprint Toggle Button
+    const sprintBtn = document.getElementById('btn-sprint');
+    const sprintDot = document.getElementById('sprint-dot');
+    sprintBtn.addEventListener('click', () => {
+      state.sprinting = !state.sprinting;
+      sprintBtn.classList.toggle('bg-cyan-400', state.sprinting);
+      sprintBtn.classList.toggle('text-slate-950', state.sprinting);
+      sprintBtn.classList.toggle('bg-slate-800/90', !state.sprinting);
+      sprintBtn.classList.toggle('text-cyan-300', !state.sprinting);
+      sprintDot.classList.toggle('bg-slate-950', state.sprinting);
+      sprintDot.classList.toggle('bg-slate-500', !state.sprinting);
+    });
+
+    // Dedicated Touch Camera Look Zone (Tracks its own touch identifier independently)
+    const lookZone = document.getElementById('look-touch-zone');
+    const lookTouch = { id: null, lastX: 0, lastY: 0 };
+
+    lookZone.addEventListener('touchstart', (e) => {
+      if (isPaused) return;
+      if (lookTouch.id === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        lookTouch.id = t.identifier;
+        lookTouch.lastX = t.clientX;
+        lookTouch.lastY = t.clientY;
+      }
+    }, { passive: true });
+
+    lookZone.addEventListener('touchmove', (e) => {
+      if (isPaused) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === lookTouch.id) {
+          const dx = t.clientX - lookTouch.lastX;
+          const dy = t.clientY - lookTouch.lastY;
+          yaw -= dx * 0.0052;
+          pitch -= dy * 0.0046;
+          pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+          lookTouch.lastX = t.clientX;
+          lookTouch.lastY = t.clientY;
+          break;
+        }
+      }
+    }, { passive: true });
+
+    const endLookTouch = (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === lookTouch.id) {
+          lookTouch.id = null;
+          break;
+        }
+      }
+    };
+    lookZone.addEventListener('touchend', endLookTouch);
+    lookZone.addEventListener('touchcancel', endLookTouch);
+
+    // Hold-to-Fire Support for BASS Button
+    let bassHeld = false;
+    const actBass = document.getElementById('act-bass');
+    const startBassHold = (e) => {
+      e.preventDefault();
+      sound.init();
+      bassHeld = true;
+      actBass.classList.add('pressed');
+      if (!isPaused) fireSonicBassCannon();
+    };
+    const endBassHold = (e) => {
+      e.preventDefault();
+      bassHeld = false;
+      actBass.classList.remove('pressed');
+    };
+    actBass.addEventListener('touchstart', startBassHold, { passive: false });
+    actBass.addEventListener('touchend', endBassHold, { passive: false });
+    actBass.addEventListener('touchcancel', endBassHold, { passive: false });
+    actBass.addEventListener('mousedown', startBassHold);
+    window.addEventListener('mouseup', () => {
+      if (bassHeld) {
+        bassHeld = false;
+        actBass.classList.remove('pressed');
+      }
+    });
+
+    // Action Buttons: ARC, SLASH, JUMP, USE
+    const bindActionTap = (id, fn) => {
+      const btn = document.getElementById(id);
+      const trigger = (e) => {
+        e.preventDefault();
+        sound.init();
+        btn.classList.add('pressed');
+        setTimeout(() => btn.classList.remove('pressed'), 110);
+        if (!isPaused) fn();
+      };
+      btn.addEventListener('touchstart', trigger, { passive: false });
+      btn.addEventListener('mousedown', trigger);
+    };
+
+    bindActionTap('act-arc', () => fireArcGrapple());
+    bindActionTap('act-slash', () => performMeleeAttack());
+    bindActionTap('act-jump', () => {
+      if (state.onGround) {
+        state.playerVel.y = 8.6;
+        state.onGround = false;
+        sound.playTone(190, 0.12, 'sine', 0.08, 340);
+      }
+    });
+    bindActionTap('act-interact', () => handleContextInteraction());
+
+    // Optional Desktop Keyboard & Mouse Support (Never forced on mobile)
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'KeyQ' && !isPaused) fireArcGrapple();
+      if ((e.code === 'KeyF' || e.code === 'KeyV') && !isPaused) performMeleeAttack();
+      if (e.code === 'KeyE' && !isPaused) handleContextInteraction();
+      if (e.code === 'KeyM' && !isPaused) startMission02();
+      if (e.code === 'KeyB') toggleShopModal();
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    lookZone.addEventListener('mousedown', (e) => {
+      if (isPaused || dpadMouseDown) return;
+      if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+        try { canvas.requestPointerLock(); } catch (err) {}
+      }
+      if (e.button === 0) fireSonicBassCannon();
+      else if (e.button === 2) fireArcGrapple();
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isPaused && document.pointerLockElement === canvas) {
+        yaw -= e.movementX * 0.0022;
+        pitch -= e.movementY * 0.0022;
+        pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+      }
+    });
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // =========================================================================
+    // 8. COLLISION, CONTEXT INTERACTION & AIM ASSIST
+    // =========================================================================
+    function getGroundHeightAt(x, z) {
+      let highest = -0.35;
+      for (const b of collidableBoxes) {
+        if (x >= b.minX - 0.35 && x <= b.maxX + 0.35 && z >= b.minZ - 0.35 && z <= b.maxZ + 0.35) {
+          if (b.topY > highest && b.topY <= state.playerPos.y + 1.1) {
+            highest = b.topY;
+          }
+        }
+      }
+      return highest;
+    }
+
+    function checkNearbyInteractable() {
+      const btn = document.getElementById('act-interact');
+      const lbl = document.getElementById('act-interact-label');
+
+      // DJ Kilowatt proximity
+      if (djKilowattMesh && state.playerPos.distanceTo(djKilowattMesh.position) < 5.6 && state.activeMission === null) {
+        lbl.textContent = 'TALK';
+        btn.classList.add('interact-ready', 'bg-amber-400', 'text-slate-950');
+        btn.classList.remove('bg-slate-800/90', 'text-amber-300');
+        return { type: 'dj' };
+      }
+
+      // Loot Chest proximity
+      for (const chest of lootChests) {
+        if (!chest.opened && state.playerPos.distanceTo(chest.group.position) < 3.8) {
+          lbl.textContent = 'OPEN';
+          btn.classList.add('interact-ready', 'bg-amber-400', 'text-slate-950');
+          btn.classList.remove('bg-slate-800/90', 'text-amber-300');
+          return { type: 'chest', chest };
+        }
+      }
+
+      lbl.textContent = 'USE';
+      btn.classList.remove('interact-ready', 'bg-amber-400', 'text-slate-950');
+      btn.classList.add('bg-slate-800/90', 'text-amber-300');
+      return null;
+    }
+
+    function handleContextInteraction() {
+      const target = checkNearbyInteractable();
+      if (!target) {
+        showSubtitle('SCANNER', 'Move closer to a glowing Loot Chest or DJ Kilowatt!', 1.8);
+        return;
+      }
+
+      if (target.type === 'dj') {
+        startMission02();
+      } else if (target.type === 'chest') {
+        const c = target.chest;
+        c.opened = true;
+        c.lid.rotation.x = -Math.PI / 2.6;
+        c.lid.position.z -= 0.25;
+        spawnCelExplosion(c.group.position, 0xfbbf24);
+
+        if (c.rewardType === 'cash') {
+          addCashTransaction('Voxel Chest Stash', 65);
+          showSubtitle('LOOT CHEST', 'Encrypted CashMe chip — +$65!', 2.6);
+        } else if (c.rewardType === 'hp') {
+          state.playerHp = Math.min(state.maxHp, state.playerHp + 40);
+          updateCashAndVitalsHud();
+          sound.playTone(520, 0.2, 'sine', 0.14, 880);
+          spawnHudPopup('+40 HP MEDKIT', 'text-cyan-300');
+          showSubtitle('LOOT CHEST', 'Nano-Medkit injected — +40 HP!', 2.6);
+        } else {
+          addCashTransaction('Super Core Chest', 50);
+          state.playerHp = Math.min(state.maxHp, state.playerHp + 25);
+          updateCashAndVitalsHud();
+          showSubtitle('SUPER CHEST', '+$50 CashMe & +25 HP!', 2.6);
+        }
+      }
+    }
+
+    // Highlight crosshair when a drone is in Arc/Bass lock-on cone
+    function updateReticleAimAssist() {
+      const ring = document.getElementById('reticle-ring');
+      const start = camera.position;
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+
+      let locked = false;
+      for (const d of heliosDrones) {
+        if (!d.alive) continue;
+        const toD = d.group.position.clone().sub(start);
+        if (toD.length() < 38 && toD.normalize().dot(dir) > 0.84) {
+          locked = true;
+          break;
+        }
+      }
+      ring.classList.toggle('border-pink-400', locked);
+      ring.classList.toggle('scale-125', locked);
+      ring.classList.toggle('border-cyan-300', !locked);
+    }
+
+    // =========================================================================
+    // 9. CASHME SHOP & OVERLAY CONTROLS
+    // =========================================================================
+    function toggleShopModal(forceOpen = null) {
+      const modal = document.getElementById('shop-modal');
+      const shouldOpen = forceOpen !== null ? forceOpen : modal.classList.contains('hidden');
+      if (shouldOpen) {
+        isPaused = true;
+        resetDpad();
+        if (document.pointerLockElement) {
+          try { document.exitPointerLock(); } catch (e) {}
+        }
+        updateCashAndVitalsHud();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        isPaused = false;
+      }
+    }
+
+    function openStartOverlay() {
+      isPaused = true;
+      resetDpad();
+      if (document.pointerLockElement) {
+        try { document.exitPointerLock(); } catch (e) {}
+      }
+      document.getElementById('crosshair').classList.add('hidden');
+      document.getElementById('start-overlay').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      sound.init();
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('crosshair').classList.remove('hidden');
+      isPaused = false;
+      showSubtitle('SECTOR 07 ONLINE', 'Use left pad to move, drag screen to aim, tap M02 to defend the Barge!', 3.8);
+    });
+
+    document.getElementById('btn-start-mission').addEventListener('click', () => {
+      sound.init();
+      startMission02();
+    });
+
+    document.getElementById('btn-open-shop').addEventListener('click', () => toggleShopModal(true));
+    document.getElementById('btn-close-shop').addEventListener('click', () => toggleShopModal(false));
+    document.getElementById('btn-pause-menu').addEventListener('click', openStartOverlay);
+
+    document.getElementById('btn-toggle-beat').addEventListener('click', () => {
+      sound.init();
+      sound.beatEnabled = !sound.beatEnabled;
+      document.getElementById('beat-icon').textContent = sound.beatEnabled ? '♪' : '✕';
+      document.getElementById('btn-toggle-beat').classList.toggle('text-cyan-300', sound.beatEnabled);
+      document.getElementById('btn-toggle-beat').classList.toggle('text-slate-500', !sound.beatEnabled);
+    });
+
+    document.getElementById('buy-upg-hp').addEventListener('click', () => {
+      if (state.cash < 75) {
+        showSubtitle('CASHME', 'Need $75 CashMe!', 2.0);
+        return;
+      }
+      state.maxHp += 25;
+      state.playerHp = state.maxHp;
+      addCashTransaction('Upgrade: Max HP', -75);
+      document.getElementById('upg-hp-desc').textContent = `Max HP: ${state.maxHp}`;
+    });
+
+    document.getElementById('buy-upg-rate').addEventListener('click', () => {
+      if (state.cash < 100) {
+        showSubtitle('CASHME', 'Need $100 CashMe!', 2.0);
+        return;
+      }
+      state.fireRateMult += 0.25;
+      state.fireRateLevel += 1;
+      addCashTransaction('Upgrade: Fire Rate', -100);
+      document.getElementById('upg-rate-desc').textContent = `Lv.${state.fireRateLevel} (${Math.round(state.fireRateMult * 100)}%)`;
+    });
+
+    document.getElementById('buy-upg-bounty').addEventListener('click', () => {
+      if (state.cash < 90) {
+        showSubtitle('CASHME', 'Need $90 CashMe!', 2.0);
+        return;
+      }
+      state.bountyBonus += 15;
+      addCashTransaction('Upgrade: Bounty', -90);
+      document.getElementById('upg-bounty-desc').textContent = `Current Bounty: $${25 + state.bountyBonus}`;
+    });
+
+    // =========================================================================
+    // 10. MAIN ANIMATION & SIMULATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let freeRoamSpawnTimer = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const timeScale = 1.0;
+
+      // Cel-shaded idle animations
+      if (djKilowattMesh) {
+        djKilowattMesh.position.y = 1.6 + Math.sin(now * 0.007) * 0.14;
+      }
+      if (leftWooferRing && rightWooferRing) {
+        const pulse = 1 + Math.sin(now * 0.016) * 0.08;
+        leftWooferRing.scale.setScalar(pulse);
+        rightWooferRing.scale.setScalar(pulse);
+      }
+      for (const c of lootChests) {
+        if (!c.opened) c.group.rotation.y += dt * 0.9;
+      }
+      for (const p of ambientParticles) {
+        p.mesh.position.y = p.baseY + Math.sin(now * 0.002 + p.phase) * 0.8;
+        p.mesh.rotation.y += dt * 1.2;
+      }
+
+      // Update Burst Explosion Particles
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const bp = burstParticles[i];
+        bp.life -= dt;
+        bp.vel.y -= 18 * dt;
+        bp.mesh.position.addScaledVector(bp.vel, dt);
+        bp.mesh.scale.setScalar(Math.max(0.01, bp.life / 0.55));
+        if (bp.life <= 0) {
+          worldGroup.remove(bp.mesh);
+          burstParticles.splice(i, 1);
+        }
+      }
+
+      if (!isPaused) {
+        // Continuous fire if holding BASS button
+        if (bassHeld) {
+          fireSonicBassCannon();
+        }
+
+        // Cooldowns & weapon recoil recovery
+        bassCooldown = Math.max(0, bassCooldown - dt);
+        arcCooldown = Math.max(0, arcCooldown - dt);
+        bassCannonModel.position.z += (-0.44 - bassCannonModel.position.z) * Math.min(1, dt * 14);
+        arcGrappleModel.position.z += (-0.44 - arcGrappleModel.position.z) * Math.min(1, dt * 14);
+
+        if (meleeSwingTimer > 0) {
+          meleeSwingTimer -= dt;
+          bassCannonModel.rotation.z = Math.sin(meleeSwingTimer * 24) * 0.95;
+        } else {
+          bassCannonModel.rotation.z *= 0.8;
+        }
+
+        // Camera FOV Punch & Screen Shake recovery
+        if (fovPunch > 0.01) {
+          fovPunch *= Math.pow(0.04, dt);
+          camera.fov = 74 + fovPunch;
+          camera.updateProjectionMatrix();
+        }
+        screenShake = Math.max(0, screenShake - dt * 0.9);
+
+        // Combine Virtual D-Pad + Keyboard Input
+        const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+        const moveDir = new THREE.Vector3();
+
+        if (moveStick.y !== 0) moveDir.addScaledVector(forward, -moveStick.y);
+        if (moveStick.x !== 0) moveDir.addScaledVector(right, moveStick.x);
+
+        if (keys['KeyW'] || keys['ArrowUp']) moveDir.add(forward);
+        if (keys['KeyS'] || keys['ArrowDown']) moveDir.sub(forward);
+        if (keys['KeyD'] || keys['ArrowRight']) moveDir.add(right);
+        if (keys['KeyA'] || keys['ArrowLeft']) moveDir.sub(right);
+
+        if (moveDir.lengthSq() > 1) moveDir.normalize();
+        const speed = (state.sprinting || keys['ShiftLeft']) ? 14.5 : 10.5;
+        state.playerPos.addScaledVector(moveDir, dt * speed);
+
+        // Gravity & Jumping
+        const groundY = getGroundHeightAt(state.playerPos.x, state.playerPos.z);
+        if (keys['Space'] && state.onGround) {
+          state.playerVel.y = 8.6;
+          state.onGround = false;
+        }
+
+        state.playerVel.y -= 21.0 * dt;
+        state.playerPos.y += state.playerVel.y * dt;
+
+        const eyeOffset = 1.75;
+        if (state.playerPos.y <= groundY + eyeOffset) {
+          state.playerPos.y = groundY + eyeOffset;
+          state.playerVel.y = 0;
+          state.onGround = true;
+        }
+
+        if (state.playerPos.y < -4) {
+          state.playerPos.set(0, 3.0, 10);
+          state.playerVel.set(0, 0, 0);
+        }
+
+        // Apply Camera Position + Subtle Cel-Action Shake
+        camera.position.copy(state.playerPos);
+        if (screenShake > 0) {
+          camera.position.x += (Math.random() - 0.5) * screenShake;
+          camera.position.y += (Math.random() - 0.5) * screenShake;
+        }
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+
+        checkNearbyInteractable();
+        updateReticleAimAssist();
+
+        // Update Sonic Bass Wave Projectiles (with generous hit radius for mobile)
+        for (let i = sonicWaves.length - 1; i >= 0; i--) {
+          const w = sonicWaves[i];
+          w.life -= dt;
+          w.mesh.position.addScaledVector(w.dir, dt * 35);
+          w.mesh.scale.addScalar(dt * 2.8);
+          w.mesh.material.opacity = Math.max(0, w.life / 1.4);
+
+          let hit = false;
+          for (const d of heliosDrones) {
+            if (!d.alive) continue;
+            if (w.mesh.position.distanceTo(d.group.position) < 1.95) {
+              d.hp -= 1;
+              d.hitFlash = 0.14;
+              d.group.position.addScaledVector(w.dir, 1.5);
+              if (d.hp <= 0) {
+                destroyHeliosDrone(d, true);
+              } else {
+                sound.playTone(380, 0.1, 'square', 0.09, 210);
+              }
+              hit = true;
+              break;
+            }
+          }
+
+          if (hit || w.life <= 0) {
+            worldGroup.remove(w.mesh);
+            sonicWaves.splice(i, 1);
+          }
+        }
+
+        // Update Arc Grapple Beams
+        for (let i = arcBeams.length - 1; i >= 0; i--) {
+          const b = arcBeams[i];
+          b.life -= dt;
+          b.mesh.material.opacity = Math.max(0, b.life / 0.24);
+          if (b.life <= 0) {
+            worldGroup.remove(b.mesh);
+            arcBeams.splice(i, 1);
+          }
+        }
+
+        // =====================================================================
+        // HELIOS DRONES AI & MISSION 02 DECRYPT LOGIC
+        // =====================================================================
+        for (let i = heliosDrones.length - 1; i >= 0; i--) {
+          const d = heliosDrones[i];
+          if (!d.alive) {
+            heliosDrones.splice(i, 1);
+            continue;
+          }
+          if (d.ring) d.ring.rotation.z += dt * 4.5;
+
+          // Cel hit-flash feedback
+          if (d.hitFlash > 0) {
+            d.hitFlash -= dt;
+            d.bodyMat.emissive.setHex(0xffffff);
+            d.bodyMat.emissiveIntensity = 0.85;
+          } else {
+            d.bodyMat.emissive.setHex(0x000000);
+            d.bodyMat.emissiveIntensity = 0;
+          }
+
+          const target =
+            state.activeMission === 2 && state.missionStep === 12
+              ? new THREE.Vector3(BASS_BARGE_POS.x, 3.2, BASS_BARGE_POS.z)
+              : state.playerPos.clone().add(new THREE.Vector3(0, 1.4, 0));
+
+          const toTarget = target.clone().sub(d.group.position);
+          const dist = toTarget.length();
+          if (dist > 3.2) {
+            d.group.position.addScaledVector(toTarget.normalize(), dt * 5.2 * timeScale);
+          } else {
+            d.attackCooldown -= dt * timeScale;
+            if (d.attackCooldown <= 0) {
+              d.attackCooldown = 2.0;
+              if (state.activeMission === 2 && state.missionStep === 12) {
+                state.rigIntegrity = Math.max(0, state.rigIntegrity - 4);
+                document.getElementById('rig-integrity-text').textContent = `${Math.round(state.rigIntegrity)}%`;
+                sound.playTone(110, 0.18, 'sawtooth', 0.12, 55);
+              } else {
+                state.playerHp = Math.max(10, state.playerHp - 6);
+                updateCashAndVitalsHud();
+                screenShake = Math.max(screenShake, 0.12);
+                sound.playTone(140, 0.14, 'square', 0.1, 70);
+              }
+            }
+          }
+          d.group.lookAt(target);
+        }
+
+        if (state.activeMission === 2 && state.missionStep === 12) {
+          state.decryptProgress = Math.min(100, state.decryptProgress + dt * 3.8);
+          document.getElementById('decrypt-fill').style.width = `${state.decryptProgress}%`;
+          document.getElementById('decrypt-pct').textContent = `${Math.floor(state.decryptProgress)}%`;
+
+          if (state.decryptProgress > 33 && state.decryptWave === 1) {
+            state.decryptWave = 2;
+            document.getElementById('decrypt-wave-badge').textContent = 'W2/3 DECRYPT';
+            spawnHeliosDrone(BASS_BARGE_POS.x + 22, 6, BASS_BARGE_POS.z - 16, 2);
+            spawnHeliosDrone(BASS_BARGE_POS.x - 20, 7, BASS_BARGE_POS.z + 18, 2);
+            showSubtitle('DJ KILOWATT', 'WAVE 2 INCOMING! Keep those drones off the subwoofers!', 3.6);
+          } else if (state.decryptProgress > 68 && state.decryptWave === 2) {
+            state.decryptWave = 3;
+            document.getElementById('decrypt-wave-badge').textContent = 'W3/3 FINAL';
+            spawnHeliosDrone(BASS_BARGE_POS.x + 24, 7, BASS_BARGE_POS.z + 14, 3);
+            spawnHeliosDrone(BASS_BARGE_POS.x - 24, 6, BASS_BARGE_POS.z - 14, 3);
+            spawnHeliosDrone(BASS_BARGE_POS.x, 9, BASS_BARGE_POS.z - 26, 2);
+            showSubtitle('DJ KILOWATT', 'FINAL DROP AT 70%! Hold the deck until the firewall shatters!', 3.6);
+          }
+
+          if (state.rigIntegrity <= 0) {
+            enterOpenWorldExploration(
+              'RIG OVERLOADED',
+              'The subwoofers blew out! Tap M02 to retry anytime.'
+            );
+          } else if (state.decryptProgress >= 100) {
+            if (!state.completedMissions.includes(2)) state.completedMissions.push(2);
+            state.nextStoryMission = Math.max(state.nextStoryMission, 3);
+            const rigBonus = Math.round(state.rigIntegrity * 2.5);
+            awardNpcMissionPayout(
+              'DJ Kilowatt',
+              350,
+              rigBonus,
+              `Rig integrity held at ${Math.round(state.rigIntegrity)}%! Spend it in SHOP!`
+            );
+            enterOpenWorldExploration(
+              'MISSION 02 COMPLETE',
+              `DJ KILOWATT WIRED +$${350 + rigBonus} TO CASHME`
+            );
+          }
+        } else {
+          freeRoamSpawnTimer += dt;
+          if (freeRoamSpawnTimer > 5.0) {
+            freeRoamSpawnTimer = 0;
+            spawnFreeRoamDrones();
+          }
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Handle Mobile Orientation & Viewport Resize
+    function handleResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
+
+    window.onload = function () {
+      buildProceduralWorld();
+      spawnFreeRoamDrones();
+      updateCashAndVitalsHud();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
