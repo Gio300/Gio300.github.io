@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Noir Detective: The Dr. Evhil Case</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -173,7 +176,7 @@
     <!-- ================= START MENU OVERLAY ================= -->
     <div id="start-menu" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/85 p-4 sm:p-6 text-center overflow-y-auto">
         <div class="max-w-2xl w-full border-2 sm:border-4 border-white bg-neutral-950/95 p-5 sm:p-10 rounded-xl shadow-[0_0_60px_rgba(255,255,255,0.18)] relative my-auto">
-            <div class="text-[10px] sm:text-xs tracking-[0.28em] sm:tracking-[0.35em] uppercase text-neutral-400 mb-1.5 sm:mb-2">1934 • MONOCHROME EDITION • P.I. DIVISION</div>
+            <div class="text-[10px] sm:text-xs tracking-[0.28em] sm:tracking-[0.35em] uppercase text-neutral-400 mb-1.5 sm:mb-2">1934 • MONOCHROME EDITION • P.I. DIVISION • V3</div>
             <h1 class="font-noir-title text-3xl sm:text-6xl font-black tracking-tight text-white uppercase leading-none mb-2 sm:mb-3 drop-shadow-[0_4px_0_rgba(80,80,80,1)]">
                 NOIR DETECTIVE
             </h1>
@@ -3329,7 +3332,7 @@
                         speaker: 'PRECINCT • DETECTIVE OFFICE',
                         text: GameState.hasNewEvidence
                             ? 'You pull up to headquarters. Walk up to your Evidence Board and press [E] to pin the new clue!'
-                            : 'You are at your Detective Office. Return to your cruiser and press [E] when ready to head out.'
+                            : 'You are at your Detective Office. Walk to your office door and press [E] when ready to head out.'
                     }
                 ], () => {
                     GameState.mode = 'PLAYING';
