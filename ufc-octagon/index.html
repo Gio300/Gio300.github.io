@@ -123,6 +123,16 @@ body.mobile #mute{bottom:auto;top:112px}
 #legend{top:50%;bottom:auto;left:82px;transform:translateY(-50%)}
 .screen{z-index:30}
 @media (max-width:700px),(max-height:520px){#touch .tb{width:54px;height:44px;font-size:10px}#touch #camReset{width:54px;height:36px}#touch .grp{gap:5px}#legend{left:68px}}
+/* v4 bottom stacks */
+#touch{top:auto;bottom:0;transform:none;align-items:flex-end;justify-content:space-between;padding:0 10px 10px}
+#touch .grp{flex-direction:column-reverse;gap:6px;padding:7px;border-radius:16px;background:rgba(8,8,11,.55);border:1px solid rgba(255,255,255,.07)}
+#touch .tb{width:74px;height:40px;border-radius:11px;flex-direction:row;gap:6px}
+#touch .tb span{margin-bottom:0}
+#touch #camReset{width:74px;height:34px}
+#legend{top:auto;left:50%;bottom:56px;transform:translateX(-50%);text-align:center;font-size:10px;line-height:1.45;padding:5px 10px;white-space:nowrap}
+body.mobile .lower{top:104px}
+@media (max-width:1100px){#legend{white-space:normal;max-width:calc(100vw - 200px)}}
+@media (max-width:700px),(max-height:520px){#touch .tb{width:60px;height:34px}#touch #camReset{width:60px;height:30px}#touch .grp{padding:5px;gap:4px}#legend{display:none}}
 </style></head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
@@ -681,6 +691,11 @@ function showResult(){ STATE.mode='RESULT'; const r=STATE.result, w=r.winner; $(
 // ---------- CAMERA (behind-the-back, over the shoulder) ----------
 const CAMU={yaw:0,pitch:0,ty:0,tp:0,drag:null}; function resetCam(){ CAMU.ty=0; CAMU.tp=0; }
 const _d=new THREE.Vector3(),_r=new THREE.Vector3(),_des=new THREE.Vector3(),_look=new THREE.Vector3();
+// Octagon cage: Blender R=4.6 (circumradius, vertices at 22.5°+k·45°) → inner apothem ≈ 4.25; camera stays ≥0.75m inside the 8 flat walls & corner posts
+const CAGE_APO=4.6*Math.cos(Math.PI/8), CAM_LIM=CAGE_APO-0.75, CAM_YMIN=0.55, CAM_YMAX=1.82;
+function wallDepth(v){ let m=-1e9; for(let i=0;i<8;i++){ const a=i*Math.PI/4; m=Math.max(m,v.x*Math.cos(a)+v.z*Math.sin(a)); } return m; }
+function cageCamClamp(v,inFight){ for(let pass=0;pass<3;pass++){ for(let i=0;i<8;i++){ const a=i*Math.PI/4, nx=Math.cos(a), nz=Math.sin(a), d=v.x*nx+v.z*nz; if(d>CAM_LIM){ v.x-=nx*(d-CAM_LIM); v.z-=nz*(d-CAM_LIM); } } }
+ v.y=clamp(v.y,CAM_YMIN,inFight?CAM_YMAX:6.0); }
 function updateCamera(rdt){
  if(!p1||!p2||STATE.mode==='LOADING'||STATE.mode==='TITLE'){ STATE.titleT+=rdt; const a=STATE.titleT*0.12; _des.set(Math.sin(a)*7.2,3.4,Math.cos(a)*7.2); _look.set(0,1.0,0); camPos.lerp(_des,damp(rdt,2)); camLook.lerp(_look,damp(rdt,3)); }
  else { _d.subVectors(p2.pos,p1.pos); _d.y=0; const dist=_d.length(); _d.normalize(); _r.set(-_d.z,0,_d.x); let rate=5;
@@ -693,9 +708,11 @@ function updateCamera(rdt){
    if(keys.KeyQ) CAMU.ty+=rdt*1.8; if(keys.KeyE) CAMU.ty-=rdt*1.8; CAMU.ty=clamp(CAMU.ty,-Math.PI,Math.PI); CAMU.tp=clamp(CAMU.tp,-0.35,0.7);
    CAMU.yaw+=(CAMU.ty-CAMU.yaw)*damp(rdt,10); CAMU.pitch+=(CAMU.tp-CAMU.pitch)*damp(rdt,10);
    if(Math.abs(CAMU.yaw)>0.001||Math.abs(CAMU.pitch)>0.001){ const ox=_des.x-p1.pos.x, oz=_des.z-p1.pos.z, c=Math.cos(CAMU.yaw), sn=Math.sin(CAMU.yaw); _des.x=p1.pos.x+ox*c+oz*sn; _des.z=p1.pos.z-ox*sn+oz*c; _des.y+=CAMU.pitch*2.2; rate=12; } }
-  const R=Math.hypot(_des.x,_des.z); if(R>6.6){ _des.x*=6.6/R; _des.z*=6.6/R; }
+  if(!['SELECT'].includes(STATE.mode)){ const over=Math.max(0,wallDepth(p1.pos)-(3.85-0.9)); if(over>0&&(STATE.mode==='FIGHT'||STATE.mode==='INTRO')) _des.y+=Math.min(0.5,over*0.55);
+   cageCamClamp(_des,true); }
   camPos.lerp(_des,damp(rdt,rate)); camLook.lerp(_look,damp(rdt,7)); }
  camera.position.copy(camPos); if(STATE.shake>0.002){ const s=STATE.shake*0.09; camera.position.x+=(Math.random()-0.5)*s; camera.position.y+=(Math.random()-0.5)*s; camera.position.z+=(Math.random()-0.5)*s; STATE.shake*=Math.exp(-rdt*7); }
+ if(p1&&p2&&!['LOADING','TITLE','SELECT'].includes(STATE.mode)) cageCamClamp(camera.position,true);
  camera.lookAt(camLook); const f=baseFov-STATE.fovKick; if(Math.abs(camera.fov-f)>0.01){ camera.fov=f; camera.updateProjectionMatrix(); } STATE.fovKick*=Math.exp(-rdt*6); }
 
 // ---------- HUD ----------
@@ -753,7 +770,7 @@ function loop(now){ requestAnimationFrame(loop); const rdt=Math.min(0.05,Math.ma
  renderer.render(scene,camera); }
 
 // ---------- BOOT ----------
-window.UFC={CAMU,resetCam,STATE,G,MODELS,get p1(){return p1;},get p2(){return p2;},get fps(){return fps;},keys,handleActionInput,startGround,renderer};
+window.UFC={camera,wallDepth,CAM_LIM,cageCamClamp,CAMU,resetCam,STATE,G,MODELS,get p1(){return p1;},get p2(){return p2;},get fps(){return fps;},keys,handleActionInput,startGround,renderer};
 Promise.all([loadGLB('fighter'),loadGLB('arena')]).then(([f,a])=>{ MODELS.fighter=f; MODELS.tris.fighter=triCount(f.scene); MODELS.loaded=2; buildArena(a); MODELS.ready=true; $('loading').classList.add('hidden'); STATE.mode='TITLE'; })
  .catch(e=>{ MODELS.failed++; MODELS.error=String(e&&e.message||e); $('loading').textContent='Could not load 3D models: '+MODELS.error; console.error(e); });
 requestAnimationFrame(loop);
