@@ -1555,6 +1555,7 @@
             });
         });
 
+        car.userData.isPoliceCar = true;
         levelGroup.add(car);
         return car;
     }
@@ -1860,7 +1861,7 @@
         document.getElementById('hud-zone-title').textContent = "PRECINCT • DETECTIVE'S PRIVATE OFFICE";
         document.getElementById('hud-objective').textContent = GameState.hasNewEvidence
             ? 'Objective: Walk to the Evidence Board ahead and press [E] to pin your new clue!'
-            : 'Objective: Evidence pinned! Head back to your Police Cruiser ([E]) to travel to the next area!';
+            : 'Objective: Evidence pinned! Head out the Office Door ([E]) to your cruiser and the next area!';
 
         const floor = new THREE.Mesh(
             new THREE.PlaneGeometry(18, 22),
@@ -1899,7 +1900,7 @@
         levelGroup.add(pinnedCluesGroup);
         refreshEvidenceBoardVisuals();
 
-        policeCarMesh = createPoliceCruiser(0, -7.2, Math.PI / 2);
+        policeCarMesh = createOfficeDoor(0, -9.95);
 
         camera.position.set(0, 1.7, -3.2);
         camera.rotation.set(0, Math.PI, 0);
@@ -3079,6 +3080,33 @@
         });
     }
 
+    function createOfficeDoor(x, z) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        const frameM = toonMat('INK');
+        [-0.74, 0.74].forEach(px => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.55, 0.22), frameM); p.position.set(px, 1.27, 0); g.add(p); });
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.16, 0.22), frameM);
+        top.position.set(0, 2.55, 0);
+        g.add(top);
+        const hinge = new THREE.Group();
+        hinge.position.set(-0.66, 0, 0.03);
+        g.add(hinge);
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.32, 2.4, 0.06), toonMat('SUIT'));
+        panel.position.set(0.66, 1.2, 0);
+        const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), new THREE.MeshBasicMaterial({ color: 0xdedede }));
+        glass.position.set(0.66, 1.75, 0.035);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), toonMat('PAPER'));
+        knob.position.set(1.17, 1.05, 0.07);
+        hinge.add(panel, glass, knob);
+        const sign = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 0.04), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        sign.position.set(0, 2.85, 0.06);
+        g.add(sign);
+        g.userData.hinge = hinge;
+        g.userData.isOfficeDoor = true;
+        levelGroup.add(g);
+        return g;
+    }
+
     function cloneDetective() {
         const tpl = NoirModels.detective_char;
         if (!tpl) return null;
@@ -3123,6 +3151,7 @@
     }
 
     function playDriveAwayCutscene(onDone) {
+        if (GameState.stage === 5 || (policeCarMesh && policeCarMesh.userData.isOfficeDoor)) { playOfficeExit(onDone); return; }
         const car = policeCarMesh, det = cloneDetective();
         if (!car || !det) { onDone(); return; }
         GameState.transitionCutscenes++;
@@ -3191,38 +3220,31 @@
     }
 
     function playOfficeWalkIn(lines, done) {
+        // arrival: detective pushes through the office door from the street and strides toward the evidence board (no vehicle indoors)
         const proceed = () => playDialogueSequence(lines, done);
-        const car = policeCarMesh, det = cloneDetective();
-        if (!car || !det) { proceed(); return; }
+        const door = policeCarMesh, det = cloneDetective();
+        if (!door || !det || !door.userData.hinge) { proceed(); return; }
         GameState.transitionCutscenes++;
         GameState.officeWalkIns++;
         GameState.lastTransition = 'office';
         GameState.inTransition = true;
         GameState.transitionT = 0;
         audio.setMusicMode('solo');
-        const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(car.quaternion).setY(0).normalize();
-        const right = new THREE.Vector3(fwd.z, 0, -fwd.x);
-        const carEnd = car.position.clone();
-        const carStart = carEnd.clone().addScaledVector(fwd, -5.5);
-        const board = new THREE.Vector3(0, 0, 9.9);
-        const side = Math.sign(board.clone().sub(carEnd).dot(right)) || 1;
-        const door = carEnd.clone().addScaledVector(right, side * 1.55); door.y = 0;
-        const dest = new THREE.Vector3(0, 0, 5.4);
-        const camA = new THREE.Vector3(4.6, 2.5, -1.2), camB = new THREE.Vector3(2.4, 2.3, 1.6);
-        const rig = cruiserRig(car);
-        car.position.copy(carStart);
-        det.root.visible = false;
-        det.root.position.copy(door);
+        const hinge = door.userData.hinge;
+        const start = new THREE.Vector3(door.position.x, 0, door.position.z - 0.5);
+        const dest = new THREE.Vector3(0, 0, -1.0);
+        const camPos = new THREE.Vector3(2.5, 2.2, 2.4);
+        det.root.position.copy(start);
+        det.root.rotation.y = 0;
         levelGroup.add(det.root);
         viewModelGroup.visible = false;
-        camera.position.copy(camA);
-        let t = 0, phase = 0, lastK = 0;
+        camera.position.copy(camPos);
+        let t = 0, phase = 0;
         const focus = new THREE.Vector3();
-        playDialogueSequence([{ speaker: 'PRECINCT • HEADQUARTERS', text: 'The cruiser rolls up to the precinct. Back to the Evidence Board to pin the clue... (Click / Space / Tap to skip)' }], () => {
+        playDialogueSequence([{ speaker: 'PRECINCT • HEADQUARTERS', text: 'Back at the precinct. The detective pushes through the office door, straight for the Evidence Board... (Click / Space / Tap to skip)' }], () => {
             levelGroup.remove(det.root);
-            rig.fx.forEach(o => car.remove(o));
-            car.position.copy(carEnd);
-            camera.position.set(dest.x, 1.7, dest.z - 0.6);
+            hinge.rotation.y = 0;
+            camera.position.set(dest.x, 1.7, dest.z + 0.4);
             yaw = Math.PI; pitch = 0; camera.rotation.set(0, Math.PI, 0);
             viewModelGroup.visible = true;
             GameState.inTransition = false;
@@ -3230,24 +3252,60 @@
         }, (dt) => {
             t += dt;
             GameState.transitionT = t;
-            if (t < 1.0) {
-                const k = Math.min(1, t / 1.0), e = 1 - (1 - k) * (1 - k);
-                car.position.lerpVectors(carStart, carEnd, e);
-                rig.spin((e - lastK) * 5.5 / 0.38); lastK = e;
-                focus.copy(car.position);
-                framedCam(focus, camA, dt, t);
-            } else {
-                car.position.copy(carEnd);
-                det.root.visible = true;
-                const k = Math.min(1, (t - 1.0) / 1.7);
-                const prev = det.root.position.clone();
-                det.root.position.lerpVectors(door, dest, k);
-                faceDir(det.root, prev, det.root.position);
+            hinge.rotation.y = t < 0.5 ? -1.35 * (t / 0.5) : (t < 2.0 ? -1.35 : -1.35 * Math.max(0, 1 - (t - 2.0) / 0.6));
+            if (t >= 0.45) {
+                const k = Math.min(1, (t - 0.45) / 2.5);
+                det.root.position.lerpVectors(start, dest, k);
                 phase += dt * 9.5; poseDetective(det, phase, k < 1 ? 1 : 0);
-                focus.copy(det.root.position);
-                framedCam(focus, camB, dt, t);
             }
-            if (t > 2.85 && GameState.mode === 'CUTSCENE') advanceDialogue();
+            focus.copy(det.root.position);
+            framedCam(focus, camPos, dt, t);
+            if (t > 3.05 && GameState.mode === 'CUTSCENE') advanceDialogue();
+        });
+    }
+
+    function playOfficeExit(onDone) {
+        // departure: detective walks out the office door to the cruiser waiting outside
+        const door = policeCarMesh, det = cloneDetective();
+        if (!door || !det || !door.userData.hinge) { onDone(); return; }
+        GameState.transitionCutscenes++;
+        GameState.officeExits = (GameState.officeExits || 0) + 1;
+        GameState.lastTransition = 'office_exit';
+        GameState.inTransition = true;
+        GameState.transitionT = 0;
+        const hinge = door.userData.hinge;
+        const saved = { pos: camera.position.clone(), yaw, pitch };
+        const start = new THREE.Vector3(saved.pos.x, 0, saved.pos.z);
+        const sill = new THREE.Vector3(door.position.x, 0, door.position.z + 0.7);
+        const out = new THREE.Vector3(door.position.x, 0, door.position.z - 0.9);
+        const camPos = new THREE.Vector3(door.position.x + 2.2, 2.2, door.position.z + 5.2);
+        det.root.position.copy(start);
+        levelGroup.add(det.root);
+        viewModelGroup.visible = false;
+        camera.position.copy(camPos);
+        let t = 0, phase = 0;
+        const focus = new THREE.Vector3();
+        playDialogueSequence([{ speaker: 'PRECINCT • HEADING OUT', text: 'Coat on, hat low. The detective heads out the door to the cruiser idling on the street... (Click / Space / Tap to skip)' }], () => {
+            levelGroup.remove(det.root);
+            hinge.rotation.y = 0;
+            camera.position.copy(saved.pos); yaw = saved.yaw; pitch = saved.pitch; camera.rotation.z = 0;
+            viewModelGroup.visible = true;
+            GameState.inTransition = false;
+            audio.playSiren();
+            onDone();
+        }, (dt) => {
+            t += dt;
+            GameState.transitionT = t;
+            const prev = det.root.position.clone();
+            if (t < 1.4) det.root.position.lerpVectors(start, sill, t / 1.4);
+            else det.root.position.lerpVectors(sill, out, Math.min(1, (t - 1.4) / 0.9));
+            faceDir(det.root, prev, det.root.position);
+            phase += dt * 9.5; poseDetective(det, phase, 1);
+            hinge.rotation.y = t < 1.0 ? 0 : -1.35 * Math.min(1, (t - 1.0) / 0.4);
+            det.root.visible = det.root.position.z > door.position.z - 0.45;
+            focus.copy(det.root.position);
+            framedCam(focus, camPos, dt, t);
+            if (t > 2.6 && GameState.mode === 'CUTSCENE') advanceDialogue();
         });
     }
 
@@ -3971,7 +4029,7 @@
 
                 if (GameState.stage === 5) {
                     promptEl.innerHTML = canGoNext
-                        ? `Press <span class="bg-white text-black px-1.5 py-0.5 rounded mx-1">E</span> to Drive to ${nextAreaName}`
+                        ? `Press <span class="bg-white text-black px-1.5 py-0.5 rounded mx-1">E</span> to Exit Office & Drive to ${nextAreaName}`
                         : `Pin your new clue on the Evidence Board first!`;
                     if (canGoNext) {
                         btnTouchInteract.textContent = `Drive [E]`;
