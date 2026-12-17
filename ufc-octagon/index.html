@@ -133,6 +133,34 @@ body.mobile #mute{bottom:auto;top:112px}
 body.mobile .lower{top:104px}
 @media (max-width:1100px){#legend{white-space:normal;max-width:calc(100vw - 200px)}}
 @media (max-width:700px),(max-height:520px){#touch .tb{width:60px;height:34px}#touch #camReset{width:60px;height:30px}#touch .grp{padding:5px;gap:4px}#legend{display:none}}
+/* v5 handheld layout */
+#touch .sideL{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,46px);gap:0;padding:6px;border-radius:22px;background:rgba(10,10,13,.55);border:1px solid rgba(255,255,255,.06);position:relative}
+#touch .sideL .tb{width:50px;height:46px;border-radius:0;box-shadow:none;background:linear-gradient(180deg,#3a3a42,#232329);border:1px solid #15151a;font-size:9px;gap:1px;opacity:1;color:#e4e4e7}
+#touch .sideL .tb .ico{width:16px;height:16px}
+#touch .sideL .tb.on{transform:none;filter:brightness(1.5);box-shadow:inset 0 3px 6px rgba(0,0,0,.7)}
+#touch #ctrlDash{grid-area:1/2;border-radius:9px 9px 0 0;background:linear-gradient(180deg,#4a3a22,#2c2418)}
+#touch #ctrlBlock{grid-area:3/2;border-radius:0 0 9px 9px;background:linear-gradient(180deg,#1d3a42,#14262c)}
+#touch #ctrlLeft{grid-area:2/1;border-radius:9px 0 0 9px}
+#touch #ctrlRight{grid-area:2/3;border-radius:0 9px 9px 0}
+#touch .sideL::after{content:"";grid-area:2/2;background:radial-gradient(circle at 50% 45%,#2c2c33 0 38%,#1c1c21 42% 100%);border:1px solid #15151a;box-shadow:inset 0 2px 5px rgba(0,0,0,.8)}
+#touch .sideR{display:block;position:relative;width:176px;height:172px;padding:0;background:none;border:0}
+#touch .sideR .tb{position:absolute;width:62px;height:62px;border-radius:50%;flex-direction:column;gap:1px;font-size:9px;opacity:1;border:2px solid rgba(255,255,255,.18);box-shadow:inset 0 3px 0 rgba(255,255,255,.22),inset 0 -4px 0 rgba(0,0,0,.35),0 5px 0 rgba(0,0,0,.55),0 8px 14px rgba(0,0,0,.45)}
+#touch .sideR .tb .ico{width:18px;height:18px}
+#touch .sideR .tb.on{transform:translateY(4px);box-shadow:inset 0 4px 8px rgba(0,0,0,.6),0 1px 0 rgba(0,0,0,.55)}
+#touch #ctrlJab{right:0;top:55px;background:radial-gradient(circle at 38% 30%,#f43f5e,#be123c 70%)}
+#touch #ctrlHook{left:57px;bottom:0;background:radial-gradient(circle at 38% 30%,#fb7185,#9f1239 70%)}
+#touch #ctrlKick{left:57px;top:0;background:radial-gradient(circle at 38% 30%,#52525b,#27272a 70%)}
+#touch #ctrlGrapple{left:0;top:55px;background:radial-gradient(circle at 38% 30%,#3f3f46,#18181b 70%)}
+#camReset{position:fixed;left:50%;bottom:56px;transform:translateX(-50%) rotate(-4deg);z-index:16;pointer-events:auto;display:flex;align-items:center;gap:6px;height:30px;padding:0 18px;border-radius:999px;border:1px solid #3f3f46;background:linear-gradient(180deg,#3a3a42,#1f1f24);color:#e4e4e7;box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 4px 0 rgba(0,0,0,.6);cursor:pointer}
+#camReset b{font-size:10px;letter-spacing:.12em;margin-left:0}
+body.mobile #camReset{top:auto}
+#legend{bottom:94px}
+#mute{bottom:10px}
+@media (max-width:700px),(max-height:520px){#touch .sideL{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,40px)}#touch .sideL .tb{width:42px;height:40px}#touch .sideR{width:146px;height:144px}#touch .sideR .tb{width:52px;height:52px}#touch #ctrlHook,#touch #ctrlKick{left:47px}#touch #ctrlJab,#touch #ctrlGrapple{top:46px}#camReset{bottom:10px;height:26px}}
+/* v5 fixes */
+#camReset{right:auto;width:auto;bottom:54px}
+#legend{bottom:92px}
+#mute{right:auto;left:10px;bottom:auto;top:112px}
 </style></head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
@@ -187,8 +215,9 @@ body.mobile .lower{top:104px}
 
 <div id="touch" class="hidden">
   <div class="grp sideL"><button class="tb" id="ctrlLeft"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span>BACK</button><button class="tb" id="ctrlRight"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>FWD</button><button class="tb dash" id="ctrlDash"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h13M13 7l5 5-5 5M4 7h5M4 17h5"/></svg></span>DASH</button><button class="tb blk" id="ctrlBlock"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/></svg></span>BLOCK</button></div>
-  <div class="grp sideR"><button class="tb jab" id="ctrlJab"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="11" height="9" rx="3"/><path d="M16 12h5M18 9l3 3-3 3"/></svg></span>JAB</button><button class="tb hook" id="ctrlHook"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18c0-7 5-12 12-12"/><path d="M13 4l4 2-2 4"/><circle cx="6" cy="19" r="2"/></svg></span>HOOK</button><button class="tb kick" id="ctrlKick"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v7l-4 9M9 10l9 3M15 10l4 3-4 2"/></svg></span>KICK</button><button class="tb grp" id="ctrlGrapple"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="6" r="2.2"/><circle cx="16" cy="6" r="2.2"/><path d="M8 9v5l4 3 4-3V9M4 21l4-7M20 21l-4-7"/></svg></span>GRAPPLE</button><button id="camReset" class="hidden"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2M21 12a9 9 0 0 1-15.5 6.2"/><path d="M18 2v4h-4M6 22v-4h4"/></svg><b>RESET CAM</b></button></div>
+  <div class="grp sideR"><button class="tb jab" id="ctrlJab"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="11" height="9" rx="3"/><path d="M16 12h5M18 9l3 3-3 3"/></svg></span>JAB</button><button class="tb hook" id="ctrlHook"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18c0-7 5-12 12-12"/><path d="M13 4l4 2-2 4"/><circle cx="6" cy="19" r="2"/></svg></span>HOOK</button><button class="tb kick" id="ctrlKick"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v7l-4 9M9 10l9 3M15 10l4 3-4 2"/></svg></span>KICK</button><button class="tb grp" id="ctrlGrapple"><span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="6" r="2.2"/><circle cx="16" cy="6" r="2.2"/><path d="M8 9v5l4 3 4-3V9M4 21l4-7M20 21l-4-7"/></svg></span>GRAPPLE</button></div>
 </div>
+<button id="camReset" class="hidden"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2M21 12a9 9 0 0 1-15.5 6.2"/><path d="M18 2v4h-4M6 22v-4h4"/></svg><b>RESET CAM</b></button>
 
 <div id="breakScreen" class="screen hidden"><div class="panel"><h2 class="hd" id="brTitle">End of Round 1</h2><div class="sub" id="brSub">Corner recovery…</div>
   <table class="sc" id="brTable"></table><div class="rowbtn"><button class="btn hd" id="btnNext">Next Round</button></div></div></div>
